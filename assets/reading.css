@@ -1,0 +1,99 @@
+/* Primary paths remain in place. Advanced tools belong to the current task. */
+#nav{gap:24px}#nav a{font-size:16px;display:inline-flex;justify-content:center;align-items:center;gap:6px}
+.shelves{display:flex;gap:28px;margin:0 0 20px;padding:0 2px;border-bottom:1px solid #c6d8d4}
+.shelves a{padding:4px 0 12px;line-height:1.6;font-size:16px;color:#486769;border-bottom:3px solid transparent}
+.shelves a[aria-current]{color:#006a58;border-color:#00745e;font-weight:700}
+.morning,.deepRead,.fastInfo,.notebook,.readGroup{background:#fff;border:1px solid var(--line);border-radius:14px;min-width:0}
+.morning{margin-bottom:22px;overflow:hidden;border-color:#cddedb}
+.briefHead,.briefBottom,.fastInfo,.fastInfo>div,.notebook,.deepBar,.paperLink,.weekFigure figcaption{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.briefHead{padding:16px 25px;background:#0d3b40;color:#fff}
+.briefHead h1{font-size:23px;margin:0;letter-spacing:.04em;line-height:1.4}
+.briefHead time{color:#c8e7e0;font-size:14px}
+.leadRow{margin:0 25px}.leadRow+.leadRow{border-top:1px solid var(--line)}
+.leadRow>summary{display:grid;grid-template-columns:33px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:16px 0;list-style:none;cursor:pointer}
+.leadRow>summary::-webkit-details-marker{display:none}
+.leadRow>summary strong{display:block;font-size:19px;line-height:1.5;overflow-wrap:anywhere}
+.leadRow>summary:hover strong,.lastChange:hover strong{color:var(--accent)}
+.leadIndex{align-self:start;font:bold 21px/1.15 ui-monospace,monospace;color:#067664;letter-spacing:-.04em}
+.leadMeta,.byline,.paperLink span,.lastChange span{display:block;color:#526e72;font-size:13px;line-height:1.5;margin-bottom:4px}
+.leadMeta span{display:inline-block;padding-left:10px;margin-left:6px;border-left:1px solid #b4cdca;line-height:1;color:#237063}
+.turn{font:20px/1 Arial;text-align:center;color:#168172}
+.leadRow[open] .turn{transform:rotate(180deg)}
+.leadRow>.argument{padding:8px 0 20px;margin-left:45px}
+.briefBottom{padding:14px 25px;background:#e6f2ed;flex-wrap:wrap;gap:8px 18px}
+.briefBottom a,.fastInfo>div>a,.deepBar a,.localMag{color:#006d5b;font-weight:600}
+.briefBottom span{display:inline-block;color:#496462;padding-right:10px;font-weight:500}
+.oldBrief{padding:10px 20px;color:#735326;background:#fff7df;margin:0}
+.fastInfo,.notebook{padding:16px 20px;margin:0 0 18px;border-left:4px solid #168375}
+.fastInfo>div,.notebook button{flex-shrink:0}
+.lastChange strong{font-size:17px;line-height:1.5}
+.notebook span{display:block;font-size:14px;color:#546e6f}
+.fastInfo a,.notebook span{overflow-wrap:anywhere}
+.weekly{display:block;background:#0b3b40;color:white;border-radius:15px;margin:0 0 20px;padding:28px 34px;border-bottom:4px solid #0f8872}
+.weekly:hover{color:white;text-decoration:none;background:#0f4648}
+.weekly h1,.deepRead h1{font-size:clamp(23px,2.25vw,32px);line-height:1.35;margin:10px 0 14px;overflow-wrap:anywhere}
+.weekly p{color:#d3eae6;font-size:16px;line-height:1.8;max-width:840px;margin:0 0 16px}
+.weekly .byline,.weekly b{color:#a2ebd7}.weekly b{font-size:15px}
+.readColumns{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.readColumns>div{min-width:0}
+.readGroup{padding:18px 23px;margin-bottom:16px}
+.readGroup h2{margin:0 0 6px}
+.paperLink{padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.paperLink strong{font-size:17px}.paperLink b{color:#0c836d}.paperLink:hover{text-decoration:none}
+.deepRead{max-width:840px;margin:0 auto;padding:26px 42px 32px}
+.deepRead .argument,.deepRead .argument p,.deepRead .argument h4{font-size:17px;line-height:1.8}
+.deepRead .argument li+li{margin-top:14px}.deepRead .argument small,.deepRead .argument time{font-size:14px}
+.deepBar{margin-bottom:25px}.weekFigure{margin:20px 0;padding:18px 22px;background:var(--bg);border-radius:12px}
+.weekFigure figcaption{align-items:start;margin-bottom:16px;font-weight:600}
+.weekFigure figcaption small{flex-shrink:0}.weekFigure>div{display:grid;grid-template-columns:55px 1fr minmax(46px,auto);align-items:center;gap:12px;margin-bottom:8px}
+.weekFigure>div>div{background:#dbebe7;border-radius:2px}
+.weekFigure i{display:block;height:14px;background:#56a895;border-radius:2px}.weekFigure>div:last-of-type i{background:#007665}
+.weekFigure b{text-align:right}.weekFigure>small{display:block;margin-top:14px;color:#405e5e}
+@media(max-width:1050px){#nav{gap:14px}#nav a{font-size:15px}.fastInfo{align-items:flex-start;flex-direction:column;gap:8px}}
+@media(max-width:780px){
+ .cap #nav{display:grid;grid-template-columns:repeat(4,1fr);gap:0;width:100%;height:43px}#nav a{height:43px;font-size:16px}
+ .shelves{gap:22px;margin-bottom:14px}.shelves a{font-size:15px;padding:4px 0 9px}
+ .morning{margin-bottom:15px}.briefHead{padding:12px 14px;gap:5px}.briefHead h1{font-size:19px;letter-spacing:0}.briefHead time{font-size:12px}
+ .leadRow{margin:0 14px}.leadRow>summary{grid-template-columns:22px minmax(0,1fr) 12px;gap:8px;padding:13px 0}
+ .leadRow>summary strong{font-size:17px;line-height:1.46}.leadMeta{font-size:12px;margin-bottom:4px}
+ .leadIndex{font-size:17px}.leadRow>.argument{margin:0;padding-bottom:16px}
+ .briefBottom{display:block;padding:11px 14px;line-height:1.55;font-size:14px}
+ .briefBottom a:first-child:not(:only-child)+a{display:none}
+ .fastInfo,.notebook,.weekly,.readGroup,.deepRead,.weekFigure{padding:15px;margin-bottom:14px}
+ .notebook{gap:10px}.notebook span{font-size:13px}
+ .fastInfo>div{width:100%}.fastInfo>div a,.fastInfo>div button{min-height:36px;display:inline-flex;align-items:center}
+ .readColumns{display:block}.deepBar{margin-bottom:16px}.deepRead .argument,.deepRead .argument h4,.deepRead .argument p{font-size:16px}
+ .weekFigure{margin:16px 0}.weekFigure>div{grid-template-columns:42px 1fr minmax(35px,auto);gap:8px}
+ .paperLink strong,.lastChange strong{font-size:16px}.weekly{padding:20px}.weekly p{font-size:15px}
+}
+@media(max-width:370px){.leadRow{margin:0 10px}.leadRow>summary strong{font-size:16px}.briefHead{padding:12px 10px}.briefHead time{font-size:11px}.leadMeta span{padding-left:6px;margin-left:4px}}
+#app:has(>.homeGrid:first-child),#app:has(>.shelves:first-child){padding-top:18px}
+.lastChange{text-align:left}.lastChange:hover strong{text-decoration:underline}
+.originalSum{margin:4px 0 5px;color:#416660}
+.argument .originalSum summary{font-size:13px;line-height:1.8;cursor:pointer;color:#26695f;padding:2px 0;min-height:auto}
+.argument .originalSum p{font-size:14px;line-height:1.6}
+.briefBottom a:first-child{text-wrap:pretty}
+.morning .leadRow>summary{margin:0;min-height:0;color:var(--t)}
+.morning .leadRow{padding:0}
+@media(max-width:780px){
+ #app:has(>.homeGrid:first-child),#app:has(>.shelves:first-child){padding-top:12px}
+ .briefBottom a:first-child{display:inline-block;font-size:14px}
+ .morning .leadRow>summary{padding:12px 0}
+ .newsTop .streams{grid-template-columns:1fr 1.55fr 1fr}
+}
+@media(min-width:371px) and (max-width:780px){
+ .newsControls .newsTop{display:grid;grid-template-columns:minmax(0,1fr) 151px;gap:8px}
+ .newsControls .newsTop .newsOptions{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:5px}
+ .newsControls .newsOptions select,.newsControls .newsOptions .nfilter{width:100%;min-width:0;font-size:14px;padding:7px 5px;height:44px}
+ .newsControls .newsOptions select{padding-right:18px;background-position:right 6px center;text-overflow:ellipsis}
+ .newsControls .newsOptions .nfilter{white-space:nowrap}
+ .newsControls .streams button{padding-inline:0;font-size:15px}
+ .newsControls .nfilter #activeNewsFilters:not(:empty)+span{display:none}
+ .newsControls .newsTop:has(#activeNewsFilters:not(:empty)) .nfilter{font-size:13px}
+}
+@media(max-width:530px){.briefBottom a:first-child:not(:only-child){font-size:14px}.briefBottom a:first-child:not(:only-child) span{padding-right:6px}}
+
+.trustLevel{white-space:nowrap}.leadRow>summary strong,.deepRead h1,.weekly h1,.briefBottom a:first-child{text-wrap:balance}
+.deepRead .byline{display:flex;flex-wrap:wrap;align-items:center}
+@media(max-width:480px){.deepRead .byline{font-size:12px;letter-spacing:-.01em}}
+
+@media(min-width:371px) and (max-width:780px){.newsControls .newsOptions .nfilter{padding-inline:2px}.newsControls .newsOptions select{max-width:82px}.newsControls .newsOptions{min-width:0}.newsOptions .nfilter span:last-child{font-size:12px}}

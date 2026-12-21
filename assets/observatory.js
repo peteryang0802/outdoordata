@@ -4,7 +4,7 @@ function signals(e){return e.signals||[]}
 function signalRank(e){return signalOrder.findIndex(k=>signals(e).includes(k))}
 function signalList(rows){
  const a=rows.filter(e=>signalRank(e)>=0).sort((x,y)=>signalRank(x)-signalRank(y)||y.date.localeCompare(x.date));
- return '<div class="dailyhint">本版全部历史 · 已公布的计划与实际发生的变化一并列出。按代理权、退出、开店、调价排序。</div>'+ (a.length?signalOrder.map((q,i)=>{
+ return '<div class="dailyhint">当前筛选 · 已公布的计划与实际发生的变化一并列出。按代理权、退出、开店、调价排序。</div>'+ (a.length?signalOrder.map((q,i)=>{
  const group=a.filter(e=>signalRank(e)===i);
  return group.length?`<div class="sec row"><h2>${q==='代理权'?'代理权与分销':q}</h2><small>${group.length} 条</small></div>`+(compact?ledger(group):group.map(e=>eventCard(e)).join('')):''
  }).join(''):none('当前条件没有信号','可调整类别或市场筛选。'))
@@ -66,7 +66,7 @@ function pricePage(){
  }
  const band=i=>i===0?'低于 500':i===cutoffs.length-2?'≥ 5,000':cutoffs[i]+'–'+(cutoffs[i+1]-1);
  return heading('价格带','只统计有原始标价的商品。每格为样本数，点数字可查产品、市场、原币价格和链接。')+sectionTabs('prices')+
- `<div class="row wrap sectorcontrols">${tabs('pricePlace',[['market','标价市场'],['origin','品牌起源地']],priceGeoType)}${options('cat','所有主类',categories,priceCat)}${options('geo','全部地区',places,priceGeo)}</div>
+ `<div class="row wrap sectorcontrols">${tabs('pricePlace',[['market','标价市场'],['origin','品牌起源地']],priceGeoType)}${options('cat','所有主类',productCategories,priceCat)}${options('geo','全部地区',places,priceGeo)}</div>
  <div class="statnote">横轴为人民币元，按 ${ext(D.fx,'2025 年末汇率')}折算后取整。优先用原标价，起售价和税费见明细。空格仅表示暂无样本，不能据此判断当地没有竞争。</div>
  <div class="sectorline"><b>${sample.length} 条样本 · ${all(sample.map(x=>x.b.id)).length} 个品牌或主体</b></div>
  <div class="scroll panel"><table class="pricing"><thead><tr><th>${priceGeoType==='market'?'标价市场':'起源地'}</th>${cutoffs.slice(0,-1).map((_,i)=>'<th>'+band(i)+'</th>').join('')}</tr></thead>

@@ -206,3 +206,53 @@
 
 .mxsum>small{margin-right:8px;font-size:13px;color:#466169}
 @media(max-width:705px){.mxsum>small{flex-basis:100%;margin-bottom:6px}}
+
+.retail-facts .relpart{overflow-wrap:anywhere}
+.retail-facts .relpart p{margin:5px 0;line-height:1.6}
+.retail-facts .relpart b{font-size:16px;color:#175459}
+.retail-facts.private-labels{border-left:3px solid #007c6a;padding-left:14px}
+
+.issuerBox{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;background:#edf5f1;padding:14px 16px;margin:14px 0;border-radius:12px;color:#42625c;font-size:14px;line-height:1.65}
+.issuerBox b{display:block;font-size:17px;color:#133d38}.issuerBox>a,.pick a.optrow{color:var(--green,#016657);font-weight:650}
+
+/* Compact reading notes. The same source trail is available with a keyboard. */
+.researchDesk{margin:14px 0;border-radius:12px;border:1px solid #c1dcd1;background:#f3f9f5;color:#103b3a;padding:14px 17px 8px;min-width:0}
+.noteHead,.ideaFoot,.argRefs{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.noteHead{justify-content:space-between;line-height:1.4;margin-bottom:7px}
+.noteHead strong{font-size:17px;font-weight:740}.noteHead small,.topicline{font-size:13px;color:#35635d}
+.topicline{font-weight:540;padding-top:8px}.idea{color:#123537;overflow-wrap:anywhere}
+.impact{background:#f4f7f7;border-left:3px solid #82b6a7;border-radius:0 8px 8px 0;margin:12px 0;padding:0 13px}
+.idea>summary,.otherNotes>summary{list-style:none;cursor:pointer;display:block;padding:6px 0 10px;min-height:42px}
+.idea>summary::-webkit-details-marker,.otherNotes>summary::-webkit-details-marker{display:none}
+.ideaTitle,.impactFull{font-size:17px;font-weight:670;display:block;line-height:1.5}
+.impact summary{padding-top:10px}.impactFull{padding:8px 0}.impact .ideaTitle{font-size:15px;font-weight:500}.ideaTitle em{font-size:13px;font-weight:700;color:#056c60;font-style:normal;margin-right:9px}
+.ideaFoot{margin-top:7px;font-size:12px;color:#476361;font-weight:480;line-height:1.6}
+.ideaFoot>b,.ideaFoot>span{font-weight:580;border-radius:5px;padding:1px 6px;background:#dcefe8;color:#125948}
+.ideaFoot>span{background:#e4eded;color:#496261}.ideaFoot i{margin-left:auto;color:#006959;font-style:normal;font-weight:680}
+.ideaFoot i:after,.otherNotes>summary:after{content:" ▾"}.idea[open]>summary i:after,.otherNotes[open]>summary:after{content:" ▴"}
+.idea .pending{color:#7a4a0d;background:#fff1d3;border-radius:5px;padding:3px 7px}
+.argument{font-size:15px;line-height:1.65;border-top:1px solid #ccdeda;padding:6px 0 15px;color:#243d40}
+.argument h4{color:#0e4845;font-size:15px;margin:10px 0 2px;font-weight:720}
+.argument p,.event .argument p{font-size:15px;line-height:1.7;color:#243d40;margin:0 0 6px}
+.argument small,.argument time,.argument .source{font-size:13px;line-height:1.65;white-space:normal}
+.argument ol{padding-inline-start:22px;margin:0}.argument li{margin-bottom:12px}.argument li::marker{color:#237267;font-weight:700}
+.argument li>div{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}.argument .source{padding:4px 0;max-width:100%;overflow-wrap:anywhere}
+.argument time,.argument small{color:#54716f}.argRefs{margin:12px 0}.oldIdea{padding:8px 0}
+.otherNotes>summary{color:#006556;font-weight:600;font-size:14px;padding:12px 0 8px;line-height:1.55;border-top:1px solid #c4d9d3}
+.otherNotes .idea{border-bottom:1px solid #c4d9d3}.otherNotes .idea:last-child{border:none}
+@media(max-width:600px){
+ .researchDesk{padding:12px 11px 6px}.ideaTitle{font-size:16px}.noteHead small{font-size:12px}
+ .ideaFoot{gap:5px 7px}.noteHead{gap:5px}.ideaFoot>b,.ideaFoot>span{padding:1px 4px}
+ .argument ol{padding-inline-start:17px}.impact{padding-inline:9px}
+}
+
+
+.rankRule{margin:8px 0 12px}.rankRule summary{font-size:13px;color:#145e52;padding:6px 0;cursor:pointer}
+.argument p.whyNote{color:#154b42;background:#e6f2ec;border-radius:8px;margin:8px 0;padding:10px 12px}
+.researchDesk .ideaFoot{gap:5px 7px}.homeRead .idea{border-top:0}.researchDesk .topicline{padding-top:5px}
+@media(max-width:600px){
+ #app .event .actions>button,#app .event .actions>a{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+ #app .event .actions{margin-top:3px;margin-bottom:-8px}
+ .newsTop .newsOptions>*{min-height:44px}
+ .researchDesk .ideaFoot{gap:5px}.researchDesk .ideaFoot span,.researchDesk .ideaFoot b{padding:1px 4px}
+}

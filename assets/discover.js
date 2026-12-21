@@ -22,7 +22,8 @@ function searchRecords(){
      add('event',e.title,e.summary,e.region,e.by,e.kind,e.date)
      rows.at(-1).event=e.id;rows.at(-1).when=e.date
    }
-   for(const r of brandRelations(b.id))add('market',r.market,[r.operator,publicMode(r),r.note].filter(Boolean).join(' · '),r.channel,r.status,r.term)
+   for(const label of b.privateLabels||[])add('overview',label.name,label.name+' · '+label.text);
+   for(const r of brandRelations(b.id))add(profilePane(b,'market'),r.market,[r.operator,publicMode(r),r.note].filter(Boolean).join(' · '),r.channel,r.status,r.term)
    for(const [date,txt] of b.history)add('history',date,txt);
    for(const k of b.finance){const f=F[k];add('finance',f.entity,f.headline||f.sco,f.label,f.readout,f.scope)}
    for(const f of evidenceFor(b.id).facts)add('finance',f.entity,f.metric+' '+f.value,f.note,f.period);
@@ -39,7 +40,7 @@ function rankedResults(s){
  for(const {b,names,shortTokens,identity,rows} of searchRecords()){
   let best=Infinity,record=null;
   for(const {raw,parts} of groups){
-   const rank=names[0]===raw||names[1]===raw?0:shortTokens.has(raw)?1:names[0].startsWith(raw)&&raw.length>=3?2:!tiny(raw)&&identity.some(t=>t.includes(raw))?3:Infinity;
+   const rank=names[0]===raw||names[1]===raw||b.monitorAs&&norm(b.company)===raw?0:shortTokens.has(raw)?1:names[0].startsWith(raw)&&raw.length>=3?2:!tiny(raw)&&identity.some(t=>t.includes(raw))?3:Infinity;
    if(rank<best){best=rank;record=null}
    if(best<=3)continue;
    const clues=parts.filter(t=>!(tiny(t)?shortTokens.has(t):identity.some(v=>v.includes(t))));
@@ -61,7 +62,8 @@ const paneName={products:'产品',event:'动态',market:'渠道',history:'沿革
 function search(s){return rankedResults(s).sorted.map(z=>z.b)}
 function targetFor(b,r){
  if(r?.event)return '#story/'+r.event;
- return '#brand/'+b.id+(r&&r.pane!=='overview'?'/'+r.pane:'')
+ const pane=profilePane(b,r?.pane);
+ return '#brand/'+b.id+(pane&&pane!=='overview'?'/'+pane:'')
 }
 function resultLine(r){
  if(!r)return '';
@@ -85,7 +87,7 @@ function parallelBrands(b){
  const peers=B.filter(t=>t.id!==b.id&&t.category===b.category&&t.type==='品牌');
  const options=b.sport.filter(s=>peers.some(t=>t.sport.includes(s)))
  if(!options.length)return '';
- return `<section class="panel side peerpanel"><h2>同类${esc(b.category)}</h2><p>按使用场景找其他品牌</p><div class="row wrap">${options.map(s=>btn(sceneLabel(s)+' '+icon('arrow',13),'peers',s,'soft')).join('')}</div></section>`
+ return `<section class="panel side peerpanel"><h2>同类${esc(b.category)}</h2><p>按使用场景找其他${isRetailer(b)?'渠道店':'品牌'}</p><div class="row wrap">${options.map(s=>btn(sceneLabel(s)+' '+icon('arrow',13),'peers',s,'soft')).join('')}</div></section>`
 }
 function choosePeer(s){
  if(!byId[loc]?.sport.includes(s))return;
@@ -96,7 +98,7 @@ function newsClock(){
  return '最近检索 '+esc(checked)+' 北京时间'+(E.length?'　·　最新动态 '+esc(E[0].date):'')
 }
 function forReaders(b){
- const watching=D.watch?.includes(b.id),intro=watching?'每日检索':'专题收录';
+ const watching=D.watch?.includes(b.monitorAs||b.id),intro=watching?'每日检索':'专题收录';
  return `<span class="covernote">${intro}</span>`
 }
 function openStory(e){

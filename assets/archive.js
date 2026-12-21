@@ -59,7 +59,7 @@ function runSummary(){
  <div class="row wrap">${ext('#','下载逐条归档清单')}${btn('研究资料库','papers','','soft')}</div>`
 }
 function closeLook(b){
- let check=D.checks?.news,miss=!!check?.success&&(!check.success.includes(b.id)||check.partialIds?.includes(b.id));
+ let check=D.checks?.news,miss=!!check?.success&&(!check.success.includes(b.monitorAs||b.id)||check.partialIds?.includes(b.monitorAs||b.id));
  return `<div class="modstatus"><span>${LIB&&miss?'本轮检索覆盖有限':''}</span>${financeLabel(b)}
  ${studyRows(b.id).length?btn('研究 '+studyRows(b.id).length+' 页 →','detail','study','text'):''}</div>`
 }
@@ -122,10 +122,12 @@ function onePaper(k){
  ${rs.map(([p,v])=>`<button class="paperline" data-act="page" data-v="${k},${p},file"><small>${esc(docPageName(d,p))}${v.ocr?' · 识别':''}</small><span>${esc(v.lines.join(' · ').slice(0,104)||'图表或图像，请打开原件')}</span></button>`).join('')}`)
 }
 function associations(b){
+ if(b.id==='goldwin-group')return '<div class="row wrap relative">自有品牌 '+linkB('goldwin','soft')+'<a class="soft" href="#brand/tnf/market">北面 · 日韩经营关系 →</a></div>';
+ if(b.id==='tnf')return '<div class="row wrap relative">日韩商标权人 '+linkB('goldwin-group','soft')+'</div>';
  let grp=norm(b.name);
- let keys={abcmart:['danner'],helenoftroy:['osprey'],vfcorp:['altra','tnf'],amer:['arcteryx','salomon'],deckers:['hoka'],oberalp:['salewa','dynafit'],yeti:['mysteryranch'],clarus:['blackdiamond'],wolverine:['merrell']};
+ let keys={'goldwin-group':['goldwin','tnf'],fenixoutdoor:['fjallraven','hanwag','devold'],schwan:['ortovox','deuter','maiersports','gonso'],tecnica:['lowa','nordica'],k2korea:['k2outdoor','eider'],abcmart:['danner'],compass:['511'],helenoftroy:['osprey','hydroflask'],decathlon:['quechua','forclaz','simond'],vfcorp:['altra','tnf'],amer:['arcteryx','salomon'],deckers:['hoka'],oberalp:['salewa','dynafit'],yeti:['mysteryranch'],clarus:['blackdiamond'],wolverine:['merrell']};
  let links=all([...(keys[b.id]||[]),...Object.keys(keys).filter(k=>keys[k].includes(b.id)),...fullProfiles.filter(v=>v.id!==b.id&&norm(v.company)===grp).map(v=>v.id)]).filter(i=>byId[i]);
- return links.length?'<div class="row wrap relative">相关档案 '+links.map(i=>linkB(i,'soft')).join('')+'</div>':''
+ return links.length?'<div class="row wrap relative">'+(isBrandGroup(b)?'相关品牌档案 ':'相关档案 ')+links.map(i=>linkB(i,'soft')).join('')+'</div>':''
 }
 function extraPanels(b){
  const linked=E.filter(x=>x.related?.includes(b.id));

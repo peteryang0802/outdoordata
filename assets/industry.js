@@ -20,15 +20,36 @@ function sectorRows(f=sectorFilters){
  return D.industry.filter(r=>(!f.topic||r.topic===f.topic)&&(!f.region||r.region===f.region)&&(!f.year||r.period.slice(-4)===f.year||r.period.startsWith(f.year+' Q'))&&(!f.type||r.type===f.type)&&(!f.word||sectorMatch(r,f.word)))
 }
 const prettyStat=d=>(d.qualifier||'')+d.value.toLocaleString('zh-CN',{maximumFractionDigits:5});
+
+function sectorCash(d){
+ const fx=D.financeFx;
+ const ccy=d.unit==='亿元'?'CNY':d.unit==='亿美元'?'USD':'';
+ if(!ccy||(!fx&&ccy!=='CNY'))return null;
+ const rate=ccy==='CNY'?1:fx.rates[ccy];
+ return {ccy,rate,amount:d.value*rate}
+}
+function statAmount(d){
+ const cash=sectorCash(d);
+ if(!cash)return [prettyStat(d),d.unit];
+ const value=(d.qualifier||'')+cash.amount.toLocaleString('zh-CN',{maximumFractionDigits:2});
+ return [value,'亿元人民币']
+}
+function sectorExportFX(row){
+ const cash=sectorCash(row);
+ if(!cash)return ['','','','',''];
+ const value=cash.amount.toFixed(6);
+ return cash.ccy==='CNY'?[value,'','','','']:[value,cash.rate,D.financeFx.date,D.financeFx.fetchedAt,D.financeFx.source]
+}
 function statsCard(list){
  list.sort((a,b)=>a.period.localeCompare(b.period));
  const d=list.at(-1),hi=Math.max(...list.map(x=>Math.abs(x.value)))||1;
- const bars=list.length<2?'':`<div class="statbars">${list.map(r=>`<div><time>${esc(r.period)}</time><span><i style="width:${100*Math.abs(r.value)/hi}%;background:${r.value>=0?'#25917e':'#bb604b'}"></i></span><b>${esc(prettyStat(r))}</b></div>`).join('')}</div>`;
- let proof=list.slice().reverse().map(r=>`<div><b>${esc(r.period)}</b> ${esc(prettyStat(r)+r.unit)} · ${ext(r.url,r.by)}<p>${esc(r.published)}　${esc(r.locator)}</p></div>`).join('');
- let conversion=d.unit==='亿美元'?`<div class="conversion">折合约 ${(d.value*8.2262/1.175).toLocaleString('zh-CN',{maximumFractionDigits:1})} 亿元人民币　${ext('https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=OJ%3AC_202600044','2025 年末汇率')}</div>`:'';
+ const bars=list.length<2?'':`<div class="statbars">${list.map(r=>`<div><time>${esc(r.period)}</time><span><i style="width:${100*Math.abs(r.value)/hi}%;background:${r.value>=0?'#25917e':'#bb604b'}"></i></span><b>${esc(statAmount(r)[0])}</b></div>`).join('')}</div>`;
+ const proof=list.slice().reverse().map(r=>`<div><b>${esc(r.period)}</b> ${esc(prettyStat(r)+r.unit)} · ${ext(r.url,r.by)}<p>${esc(r.published)}　${esc(r.locator)}</p></div>`).join('');
+ const fx=D.financeFx,cash=sectorCash(d),[value,unit]=statAmount(d);
+ const conversion=cash&&cash.ccy!=='CNY'?`<div class="conversion">原币 ${esc(prettyStat(d)+d.unit)} · 1 美元 ≈ ${cash.rate.toFixed(6)} 元<br>${ext(fx.source,'欧洲央行 '+fx.date+' 汇率')}　${esc(fx.fetchedAt.slice(0,10))} 取数</div>`:'';
  return `<article class="panel statcard" data-series="${esc(d.series)}"><div class="row"><span class="stplace">${esc(d.region)} · ${esc(d.topic)}</span><span class="sp"></span><span class="badge ${['机构估算','媒体引述'].includes(d.type)?'warn':''}">${esc(d.type)}</span></div><h2>${esc(d.metric)}</h2>
- <div class="statvalue"><strong>${esc(prettyStat(d))}</strong><span>${esc(d.unit)}</span><time>${esc(d.period)}</time></div>${conversion}${bars}<p>${esc(d.scope)}</p>
- <div class="statfoot">${ext(d.url,d.by)}<details><summary>核对原文 · ${list.length} 期</summary>${proof}</details></div></article>`
+ <div class="statvalue"><strong>${esc(value)}</strong><span>${esc(unit)}</span><time>${esc(d.period)}</time></div>${conversion}${bars}<p>${esc(d.scope)}</p>
+ ${researchSeries(d,list)}<div class="statfoot">${ext(d.url,d.by)}<details><summary>核对原文 · ${list.length} 期</summary>${proof}</details></div></article>`
 }
 function sectorResults(){
  const rows=sectorRows(),groups=new Map();
@@ -61,7 +82,7 @@ document.addEventListener('click',e=>{
  if(a.hasAttribute('data-sector-reset')){readStatsHash('');history.replaceState(history.state,'','#industry');render()}
  if(a.hasAttribute('data-sector-export')){
   const rows=sectorRows();if(!rows.length)return notice('当前没有可导出的记录。');
-  csv('行业数据_'+date,[['主题','地区','指标','统计期','约数或下限','数值','单位','范围与局限','来源类型','来源','发布日期或报告年','原文位置','链接'],...rows.map(x=>[x.topic,x.region,x.metric,x.period,x.qualifier,x.value,x.unit,x.scope,x.type,x.by,x.published,x.locator,x.url])])
+  csv('行业数据_'+date,[['主题','地区','指标','统计期','约数或下限','原值','原单位','范围与局限','来源类型','来源','发布日期或报告年','原文位置','链接','金额(人民币亿元)','折人民币汇率(元/原币)','汇率日','取数时间(北京时间)','汇率来源'],...rows.map(x=>[x.topic,x.region,x.metric,x.period,x.qualifier,x.value,x.unit,x.scope,x.type,x.by,x.published,x.locator,x.url,...sectorExportFX(x)])])
  }
 });
 
