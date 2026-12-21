@@ -51,7 +51,7 @@ function evidenceRows(b){
 function eventBreakdown(events){
  let kinds=new Map();
  for(const e of events)kinds.set(e.kind,(kinds.get(e.kind)||0)+1);
- return events.length?'<div class="eventmix">全部历史　'+[...kinds].sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' '+n).join('　')+'</div>':''
+ return events.length?'<div class="eventmix">当前结果　'+[...kinds].sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' '+n).join('　')+'</div>':''
 }
 function hitReports(b){
  const k=flt.fin;
@@ -59,7 +59,7 @@ function hitReports(b){
  if(k==='clues')return '财务与经营补充资料 '+financeCount(b.id)+' 条';
  return subjectIDs(b).filter(i=>predicate(k,{finance:[i]})).map(i=>{
   const z=F[i],value=['up','down'].includes(k)?'收入同比 '+pct(yoy(z,4)):['profit','loss','turn'].includes(k)?'净利润 '+money(z.net[4]):'收入 '+money(z.rev[4]);
-  return z.label+'（'+z.scope+'） · FY2025 · '+value
+  return z.label+'（'+z.scope+'） · '+fiscalStamp(z,4)+' · '+value
  }).join(' / ')
 }
 

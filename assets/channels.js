@@ -1,0 +1,162 @@
+'use strict';
+const mainMarkets=['中国','日本','韩国','欧洲','美国'];
+const euroMarkets='欧洲 欧洲站 英国 意大利 爱尔兰 荷兰 法国 冰岛 奥地利 挪威 瑞典 德国 丹麦 芬兰 瑞士 西班牙 比利时 葡萄牙 波兰 捷克 斯洛文尼亚 罗马尼亚 卢森堡'.split(' ');
+function marketTest(c,target){return !target||(target==='欧洲'?euroMarkets.includes(c):c===target)}
+function partnerMode(r){
+ if(r.mode)return r.mode;
+ if(r.channel==='代理'&&r.exclusive==='独家')return '独家代理';
+ if(r.channel==='经销'&&r.exclusive==='独家')return '独家经销';
+ return r.channel
+}
+function brandRelations(id){return D.relations.filter(r=>r.id===id)}
+function relationSource(r){
+ return `<div class="proofs">${ext(r.url,'核对原文')}${(r.supplement||[]).map(t=>ext(t.url,t.label)).join('')}<small>核查于 ${esc(r.checkedAt)}</small></div>`
+}
+function ownershipDetails(r){
+ return [r.exclusive==='未披露'&&!partnerMode(r).includes('独家')?'独家性未披露':'',r.term||(['代理','经销','合资运营','品牌授权'].includes(r.channel)?'到期日未查明':'')].filter(Boolean).join('　·　')
+}
+function opCandidate(r){
+ return !!r.operator&&r.status==='有合作记录'&&['集团运营','品牌运营','合资运营','代理','经销','品牌授权','电商运营','自营电商'].includes(r.channel)&&!/中国地区页面/.test(r.mode||'')
+}
+function relLevel(r){
+ if(!r)return 0;
+ if(opCandidate(r))return ['电商运营','自营电商'].includes(r.channel)?3:4;
+ if(r.status==='有合作记录'&&['经销','品牌授权','品牌运营'].includes(r.channel))return 2;
+ if(['已结束','历史披露，续期待核','已签约，待启动','未核实','已宣布，交接进度待核'].includes(r.status))return 1;
+ return 2
+}
+function orderRel(r){
+ if(r.status==='历史披露，续期待核'&&r.operator&&['代理','经销','品牌授权'].includes(r.channel))return 240;
+ return (r.priority&&r.market==='欧洲'&&r.status==='有合作记录'?510:relLevel(r)*100)+(r.priority?35:0)+(r.exclusive==='独家'?15:0)+(['代理','品牌授权','合资运营','集团运营'].includes(r.channel)?8:0)+(r.channel==='直营店'?12:0)+(r.channel==='实体店'?4:0)-(r.channel==='配送'?25:0)-(r.mode==='零售目录'?14:0)-(r.status==='已结束'?25:0)
+}
+function inZone(rows,k){return rows.filter(r=>marketTest(r.market,k)).sort((a,b)=>orderRel(b)-orderRel(a))}
+function relBadge(r){
+ if(!r)return '待补资料';
+ if(relLevel(r)===1)return r.status;
+ if(r.channel==='电商运营'||r.channel==='自营电商')return opCandidate(r)?'网店经营':'网站线索';
+ if(opCandidate(r))return r.channel;
+ if(r.channel==='零售商')return '零售记录';
+ return partnerMode(r)
+}
+function publicMode(r){
+ if(r.exclusive==='非独家'&&!partnerMode(r).includes('非独家'))return partnerMode(r)+' · 非独家';
+ if(r.exclusive==='独家'&&!partnerMode(r).includes('独家'))return partnerMode(r)+' · 独家';
+ return partnerMode(r)
+}
+function marketOverview(b){
+ const rows=brandRelations(b.id),extra=all(rows.map(r=>r.market).filter(m=>!mainMarkets.some(k=>marketTest(m,k))));
+ const entry=(r,k,top)=> {
+  const spot=r.market===k?'':r.market+' · ';
+  const level=relLevel(r),terms=ownershipDetails(r);
+  return `<div class="relpart"><div class="row wrap"><b>${esc(spot+(r.operator||(['商品页','配送','实体店'].includes(r.channel)?'仅有渠道线索':'当地运营方未查明')))}</b><span class="badge tier${level}">${esc(publicMode(r))}</span>${level===1?'<span class="relwarn">'+esc(r.status)+'</span>':''}</div>${terms?'<small>'+esc(terms)+'</small>':''}<p>${esc(r.note)}</p>${relationSource(r)}</div>`
+ };
+ function one(k){
+  const rel=inZone(rows,k),hero=rel[0];
+  let shown=hero?[hero]:[];
+  if(k!=='欧洲'&&hero){
+   const next=rel.find((r,i)=>i>0&&r.operator&&r.operator!==hero.operator&&(opCandidate(r)||r.channel==='直营店'&&['snowpeak','helinox'].includes(r.id)&&r.operator!=='品牌直营'));
+   if(next&&['aku','altra','nemo','adidas','snowpeak','eider','puma','nike'].includes(b.id))shown.push(next)
+  }
+  const rest=rel.filter(r=>!shown.includes(r));
+  return `<div class="zone ${hero?'':'unknown'}" data-zone="${esc(k)}"><strong>${esc(k)}</strong><div>${!hero?'暂无可核实的合作资料':shown.map(r=>entry(r,k,true)).join('')+(rest.length?`<details><summary>另外 ${rest.length} 条记录 · ${esc(all(rest.map(r=>r.market!==k?r.market:relBadge(r))).slice(0,4).join('、'))}</summary>${rest.map(r=>entry(r,k,false)).join('')}</details>`:'')}</div></div>`
+ }
+ return `<section class="section markets"><div class="row wrap"><h2>谁在当地经营 ${esc(b.name)}</h2><a href="#channels/${b.id}" class="soft">逐条查证 →</a></div><p class="sub">按产品线和渠道列出负责方。欧洲注明具体国家，网店与零售资料只说明相应渠道。</p>${mainMarkets.map(one).join('')}${extra.length?'<h3>其他市场</h3>'+extra.map(one).join(''):''}</section>`
+}
+function businessOperator(r){return opCandidate(r)&&relLevel(r)===4}
+const matrixKeys=['待补资料','待核或历史','渠道线索','网店经营','经营或分销'];
+function matrixRows(){
+ const f=chFilter,q=norm(f.q),base=B.filter(b=>b.type==='品牌'&&(!f.geo||f.geo===b.origin)&&(!f.cat||b.category===f.cat));
+ const grouped=new Map();
+ for(const r of D.relations){if(!grouped.has(r.id))grouped.set(r.id,[]);grouped.get(r.id).push(r)}
+ return base.map(b=>{
+  const rel=grouped.get(b.id)||[],zones=mainMarkets.map(k=>inZone(rel,k));
+  return {b,zones,rel}
+ }).filter(({b,rel,zones})=>(!q||norm([b.id,b.name,b.alias].join(' ')).includes(q)||rel.some(r=>norm([r.operator,r.mode,r.note].join(' ')).includes(q)))&&(!f.focus||f.focus==='core'&&zones[0].some(businessOperator)||f.focus==='fivecore'&&zones.every(z=>z.some(businessOperator))||f.focus==='five'&&zones.every(z=>z.some(opCandidate))||f.focus==='china'&&zones[0].some(opCandidate)||f.focus==='missing'&&!zones[0].some(opCandidate)||f.focus==='exclusive'&&zones[0].some(r=>opCandidate(r)&&r.exclusive==='独家')))
+}
+function matrixPanel(){
+ const arr=matrixRows();
+ if(chFilter.sort==='name')arr.sort((x,y)=>x.b.name.localeCompare(y.b.name,'en'));
+ else if(chFilter.sort!=='original'){
+  const score=entry=>entry.zones.reduce((t,z)=>t+(z.some(opCandidate)?15:z.length?1:0),0);
+  arr.sort((x,y)=>score(y)-score(x))
+ }
+ function cell(k,z,b){
+  const r=z[0],level=z.some(opCandidate)?Math.max(...z.map(relLevel)):relLevel(r);
+  const name=!r?'暂缺资料':level===1?r.status:r.operator||(r.channel==='经销'?'分地区经销':relBadge(r));
+  const second=!r?'':(r.market===k?'':r.market+' · ')+(level===1?[r.operator,partnerMode(r)].filter(Boolean).join(' · '):level===2&&r.channel==='零售商'?'零售记录':name===publicMode(r)?'经营方待查':publicMode(r));
+  return `<a class="mcell tier${level}" data-country="${k}" href="#brand/${b.id}/market/${k}" title="${esc(k+' · '+name+' '+second)}"><b>${esc(name)}</b><small>${esc(second)}</small></a>`
+ }
+ const headers=mainMarkets.map((k,j)=>`<div>${k}<small>${arr.filter(v=>v.zones[j].some(opCandidate)).length} 个有经营方</small><small>其中 ${arr.filter(v=>v.zones[j].some(businessOperator)).length} 个有经营或分销依据</small></div>`).join('');
+ const rows=arr.slice(0,chLimit).map(({b,zones})=>`<article class="mxrow"><a class="mxname" href="#brand/${b.id}/market">${esc(b.name)}<small>${esc([b.origin,b.category].filter(Boolean).join(' · '))}</small></a>${zones.map((z,j)=>cell(mainMarkets[j],z,b)).join('')}</article>`).join('');
+ return `<div class="mxsum"><b>${arr.length} 个品牌</b><small>至少一地查到经营方 ${arr.filter(v=>v.zones.some(z=>z.some(opCandidate))).length} 个　五地均查到 ${arr.filter(v=>v.zones.every(z=>z.some(opCandidate))).length} 个</small>${[4,3,2,1,0].map(l=>`<span class="tier${l}">${matrixKeys[l]}</span>`).join('')}</div><p class="mxhint">每格先列一条主要记录。点开可查其他合作方、产品线、授权期限和原文。经营方含网店运营方，单有网店不算取得当地经销权。欧洲查到其中一国即计入。</p>${arr.length?`<div class="matrix panel"><div class="mxrow mxhead"><div>品牌 / 起源地</div>${headers}</div>${rows}</div>`:none('没有符合条件的品牌','试试其他品牌名或合作方。')}${nextCh(arr.length)}`
+}
+let chLimit=42;
+const nextCh=n=>n>chLimit?`<button class="soft morech" data-morech>继续查看 · 还剩 ${n-chLimit} 条</button>`:'';
+function channelMatrix(){
+ const f=chFilter;
+ const s=(k,label,ls)=>opt('ch-'+k,label,[['',label],...ls],f[k]).replace('data-k=','data-ch=');
+ return heading('五地合作对照','用品牌名查五地分工，用公司名反查它经营哪些品牌。','<button class="soft" data-mxexport>'+icon('download')+' 导出对照</button>')+
+ `<div class="chquick"><a class="solid" href="#channels">五地对照</a><a class="soft" href="#channels/view=records">逐条查证</a><a class="soft" href="#channels/market=中国&channel=distribution&op=known">中国代理与经销</a><a class="soft" href="#channels/geo=日本&market=中国&op=unknown">日本品牌 · 中国运营方待查</a><a class="text" href="#channels">清除筛选</a></div>
+ <div class="row wrap sectorcontrols"><input id="chQ" type="search" class="in" value="${esc(f.q)}" placeholder="查品牌或合作方，如三夫户外" aria-label="查品牌或合作方">${s('geo','品牌起源地',all(B.filter(b=>b.type==='品牌').map(b=>b.origin).filter(Boolean)).sort())}${s('cat','全部品类',categories)}${s('focus','按合作关系筛选',[['core','中国有经营或分销方（不含仅有网店）'],['china','中国有经营方（含网店）'],['exclusive','中国有独家安排（含单一品类）'],['missing','中国运营方待查'],['five','五地均查到经营方（含网店）'],['fivecore','五地均有经营或分销方（不含仅有网店）']])}${s('sort','资料多的在前',[['name','按品牌名称'],['original','按收录顺序']])}</div><div id="channelResult">${matrixPanel()}</div>`
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-morech]')){
+  chLimit+=60;$('channelResult').innerHTML=chFilter.view==='matrix'?matrixPanel():channelList()
+ }
+ if(e.target.closest('[data-mxexport]'))csv('五地合作_'+date,[['品牌','品类','品牌起源地',...mainMarkets],...matrixRows().map(({b,zones})=>[b.name,b.category,b.origin,...zones.map(z=>z.length?z.map(r=>[r.market,r.operator||'运营方未明',publicMode(r),r.status,r.term,r.url].filter(Boolean).join(' · ')).join('\n'):'暂无资料')])])
+});
+function brandStats(b){
+ if(b.type!=='品牌')return '';
+ const rows=brandRelations(b.id),countries=all(rows.filter(r=>!['历史合作','招募信息','配送','市场联络','官网主体'].includes(r.channel)&&['有合作记录','仅零售或配送'].includes(r.status)&&!['国际站','欧洲','欧洲站'].includes(r.market)).map(r=>r.market)),stores=rows.filter(r=>r.storeSample);
+ const p=b.prices.map(z=>z.rmb).filter(num),f=b.finance.map(k=>F[k]).find(f=>f.scope==='单品牌'&&f.rev.some(num));
+ const last=f?.rev.findLastIndex(num);
+ const current=inZone(rows,'中国').find(opCandidate);
+ if(!b.prices.length&&!b.products.length&&!f)return '<div class="cnpartner">'+(current?'中国　<b>'+esc(current.operator)+'</b> · '+esc(publicMode(current)):'按地区查看运营方和渠道资料')+' '+btn('看五地合作 →','detail','market','text')+'</div>';
+ const tile=(label,top,sub)=>`<div><small>${esc(label)}</small><b>${esc(top)}</b><small>${esc(sub)}</small></div>`
+ const min=Math.min(...p),max=Math.max(...p),pp=x=>Math.round(x).toLocaleString('zh-CN');
+ return `<section class="briefStats"><div class="stattiles">${tile('渠道记录',countries.length?countries.length+' 个国家或地区':'待核查',stores.length?'可定位门店 '+stores.length+' 家（样本）':rows.length+' 条依据，未统计店数')}${tile('标价样本 · 人民币',p.length?(min===max?pp(min):pp(min)+'–'+pp(max))+' 元':'暂无标价',p.length?p.length+' 条 · 2025 年末汇率':'尚无公开价格记录')}${tile('代表产品',b.products.length?b.products.length+' 款':'暂无样本','仅计已收录款式')}${tile('单品牌收入',f?money(f.rev[last]):'暂无单列数据',f?fiscalStamp(f,last):b.finance.length?'另有公司或集团报表':'可参考渠道和产品')}</div>${current?`<div class="cnpartner">中国　<b>${esc(current.operator)}</b> · ${esc(publicMode(current))} ${btn('看五地合作 →','detail','market','text')}</div>`:''}</section>`
+}
+let chFilter;
+function routeChannel(s){
+ const params=new URLSearchParams(s?.includes('=')?s:'');
+ chLimit=42;chFilter={cat:'',focus:'',sort:'',view:s&&(s.includes('=')&&!params.get('view')&&!['market','channel','op','state','rights','only'].some(k=>params.has(k)))?'matrix':s?'records':'matrix',geo:'',market:'',channel:'',op:'',q:'',state:'',rights:'',only:''};
+ for(const key in chFilter)chFilter[key]=params.get(key)||chFilter[key];
+ if(s&&Object.hasOwn(byId,s))chFilter.only=s; if(!['matrix','records'].includes(chFilter.view))chFilter.view='records';if(chFilter.op==='unknown'&&!chFilter.market)chFilter.market='中国'
+}
+function chMatches(){
+ const {geo,market,channel,op,q,state,rights,only}=chFilter;
+ const word=norm(q),names=b=>norm(b.name+' '+b.id+' '+b.alias);
+ const keep=b=>b&&(!geo||b.origin===geo)&&(!only||only===b.id);
+ const live=D.relations.filter(r=>keep(byId[r.id])&&marketTest(r.market,market));
+ if(op==='unknown'){
+  const seen=new Set(live.filter(opCandidate).map(r=>r.id));
+  return B.filter(b=>b.type==='品牌'&&keep(b)&&!seen.has(b.id)&&(!word||names(b).includes(word))).map(b=>{
+   const rs=live.filter(r=>r.id===b.id).sort((a,b)=>orderRel(b)-orderRel(a)),example=rs[0];
+   return {id:b.id,market,channel:rs.length?'已有渠道线索':'暂无渠道记录',operator:'',status:'尚未查明',note:rs.length?'有 '+rs.length+' 条相关记录，尚不能确认经营权。'+example.note:'本库还没有该市场的运营方依据。',url:example?.url,checkedAt:example?.checkedAt}
+  })
+ }
+ return live.filter(r=>(!channel||channel==='distribution'&&['代理','经销'].includes(r.channel)||channel===r.channel)&&(!state||r.status===state)&&(!rights||r.exclusive===rights)&&(!op||opCandidate(r))&&(!word||names(byId[r.id]).includes(word)||norm([r.operator,r.note,r.mode].join(' ')).includes(word)))
+}
+function channelList(){
+ const rows=chMatches().sort((a,b)=>orderRel(b)-orderRel(a)||brand(a.id).localeCompare(brand(b.id),'en')),f=chFilter;
+ return `<div class="sectorline"><b>${all(rows.map(x=>x.id)).length} 个品牌或主体</b>　${rows.length} 条结果<span class="sp"></span>${f.op==='unknown'?'未查明经营方，不等于可以取得代理权':'独家与有效期按来源分别核实'}</div>`+(rows.length?`<div class="chgrid panel"><div class="chrow chhead"><div>品牌 / 市场</div><div>运营方或合作方</div><div>合作方式及期限</div><div>范围、来源与核查日</div></div>${rows.slice(0,chLimit).map(r=>`<article class="chrow"><div>${linkB(r.id,'cname')}<small>${esc(r.market)}</small></div><div><strong>${esc(r.operator||'当地运营方未查明')}</strong><small>${esc(r.status)}</small></div><div><b>${esc(publicMode(r))}</b><small>${esc(ownershipDetails(r))}</small></div><div>${esc(r.note)}${r.url?relationSource(r):''}<a class="text" href="#brand/${r.id}/market">五地合作 →</a></div></article>`).join('')}</div>`+nextCh(rows.length):none('没有符合条件的记录','可以放宽地区或合作方式。'))
+}
+function channelsPage(){
+ if(chFilter.view==='matrix')return channelMatrix();
+ const f=chFilter;
+ const sel=(key,label,choices)=>opt('ch-'+key,label,[['',label],...choices],f[key]).replace('data-k=','data-ch=');
+ const allGeo=all(B.map(b=>b.origin).filter(Boolean)).sort(),geo=all([...mainMarkets,...D.relations.map(r=>r.market)]);
+ return heading('渠道关系','先选经营市场，再看当地由谁负责。起源地指品牌来自哪里。','<button class="soft" data-chexport>'+icon('download')+' 导出结果</button>')+
+ `<div class="chquick"><a class="soft" href="#channels">五地对照</a><a class="solid" href="#channels/view=records">逐条查证</a><a class="soft" href="#channels/market=中国&channel=distribution&op=known">中国代理与经销</a><a class="soft" href="#channels/geo=日本&market=中国&op=unknown">日本品牌 · 中国运营方待查</a><a class="soft" href="#channels/market=中国&rights=独家&op=known">中国独家合作（含指定品类）</a><a class="text" href="#channels/view=records">清除筛选</a></div>
+ <div class="row wrap sectorcontrols">${f.only?linkB(f.only,'chip'):''}<input id="chQ" type="search" class="in" value="${esc(f.q)}" placeholder="查品牌或合作方，如三夫户外" aria-label="查品牌或合作方">${sel('geo','品牌起源地',allGeo)}${sel('market','经营市场',geo)}${sel('op','不限运营方',[['known','有具名运营或分销方'],['unknown','运营方待查']])}${f.op==='unknown'?'':sel('channel','合作方式',[['distribution','代理或经销'],...all(D.relations.map(r=>r.channel))])+sel('rights','独家性',['独家','非独家','未披露','不适用'])+sel('state','关系状态',all(D.relations.map(r=>r.status)))}</div><div id="channelResult">${channelList()}</div>`
+}
+function updateChannel(rerender=false){
+ chLimit=42;
+ const vals=new URLSearchParams(Object.entries(chFilter).filter(([k,v])=>v));
+ history.replaceState(history.state,'','#channels/'+vals);
+ if(rerender)render(true);else $('channelResult').innerHTML=chFilter.view==='matrix'?matrixPanel():channelList()
+}
+document.addEventListener('input',e=>{if(e.target.id==='chQ'){chFilter.q=e.target.value;if(chFilter.only){chFilter.only='';document.querySelector('.sectorcontrols .chip')?.remove()}updateChannel()}});
+document.addEventListener('change',e=>{let k=e.target.dataset.ch;if(!k)return;k=k.slice(3);chFilter[k]=e.target.value;if(k==='op'&&chFilter.op==='unknown'){chFilter.channel=chFilter.rights=chFilter.state='';if(!chFilter.market)chFilter.market='中国'}if(k==='market'&&!chFilter.market&&chFilter.op==='unknown')chFilter.op='';updateChannel(true)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-chexport]'))csv('渠道关系_'+date,[['品牌','起源地','经营市场','合作方','合作类型','独家性','期限','状态','说明','核查日','来源','其他依据'],...chMatches().map(r=>[brand(r.id),byId[r.id].origin,r.market,r.operator||'未查明',partnerMode(r),r.exclusive,r.term,r.status,r.note,r.checkedAt,r.url,r.supplement?.map(t=>t.url).join(' ')])])});
+

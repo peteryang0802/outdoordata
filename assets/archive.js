@@ -2,6 +2,7 @@
 // 本地资料仅从 file: 加载。公开数据与内部摘录分别生成。
 const LIB=null;
 const fullProfiles=window.INTEL.brands.slice(),coreBrands=fullProfiles.filter(b=>b.type==='品牌');
+const editionEvents=INTEL.events.slice();
 if(LIB){
  window.INTEL.events=LIB.events;window.INTEL.brands.push(...LIB.extras)}
 const knownCatalog=new Map(INTEL.brands.map(b=>[b.id,b]));
@@ -18,7 +19,7 @@ const subjects=new Map();
 for(const e of window.INTEL.events) for(const id of e.ids){if(!subjects.has(id))subjects.set(id,[]);subjects.get(id).push(e)}
 let maxVisible=8,dateMode='all',docTerm='',openDoc='',docPage='',studyFilter='',studyText='',oldScope='';
 const sectionNames={overview:'品牌与定位',history:'历史与股权',products:'产品',market:'市场与渠道',finance:'财务',view:'分析与预测'},
-evidenceLabel={report:'简报摘录',primary:'含一手来源',media:'媒体报道',user:'用户讨论',uncertain:'原报缺外链'},
+evidenceLabel={report:'简报摘录',primary:'含一手来源',media:'媒体报道或整理',sponsored:'品牌赞助访谈',user:'用户讨论',uncertain:'原报缺外链'},
 studyRows=k=>LIB?.study[k]||[],directData=b=>({full:!b.lite,all:true,cohort:b.finance.some(i=>F[i]?.sample43),study:studyRows(b.id).length>0,events:subjects.has(b.id)})[flt.collection||'full'],
 uniqueChannels=b=>(b.channels||[]).filter(m=>!flt.channel||m.channel===flt.channel),
 marketOK=(b,c)=>uniqueChannels(b).some(m=>m.country===c),
@@ -27,7 +28,7 @@ docPageName=(d,n)=>d.pages[n]?.tab||('第 '+n+' 页'),
 docUri=(d,n='')=>d.where+(/\.pdf$/i.test(d.file)&&n?'#page='+n:''),
 baseName=d=>d.file.split('/').pop(),
 backup=d=>/\/(backup|备份)\//i.test(d.file),
-dateHint=e=>e.basis==='报告日期'?'简报日':e.basis==='简报标注'?'简报标注':'公开日',
+dateHint=e=>({'公开日期':'公开日','报告日期':'简报日','简报标注':'简报标注','事件日':'事件日','登记日':'登记日'})[e.basis]||'日期待核',
 effectiveTime=()=>LIB?.synced||D.time,
 activeStamp=()=>effectiveTime().replace('T',' '),
 openLabel=(r)=>r.date+' · '+(r.page?'第 '+r.page+(r.end&&r.end!==r.page?'–'+r.end:'')+' 页':'Word')+' · '+(r.observation?'补充观察':'第 '+r.row+' 条');
@@ -58,8 +59,8 @@ function runSummary(){
  <div class="row wrap">${ext('#','下载逐条归档清单')}${btn('研究资料库','papers','','soft')}</div>`
 }
 function closeLook(b){
- let n=recent(b.id).length,check=D.checks?.news,miss=!!check?.success&&(!check.success.includes(b.id)||check.partialIds?.includes(b.id));
- return `<div class="modstatus"><span>动态　${n?n+' 条':'未收录'}${LIB&&miss?' · 检索覆盖有限':''}</span>${financeLabel(b)}
+ let check=D.checks?.news,miss=!!check?.success&&(!check.success.includes(b.id)||check.partialIds?.includes(b.id));
+ return `<div class="modstatus"><span>${LIB&&miss?'本轮检索覆盖有限':''}</span>${financeLabel(b)}
  ${studyRows(b.id).length?btn('研究 '+studyRows(b.id).length+' 页 →','detail','study','text'):''}</div>`
 }
 function readPage(id,n,back=''){

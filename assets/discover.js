@@ -22,7 +22,7 @@ function searchRecords(){
      add('event',e.title,e.summary,e.region,e.by,e.kind,e.date)
      rows.at(-1).event=e.id;rows.at(-1).when=e.date
    }
-   for(const [place,desc,u] of b.market)add('market',place,desc,b.channels.find(v=>v.url===u)?.channel)
+   for(const r of brandRelations(b.id))add('market',r.market,[r.operator,publicMode(r),r.note].filter(Boolean).join(' · '),r.channel,r.status,r.term)
    for(const [date,txt] of b.history)add('history',date,txt);
    for(const k of b.finance){const f=F[k];add('finance',f.entity,f.headline||f.sco,f.label,f.readout,f.scope)}
    for(const f of evidenceFor(b.id).facts)add('finance',f.entity,f.metric+' '+f.value,f.note,f.period);
@@ -111,3 +111,34 @@ function relatedNews(b,pane){
  return '<section class="section stream"><h3>相关进展</h3>'+a.slice(0,4).map(x=>`<div class="point"><time>${x.date}</time>${btn(esc(x.title),'event',x.id,'text')}</div>`).join('')+'</section>'
 }
 
+
+// Totals count unique events directly linked to each brand, never mentions or articles.
+const commercialKinds=['经营','财务','渠道','股权','管理层','法务'];
+const groupChoices=[['operations','经营类合计'],['gear','产品和联名']];
+function inGroup(e,key){
+ return !key||(key==='operations'?commercialKinds.includes(e.kind):key==='gear'?['产品','联名'].includes(e.kind):e.kind===key)
+}
+const publicCounts=new Map();
+for(const event of editionEvents)for(const id of new Set(event.ids))publicCounts.set(id,1+(publicCounts.get(id)||0));
+function editionCount(id){
+ const pub=id?(publicCounts.get(id)||0):editionEvents.length;
+ const total=LIB?(id?recent(id).length:E.length):(id?D.coverage?.perBrand[id]:D.coverage?.total);
+ return (LIB?'公开版 ':'本版收录 ')+pub+' 条'+(Number.isInteger(total)?' · 全库 '+total+' 条':'');
+}
+function fullCount(id){
+ return LIB?recent(id).length:D.coverage?.perBrand[id]||0
+}
+function editionInfo(){
+ const name=LIB?'本地工作台':'公开精选';
+ return `<div class="edbar"><b>${name}</b><span>${editionCount()}</span>${btn('收录说明','scope','','text')}</div>`
+}
+function scopeText(){
+ return `<p>${editionCount()}。公开版优先收录财报、股权、管理层、渠道和召回等重要变化，也选登有原文的新品、联名与社群消息。</p>
+ <p>全库包含公开版和历史监测记录。相同事件只计一次，有实质进展再计一条。涉及多个品牌的同一件事，可分别出现在各自档案。仅被提及的品牌不计入。研究材料不计入动态，也不在公开版展示。</p>
+ <p>收录量只说明本站整理了多少资料，不能用来给品牌的活跃度排名。筛选“经营类合计”可看经营、财务、股权、管理层、渠道和法务六类记录。</p>
+ <p>公开日看原文发表时间，登记日看机构登记时间，事件日看事情发生时间。仅有简报日的记录不会算进“今天发布”。来源标签区分公告等一手资料、媒体、品牌赞助访谈和用户讨论。</p>`
+}
+function readerMix(rows){
+ const n=rows.length,m=rows.filter(e=>inGroup(e,'operations')).length,g=rows.filter(e=>inGroup(e,'gear')).length;
+ return `<div class="readermix"><span>${LIB?'全库':'本版'}全部历史</span>${[['operations','经营类',m],['gear','产品和联名',g],['','全部',n]].map(([v,l,count])=>btn(l+' '+count,'groupAll',v,'text')).join('')}${btn('收录说明','scope','','text')}</div>`
+}
