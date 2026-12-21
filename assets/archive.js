@@ -40,7 +40,7 @@ function newsBand(){
  const when=effectiveTime().slice(0,10),msg=[];
  if(when!==date||D.time.slice(0,10)!==date)msg.push('今天还没有完成更新，以下是上次发布的内容。');
  else if(D.checks?.news?.failed>0)msg.push('部分新闻来源暂时不可用。');
- if(LIB&&D.brief?.last?.slice(0,10)!==date)msg.push('今日晨报尚未同步。');
+ if(LIB&&!D.brief?.independent&&D.brief?.last?.slice(0,10)!==date)msg.push('今日晨报尚未同步。');
  return msg.length?'<div class="oldStamp">'+msg.join(' ')+btn('查看情况','status','','text')+'</div>':'';
 }
 function lastBrief(){

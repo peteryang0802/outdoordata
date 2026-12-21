@@ -69,3 +69,35 @@
 .br .tiny{flex-shrink:0}.br .brandname{overflow-wrap:anywhere}
 @media(max-width:600px){.scopeline{font-size:12px}.scenes .chip{min-height:34px}.br .row{gap:7px}.br .tiny{max-width:42%}}
 
+
+#suggest{max-height:65vh;overflow-y:auto}
+#suggest a{align-items:center;padding:10px 7px}
+#suggest b{font-size:14px;max-width:54%;overflow:hidden;text-overflow:ellipsis}
+#suggest small{font-size:12px;color:#496968}
+.sourcehit{display:block;margin:4px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 10px;color:#00614f;background:#ebf6f0;font-size:14px;border-left:3px solid #34896f}
+.identity .covernote{font-weight:600;color:#0d6254;border:1px solid #acd6c5;background:#e1f3ea}
+.stream h3{margin-bottom:10px}.stream .point .text{text-align:left}
+.dailyhint{font-size:13px;color:#42655f;background:#f8fbfa;padding:12px 22px;border-bottom:1px solid var(--line)}
+.peerpanel .soft{font-size:13px}.peerpanel svg{vertical-align:middle}.peerpanel p{font-size:14px}
+.newsbar select[data-k=area]{max-width:126px}
+.newsbar>.switch{flex-wrap:wrap}
+#suggest a:focus-visible{outline:2px solid #148b71}
+@media(max-width:600px){.newsbar>.switch{flex-wrap:nowrap}.newsbar select{min-width:0;font-size:13px;flex:1}.newsbar select[data-k=area]{max-width:105px}.newsbar #kw{flex:1;min-width:87px;padding-left:9px;font-size:13px}.dailyhint{padding:10px 14px}.newsbar{gap:5px}}
+
+
+.newsbar.refine{margin:10px 0 14px}.newsbar.refine #kw{flex:1 1 130px;max-width:300px}
+@media(max-width:760px){.newsbar.refine #kw{flex:1 1 90px;max-width:none}.newsbar.refine>.switch{width:auto}.newsbar.refine{row-gap:9px}}
+@media(max-width:620px){
+ .newsbar.refine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(105px,1.5fr)}
+ .newsbar.refine select,.newsbar.refine select[data-k=area],.newsbar.refine #kw{width:100%;min-width:0;max-width:none;padding-left:7px;padding-right:20px}
+ .newsbar.refine #kw{padding-right:4px}
+ .newsbar.refine>.switch{grid-column:1/3;justify-self:start}
+ .newsbar.refine>.switch:last-child{grid-column:1/-1;justify-self:end}
+ .newsbar.refine>.sp{display:none}
+ .newsbar.refine select[data-k=dateMode]{grid-column:3}
+ .event .actions {gap:9px}
+}
+@media(max-width:360px){
+ .newsbar.refine{grid-template-columns:1fr 1fr 1.18fr}
+ .newsbar.refine select,.newsbar.refine select[data-k=area]{padding-left:5px;padding-right:17px}
+}
