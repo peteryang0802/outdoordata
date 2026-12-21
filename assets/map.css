@@ -1,0 +1,42 @@
+.atm-world{--water:#0c3036;--text:#e2f3ef;--gold:#ffda82;--green:#8af0d7;--wire:#b9d8ca;position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;color:var(--text);font-family:inherit;font-size:13px;background:var(--water);user-select:none;-webkit-user-select:none;line-height:1.2}
+.atm-world.atm-orb{background:radial-gradient(ellipse at 54% 44%,#173e46,#061f26 66%,#031a21)}
+.atm-world canvas{position:absolute;inset:0;display:block;margin:0!important;max-width:none;max-height:none;pointer-events:none}
+.atm-world .atm-label{box-sizing:border-box;position:absolute;z-index:3;border:none;display:flex;justify-content:center;align-items:center;gap:6px;height:30px;min-height:0;white-space:nowrap;width:auto;min-width:0;margin:0;padding:0 7px;background:rgba(5,36,42,.91);font-size:13.2px;line-height:1.2;font-family:inherit;font-weight:500;color:var(--text);border-radius:5px;box-shadow:0 0 0 1px rgba(145,191,186,.21);cursor:pointer;touch-action:manipulation;font-variant-numeric:tabular-nums;letter-spacing:0}
+.atm-world .atm-label:before{position:absolute;content:"";inset:-3px 0;background:none;pointer-events:auto}
+.atm-world .atm-label b{color:var(--green);font-weight:650;font-size:12px;font-family:inherit;line-height:inherit}
+.atm-world .atm-label:is(:hover,:focus-visible,.atm-hot){box-shadow:0 0 0 1.3px var(--green);background:#12514e}
+.atm-world .atm-label[aria-pressed=true]{font-weight:700;background:var(--gold);color:#0d3034;box-shadow:0 0 0 1px rgba(8,32,32,.45)}
+.atm-world .atm-label[aria-pressed=true] b{color:#3a473d}
+.atm-world .atm-label[hidden]{display:none!important}
+.atm-world .atm-actions{position:absolute;inset:auto 0 0 0;background:linear-gradient(0deg,rgba(3,28,32,.95),rgba(3,28,32,.83) 64%,transparent);z-index:4;display:flex;gap:6px;padding:12px 11px 9px;align-items:center;justify-content:flex-end;pointer-events:none}
+.atm-world .atm-actions span{margin-right:auto;font-size:12.5px;color:#c4e1d8;letter-spacing:0;white-space:nowrap}
+.atm-world .atm-actions button{font-size:18px;line-height:1;cursor:pointer;border-radius:6px;border:1px solid #416266;background:#12373e;color:#d5e8e1;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:none;width:33px;min-width:0;min-height:0;height:32px;margin:0;padding:0;touch-action:manipulation;font-family:inherit}
+.atm-world .atm-actions button:last-child{font-size:12px;width:69px}
+.atm-world .atm-actions button:is(:hover,:focus-visible){color:#fff;background:#1a5454}
+.atm-world .atm-actions button:disabled{opacity:.4;cursor:default}
+.atm-world.atm-mini .atm-label{font-size:12px;gap:4px;padding:0 5px;height:28px}
+.atm-world.atm-mini .atm-label b{font-size:11.5px}
+.atm-world.atm-mini .atm-actions span{font-size:11.5px}
+.atm-world button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.atm-world .atm-base{z-index:2;pointer-events:auto;touch-action:pan-y}
+.atm-world.atm-orb .atm-base{cursor:grab;touch-action:none}
+.atm-world.atm-orb .atm-base:active{cursor:grabbing}
+/* Compact origin map and off-axis country picker. */
+.atm-overview{height:100%;width:100%;position:relative;display:grid;grid-template-rows:minmax(0,1fr) 42px;isolation:isolate;background:#0d333b;color:#e2f3ef;overflow:hidden}
+.atm-overview canvas{display:block;width:100%;height:100%;cursor:pointer}
+.atm-places{display:flex;align-items:center;min-width:0;height:42px;padding:0 8px;background:#0a2a31;color:#e0efea;font-family:inherit;font-size:12px}
+.atm-world .atm-places{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:0 10px;border-top:1px solid #244c51}
+.atm-world.atm-orb .atm-actions{bottom:42px}
+.atm-world.atm-orb .atm-actions:has(+.atm-places[hidden]){bottom:12px}
+.atm-places[hidden],.atm-places .atm-drawer[hidden]{display:none!important}
+.atm-strip,.atm-drawer{display:flex;align-items:center;gap:4px;min-width:0;width:100%;justify-content:space-between;white-space:nowrap}
+.atm-strip{overflow:visible}
+.atm-strip .atm-key{color:#bbe8dd;margin-right:3px;line-height:1.3;white-space:nowrap}
+.atm-places button{border:0;min-height:30px;min-width:0;background:#163f46;color:#e6f7f2;display:inline-flex;gap:4px;align-items:center;justify-content:center;white-space:nowrap;line-height:1.25;font-size:12px;padding:3px 6px;border-radius:5px;flex:1 0 auto;cursor:pointer;font-weight:500}
+.atm-places button b{color:#8af0d7;font-size:12px}
+.atm-places .atm-more{color:#adeddc;background:transparent;font-size:12px}
+.atm-places .atm-drawer{position:absolute;bottom:41px;left:0;right:0;z-index:6;max-height:min(calc(100% - 44px),168px);padding:8px 10px;justify-content:flex-start;flex-wrap:wrap;overflow:auto;background:#082930f7;box-shadow:0 -8px 10px #00111433}
+.atm-places .atm-drawer button{min-height:33px;padding:4px 10px}
+.atm-places button:is(:hover,:focus-visible,[aria-expanded=true]){color:#fff;background:#21645f;outline:1px solid #6ecab6;outline-offset:-1px}
+
+.atm-world .atm-drawer{max-height:170px}

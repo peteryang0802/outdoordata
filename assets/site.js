@@ -1,0 +1,374 @@
+'use strict';
+const $=id=>document.getElementById(id),doc=document,D=window.INTEL,B=D.brands,E=D.events,F=D.fin,byId=Object.fromEntries(B.map(v=>[v.id,v])),all=arr=>[...new Set(arr)],esc=v=>String(v??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t])),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ø/g,'o').replace(/[^\p{L}\d]/gu,''),brand=id=>byId[id]?.name||'',short=d=>d?.slice(5)?.replace('-','月')+'日',dated=d=>d.slice(0,4)+' 年 '+short(d),date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date()),day=86400000,days=(d,base=date)=>Math.floor((Date.parse(base)-Date.parse(d))/day),picto={
+search:'<circle cx="10.5" cy="10.5" r="7.2"/><path d="m16 16 5 5"/>',news:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h4M7 16h4M15 12h2v4h-2z"/>',
+find:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.5" ry="9"/><path d="M3 12h18"/>',compare:'<path d="M4 20V10M11 20V4M18 20V8M2 20h20"/>',fav:'<path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/>',
+status:'<path d="M3 12a9 9 0 1 0 3-6L3 9m0-5v5h5m4-2v5l3 2"/>',out:'<path d="M14 4h6v6M20 4 10 14M9 5H4v15h15v-5"/>',arrow:'<path d="M4 12h16m-6-6 6 6-6 6"/>',
+close:'<path d="M6 6l12 12M6 18 18 6"/>',bell:'<path d="M12 3a6 6 0 0 1 6 6c0 6 3 7 3 8H3c0-1 3-2 3-8a6 6 0 0 1 6-6m-2 17q2 3 4 0"/>',download:'<path d="M12 3v12l-5-5m5 5 5-5M4 15v5h16v-5"/>',book:'<path d="M5 4q0-1 1-1h12q1 0 1 1v17l-7-5-7 5z"/>',check:'<path d="m4 12 5 5 11-11"/>',pin:'<path d="M20 10C20 16 12 22 12 22S4 16 4 10a8 8 0 1 1 16 0"/><circle cx="12" cy="10" r="2.5"/>'};
+function icon(k,size=17,fill=false){return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" fill="${fill?'currentColor':'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">${picto[k]}</svg>`}
+const btn=(s,a,v='',c='soft',tit='')=>`<button class="${c}" data-act="${a}" data-v="${esc(v)}" ${tit?'title="'+esc(tit)+'" aria-label="'+esc(tit)+'"':''}>${s}</button>`,
+ext=(u,t)=>`<a class="source" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)} ${icon('out',13)}</a>`,
+opt=(k,lab,ls,pick)=>`<select aria-label="${lab}" data-k="${k}">${ls.map(u=>{const [v,t]=Array.isArray(u)?u:[u,u];return `<option value="${esc(v)}" ${String(pick)===String(v)?'selected':''}>${esc(t)}</option>`}).join('')}</select>`,
+tabs=(k,ls,cur)=>`<div class="switch">${ls.map(x=>btn(x[1],k,x[0],String(cur)===String(x[0])?'on':'')).join('')}</div>`,
+types={news:'今日动态',find:'找品牌',compare:'财务对比',fav:'我的关注'},defaults=()=>({geo:'origin',country:'',cat:'',sport:'',join:'any',legacy:'',fin:'',type:'',sort:'date',collection:'all',channel:'',only:'',word:''}),
+storage='od.intel.1',blank=()=>({stars:[],read:[],questions:[],saved:[],cmp:[],seen:''});
+let L=blank();try{L={...L,...JSON.parse(localStorage.getItem(storage)||'{}')}}catch{}
+if(LIB){
+ L.stars=L.stars.filter(k=>byId[k]);
+ L.saved=L.saved.filter(z=>z.f&&(!z.f.collection||['full','all','study','events','cohort'].includes(z.f.collection)));
+ try{localStorage.setItem(storage,JSON.stringify(L))}catch{}
+}
+const num=x=>Number.isFinite(x),money=x=>!num(x)?'—':Math.abs(x)>=1e4?(x/1e4).toFixed(2)+' 亿':x&&Math.abs(x)<1?(x<0?'−':'')+'不足 1 万':Math.round(x).toLocaleString('zh-CN')+' 万',
+pct=x=>num(x)?(x>0?'+':'')+(100*x).toFixed(1)+'%':'—',cls=x=>!num(x)||!x?'':x<0?'neg':'pos',
+yoy=(z,i)=>i>0&&z.rev[i-1]>0&&num(z.rev[i])&&!z.skip?.includes(i)?z.rev[i]/z.rev[i-1]-1:null,
+toggle=(arr,id)=>arr.includes(id)?arr.filter(k=>k!==id):[...arr,id],
+isStar=id=>L.stars.includes(id), track=e=>e.thread||e.ids[0]+' · '+e.title,hit=e=>e.ids.some(isStar)||L.questions.includes(track(e)),
+recent=(i,n=0)=>(subjects.get(i)||[]).filter(e=>!n||days(e.date)<n),allKinds=all(E.map(e=>e.kind)),
+linkB=(i,c='text')=>`<a class="${c}" href="#brand/${i}">${esc(brand(i))}</a>`,star=i=>btn(icon('book',18,isStar(i)),'star',i,'ic '+(isStar(i)?'mint':''),isStar(i)?'取消关注':'关注 '+brand(i)),
+qBtn=e=>btn(icon('bell',15)+(L.questions.includes(track(e))?'已跟踪':'追踪进展'),'watch',e.id,'text'),none=(head,sub,action='')=>`<div class="empty"><h3>${head}</h3><p>${sub}</p>${action}</div>`;
+let M=$('modal'),range=L.snapshot?'since':'7',kind='',kw='',nextN=15,flt=defaults(),mode='flat',wide=false,loc='',cur='news',detail='overview',period='30',subkind='',metric='rev',cmpYear=4,pageScroll={},toastId,mapMobile=false;
+function notice(s){const el=$('toast');el.textContent=s;el.hidden=false;clearTimeout(toastId);toastId=setTimeout(()=>el.hidden=true,2300)}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(L))}catch{notice('当前浏览器不允许保存，关闭页面后选择会丢失。')}}
+function dialog(title,body,cls=''){M.className=cls;M.innerHTML=`<div class="dlgHead"><h2>${esc(title)}</h2>${btn(icon('close',21),'close','','ic','关闭')}</div><div class="dlgBody">${body}</div>`;if(!M.open)M.showModal();M.scrollTop=0}
+function indexText(b){return norm([b.name,b.id,b.alias,b.company,b.origin,b.finance.map(k=>F[k].entity).join(' ')].join(' '))}
+function search(s){let terms=s.split(/[,，、;；\n]/).map(norm).filter(Boolean);return B.filter(b=>terms.some(t=>indexText(b).includes(t))).sort((a,b)=>Number(terms.includes(norm(b.name)))-Number(terms.includes(norm(a.name)))||Number(!!a.lite)-Number(!!b.lite)||a.name.localeCompare(b.name))}
+function suggest(){let s=$('q').value.trim(),el=$('suggest');el.hidden=!s;if(!s)return;let res=search(s);el.innerHTML=`<div class="eyebrow">全库检索　${res.length} 个匹配</div>`+res.slice(0,7).map(b=>`<a href="#brand/${b.id}"><b>${esc(b.name)}</b><small>${esc(b.lite?b.tier:b.company||b.origin)}</small></a>`).join('')+(res.length?btn('查看匹配列表 '+icon('arrow'),'result','','text'):'<p>尚未收录该名称，请试试品牌原名或别名。</p>')}
+function eventCard(e,featured=false){
+ let [head,body]=excerpt(e);let past=L.read.includes(e.id),urgent=e.kind==='召回';
+ return `<article class="event ${featured?'lead':''} ${past?'read':''}">
+ <div class="row meta"><span class="badge ${urgent?'warn':featured?'green':''}">${esc(e.kind)}</span>${e.ids.map(i=>linkB(i,'ename')).join(' × ')}<span class="right">${e.stage==='update'?'<em>'+(e.steps>1?'进展 '+e.step:'后续报道')+'</em> ':''}${esc(e.region)}　${dateHint(e)} ${e.date.slice(5).replace('-',' / ')}</span></div>
+ <h3>${btn(esc(head),'event',e.id,'titlelink')}</h3>
+ <p>${esc(body)}</p><div class="row actions">${e.links.length?ext(e.links[0],e.by):'<small>原报未附链接</small>'}${e.refs?.length?btn('查简报 '+e.refs.length,'event',e.id,'text'):''}${e.links.length>1?btn('另 '+(e.links.length-1)+' 个来源','event',e.id,'text'):''}<span class="sp"></span>${qBtn(e)}${btn(icon('check',15)+(past?'已读':'标为已读'),'read',e.id,'text')}</div></article>`
+}
+function eventPanel(id){
+ let e=E.find(v=>v.id===id);if(!e)return;
+ let chain=e.thread?E.filter(o=>o.thread===e.thread):[e];
+ dialog(e.kind+' · '+e.ids.map(brand).join(' / '),`<div class="sub">${e.date} · ${e.basis||'公开日期'}　　${esc(e.region)}</div><h2 class="et">${esc(excerpt(e)[0])}</h2><p>${esc(excerpt(e)[1])}</p>
+ <div class="row wrap">${e.ids.map(i=>linkB(i,'soft')).join('')}${qBtn(e)}</div>
+ <h3>原文与证据 · ${esc(evidenceLabel[e.confidence]||e.by)}</h3>${!e.links.length?"原报告未附外链，可核对下方简报。":""}${e.links.map(u=>'<p>'+ext(u,new URL(u).hostname)+'</p>').join('')}
+ ${journal(e)}${e.stage==='update'&&e.steps===1?'<p class="hint">原资料标为后续报道，前一阶段尚未关联。</p>':''}<h3>${esc(track(e))} · ${chain.length} 条记录</h3>${chain.map(a=>`<div class="point"><time>${a.date}</time>${a===e?'<b>'+esc(a.title)+'</b>':btn(esc(a.title),'event',a.id,'text')}</div>`).join('')}<small>${e.refs?.length?'索引登记':'资料核对'} ${e.checked}${e.added>e.date?' · 补录于 '+e.added:''} · 简报日可晚于事件发生日。</small>`)
+}
+function feed(){
+ let n=range==='today'?1:+range;
+ return E.filter(e=>(dateMode==='all'||dateMode==='dated'&&e.basis!=='报告日期'||e.basis===dateMode)&&(range==='brief'?e.refs?.some(r=>r.date===briefDate):range==='updates'?e.stage==='update'&&(L.snapshot?!L.snapshot.includes(e.id):days(e.date)<7):range==='since'?!L.snapshot?.includes(e.id):range==='unread'?!L.read.includes(e.id):range==='watched'?hit(e):!n||days(e.date)>=0&&days(e.date)<n)).filter(e=>(!kind||e.kind===kind)&&(!kw||norm(e.title+e.summary+e.ids.map(id=>brand(id)+' '+byId[id]?.alias).join('')+e.region).includes(norm(kw))))}
+function cards(){
+ let a=feed(),top=a.filter(e=>e.level===1||hit(e)&&e.level===2&&!L.read.includes(e.id)).sort((x,y)=>Number(y.kind==='召回')-Number(x.kind==='召回')||x.level-y.level),rest=a.filter(e=>!top.includes(e)),no=range==='today'?'暂未查到日期为今天的动态':range==='since'?'从阅读起点至今，没有新增记录':'这里暂时没有匹配的动态';
+ if(compact&&a.length)return ledger(a);
+ return `<div class="sec row"><h2>${top.length?'重点变化':'最新收录'}</h2><small>${top.length?'优先显示召回和经营变化':'按日期排列'}</small><span class="sp"></span><small>共 ${a.length} 条</small></div>`+
+ (!a.length?none(no,'本次仅覆盖已收录的资料。可放宽时间和类别，或查看检索缺口。',btn('看近 30 天','resetNews')):'')+
+ top.map(e=>eventCard(e,true)).join('')+(rest.length&&top.length?'<div class="sec row more"><h2>更多动态</h2><small>按标注日期排列</small></div>':'')+rest.slice(0,nextN).map(e=>eventCard(e)).join('')+(rest.length>nextN?btn('再看 '+Math.min(15,rest.length-nextN)+' 条','more','','soft block'):'')
+}
+function heading(t,s,actions=''){return `<div class="heading"><div><h1>${t}</h1><p>${s}</p></div><div class="row wrap">${actions}</div></div>`}
+function news(){
+return heading('户外品牌情报台','更新于 '+activeStamp()+'　北京时间',(LIB?btn(icon('book')+' 研究库','papers'):'')+(localPdfs.length?btn('历史简报','archive'):'')+btn(icon('download')+' 导出','exportNews')+btn(icon('check')+(L.snapshot?' 更新阅读起点':' 记下阅读起点'),'readall','','solid','下次直接看新增，不改变已读状态。'))+newsBand()+
+`<div class="homeGrid ${compact?'listView':''}"><div><div class="row newsbar wrap">${tabs('range',[...(L.snapshot?[['since','上次以来']]:[]),...(briefDate?[['brief','晨报 '+briefDate.slice(5).replace('-','/')]]:[]),['today','今天'],['updates','进展'],['7','近 7 天'],['30','30 天'],['90','90 天'],['all','全部'],['unread','未读'],['watched','关注']],range)}<span class="sp"></span>${opt('kind','消息类别',[['','所有类别'],...allKinds],kind)}
+<input id="kw" class="in" type="search" value="${esc(kw)}" placeholder="搜动态正文" aria-label="搜动态正文"></div><div class="row lay">${tabs('compact',[['cards','重点阅读'],['grid','简报列表']],compact?'grid':'cards')}<span class="sp"></span>${LIB?opt('dateMode','日期依据',[['all','全部日期依据'],['dated','排除仅有简报日'],['公开日期','仅公开日期'],['报告日期','仅简报日']],dateMode):''}</div><div class="panel" id="feed">${cards()}</div></div>
+<aside><div class="teaser"><div class="teaseTop"><h2>从地图发现品牌</h2><a href="#find">打开地图 ${icon('arrow')}</a></div><div id="glimpse"></div><div class="row teaseFoot"><span>${all(mapBrands.map(b=>b.origin)).length} 个起源地　·　${mapBrands.length} 个可定位品牌</span><button data-act="orb">3D 地球 ${icon('arrow',14)}</button></div></div>
+<div class="panel side"><div class="row"><h2>我的跟踪</h2><span class="sp"></span><a href="#fav">查看全部 →</a></div>
+${L.questions.slice(0,3).map(t=>btn(esc(t),'event',E.find(e=>track(e)===t)?.id,'watchRow')).join('')||'<p>对一件事有兴趣，点“追踪进展”。有后续披露时，会在这里集中显示。</p>'}
+<div class="row wrap">${L.stars.slice(0,5).map(i=>linkB(i,'soft')).join('')||'<a href="#find" class="soft">＋ 选择关注品牌</a>'}</div></div>
+<a class="panel side extcard" href="./europeandata/index.html"><b>欧洲财务地图 ${icon('out')}</b><p>按国家查看五年收入和利润</p></a></aside></div>`}
+
+
+let compact=false;
+function ledger(a,slim=false){return `<div class="ledger ${slim?'slim':''}"><div class="lrow lhead"><div>序号</div><div>品牌名</div><div>新闻内容简介</div><div>页面相关链接</div></div>${a.map((e,i)=>`<div class="lrow"><div class="num">${String(i+1).padStart(2,'0')}</div><div class="lbrand">${e.ids.map(j=>linkB(j,'ename')).join(' / ')}</div><div><div class="sub">${esc(e.kind)}　·　${dateHint(e)} ${e.date}　${esc(e.region)}</div>${btn(esc(excerpt(e)[0]),'event',e.id,'titlelink')}<p>${esc(excerpt(e)[1])}</p></div><div class="refs">${e.refs?.length?btn("查简报","event",e.id,"text"):""}${e.links.map((u,j)=>ext(u,j?new URL(u).hostname.replace('www.',''):e.by)).join('')}</div></div>`).join('')}</div>`}
+const categories=D.classification.categories,sports=D.classification.scenes,countries=window.COORD.map(v=>v[1]),predicate=(k,b)=>{
+let fs=b.finance.map(i=>F[i]);
+return !k||({clues:()=>financeCount(b.id)>0,any:()=>fs.length,brand:()=>fs.some(z=>z.scope==='单品牌'&&num(z.rev[4])),net:()=>fs.some(z=>z.scope==='单品牌'&&num(z.net[4])),company:()=>fs.some(z=>z.scope!=='单品牌'),down:()=>fs.some(z=>yoy(z,4)<0),loss:()=>fs.some(z=>z.net[4]<0),turn:()=>fs.some(z=>z.net[4]<0&&z.net[3]>0&&!z.skip?.includes(4)),up:()=>fs.some(z=>yoy(z,4)>0),profit:()=>fs.some(z=>z.net[4]>0)})[k]?.()};
+// Category is exclusive. Scene membership is a set, independent of product tags.
+const sceneLabel=s=>({'跑步越野':'跑步 / 越野跑','登山徒步':'登山 / 徒步'}[s]||s);
+function scenes(f=flt){return f.sport?f.sport.split('|').filter(t=>sports.includes(t)):[]}
+function sceneFilter(){
+ const pick=scenes();
+ return opt('sport','使用场景',[['',pick.length?'再选场景':'使用场景 · 可多选'],...sports.filter(t=>!pick.includes(t)).map(t=>[t,sceneLabel(t)])],'')
+}
+function sceneChips(){
+ const pick=scenes();
+ if(!pick.length&&!flt.legacy)return '';
+ return '<div class="scenes row wrap">'+(flt.legacy?btn('原产品筛选 · '+esc(flt.legacy)+' ×','clearLegacy','','chip'):'')+
+ pick.map(t=>btn(sceneLabel(t)+' ×','removeScene',t,'chip','移除 '+sceneLabel(t))).join('')+
+ (pick.length>1?tabs('join',[['any','符合任一'],['all','同时符合']],flt.join)+btn('清空场景','clearScenes','','text'):'')+'</div>';
+}
+function restoreSelection(v){
+ const f={...defaults(),...v},old={徒步:'登山徒步',登山:'登山徒步',越野:'跑步越野',跑步:'跑步越野',越野跑:'跑步越野',水上:'水上运动',日常:'日常休闲',航海:'水上运动'};
+ if(f.cat&&!categories.includes(f.cat)){f.legacy=f.cat;f.cat=''}
+ f.sport=all(f.sport.split('|').map(k=>old[k]||k).filter(s=>sports.includes(s))).join('|');
+ return f;
+}
+function subjectIDs(b,country=flt.country){
+ return b.finance.filter(i=>(flt.collection!=='cohort'||F[i].sample43)&&(flt.geo!=='filing'||!country||F[i].country===country))
+}
+function matchesScenes(b){
+ const pick=scenes();
+ return !pick.length||pick[flt.join==='all'?'every':'some'](s=>b.sport.includes(s))
+}
+let lastWord='',cachedSet;
+function matches(b,ignoreCountry=false){
+ if(flt.word!==lastWord){lastWord=flt.word;cachedSet=new Set(search(flt.word).map(z=>z.id))}
+ return (flt.word?cachedSet.has(b.id):directData(b))&&(!flt.cat||b.category===flt.cat)&&(!flt.legacy||b.lines.includes(flt.legacy)||Object.values(b.features||{}).flat().includes(flt.legacy))&&matchesScenes(b)&&(!flt.type||recent(b.id,90).some(e=>e.kind===flt.type))&&predicate(flt.fin,{id:b.id,finance:subjectIDs(b,ignoreCountry?'':flt.country)})&&(!flt.only||(flt.only==='yes'?isStar(b.id):!isStar(b.id)))&&(flt.geo==='origin'||(flt.geo==='filing'?b.finance.length>0:uniqueChannels(b).length>0))&&(ignoreCountry||!flt.country||(flt.geo==='origin'?b.origin===flt.country:flt.geo==='filing'?subjectIDs(b).length>0:marketOK(b,flt.country)))
+}
+function totals(a,mode='origin'){
+ return Object.fromEntries(countries.map(c=>[c,a.filter(b=>b.type==='品牌'&&(mode==='origin'?b.origin===c:mode==='filing'?subjectIDs(b,c).some(i=>!flt.fin||flt.fin==='clues'||predicate(flt.fin,{finance:[i]})):marketOK(b,c))).length]))
+}
+function finder(){
+ let partial=B.filter(b=>matches(b,true)),counts=totals(partial,flt.geo),res=B.filter(b=>matches(b));
+ let items=res.filter(b=>b.type==='品牌'),groups=res.filter(b=>b.type!=='品牌');
+ const sorter=(a,b)=>a.name.localeCompare(b.name,'en');
+ items.sort((a,b)=>(flt.sort==='date'?(recent(b.id)[0]?.date||'').localeCompare(recent(a.id)[0]?.date||''):flt.sort==='fav'?+isStar(b.id)-isStar(a.id):0)||sorter(a,b));
+ let title=(flt.country?flt.country+' · ':'')+items.length+(flt.cat==='多品渠道店'?' 家多品渠道店':' 个品牌')+(groups.length?'　/　'+groups.length+' 个其他主体':'');
+ return heading('找品牌','每个品牌只归一个主类，可以适用多个场景。',btn('重置条件','reset')+btn(icon('book')+' 保存筛选','save','','solid'))+
+ `<div class="panel filter"><div class="row wrap">${tabs('geo',[['origin','品牌起源地'],['market','经营市场'],['filing','报表所在地']],flt.geo)}
+ ${!flt.word?opt('collection','资料范围',[['all','全部档案'],['full','完整专题'],['cohort','欧洲可比样本'],...(LIB?[['study','有研究报告']]:[]),['events','有动态']],flt.collection):''}
+ ${flt.geo==='market'?opt('channel','渠道依据',[['','所有当地资料'],...all(fullProfiles.flatMap(b=>b.channels.map(m=>m.channel)))],flt.channel):''}
+ ${opt('country','国家或地区',[['','全部地区'],...countries.filter(c=>counts[c]||flt.country===c).map(c=>[c,c+'　'+counts[c]])],flt.country)}
+ ${opt('cat','主营品类',[['','全部品类'],...categories],flt.cat)}
+ ${sceneFilter()}
+ ${opt('fin','财务条件',[['','财务条件'],['any','有可比报表'],['clues','有财务或经营补充资料'],['brand','有品牌收入 · 全库 '+B.filter(b=>predicate('brand',b)).length+' 家'],...(B.some(b=>predicate('net',b))?[['net','有品牌利润 · 全库 '+B.filter(b=>predicate('net',b)).length+' 家']]:[]),['company','有相关公司报表'],['down','收入下降'],['up','收入增长'],['loss','净亏损'],['profit','盈利'],['turn','刚转亏']],flt.fin)}
+ ${opt('type','近期动态',[['','90 天动态'],...allKinds],flt.type)}
+ ${opt('only','关注筛选',[['','全部关注状态'],['yes','已关注'],['no','未关注']],flt.only)}
+ ${flt.word?btn(esc(flt.word)+' ×','clearword','','chip'):''}
+ </div>${sceneChips()}${flt.fin==='clues'?'<p class="hint">包含公司披露、采访、行业样本和预测。仅统计当前资料范围中的档案。</p>':flt.fin?'<p class="hint">按 2025 财年已关联的披露主体筛选。集团或经营公司表现不能直接归于单品牌。</p>':''}${flt.cat&&flt.geo==='market'?'<p class="hint">按品牌品类和当地渠道分别筛选。点开当地资料可核实具体在售商品。</p>':''}</div>
+ <div class="finder ${wide?'wide':''} ${mapMobile?'mopen':''}"><section class="panel mapbox"><div class="row sec">${tabs('mapmode',[['flat','2D 世界地图'],['globe','3D 地球'],['list','国家列表']],mode)}<span class="sp"></span>${btn('收起','togglemap','','text')}</div>
+ <div id="regionMap"></div><div class="mapTags" ${mode!=="flat"||innerWidth>890?"hidden":""}>${Object.entries(counts).filter(z=>z[1]).sort((a,b)=>b[1]-a[1]).map(([v,n])=>btn(v+' '+n,'country',v,v===flt.country?'chip':'tag')).join('')||'<small>当前筛选下暂无可标记的品牌</small>'}</div>
+ <div class="hint">${flt.geo==='market'?'当地资料可包括配送或商品页面。选“直营店”或“经销或代理”缩小范围。':flt.geo==='filing'?'按报表主体所在地区查关联品牌。多品牌集团只算一份报表。':'只标注已有起源依据的品牌。缺少起源信息的档案仍可用名称查找。'}　·　Natural Earth</div></section>
+ <section class="panel listpanel"><div class="sec row wrap"><h2>${title}</h2><span class="sp"></span>${btn(icon('find',15)+' 地图','togglemap','','text '+(!wide?'onlyM':''))}${opt('sort','品牌排序',[['name','按名称'],['date','最近动态'],['fav','关注优先']],flt.sort)}${btn('导出','exportList','','text')}</div>
+ <div class="brands">${!res.length?none('没有符合条件的品牌','可减少一个条件，或通过顶栏跨地区搜索。',btn('清空筛选','reset')):''}${(flt.word?groups.concat(items):items.concat(groups)).slice(0,maxVisible).map(b=>brandRow(b)).join('')}${res.length>maxVisible?btn('查看全部 '+res.length+' 个结果','expand','','soft block'):''}</div>
+ </section></div>`
+}
+function brandRow(b){
+ let last=recent(b.id)[0],k=b.id,m=flt.country&&flt.geo==='market'?b.market.find(m=>m[0]===flt.country):null;
+ return `<article class="br"><div class="row"><button class="brandname" data-act="peek" data-v="${k}">${esc(b.name)}</button><span class="tiny">${esc(b.origin||b.type)}　/　${esc(b.category||b.tier||b.type)}</span><span class="sp"></span>${star(k)}</div>
+ ${flt.fin?'<a class="matched" href="#brand/'+k+'/finance">'+esc(hitReports(b))+'</a>':''}${b.sport.length?'<div class="scopeline">'+b.sport.map(s=>scenes().includes(s)?'<b>'+sceneLabel(s)+'</b>':sceneLabel(s)).join(' · ')+'</div>':''}<button class="readB" data-act="peek"  data-v="${k}">${esc(m?m[0]+' · '+m[1]:b.intro)}</button><div class="row"><span class="clip">${last?esc(last.date.slice(5)+'　'+excerpt(last)[0]):''}</span><span class="sp"></span>${linkB(k,'detailGo').replace('>'+esc(brand(k))+'<','>查看档案 ↗<')}</div></article>`}
+function plot(id,mini=false){
+ let el=$(id);if(!el||!el.clientWidth)return;
+ const tab=mini?'origin':flt.geo,counts=totals(mini?mapBrands:B.filter(b=>matches(b,true)),tab),m=mini?'flat':mode;
+ if(mini&&AtlasMap.mini){AtlasMap.mini(el,counts,n=>act('jump',n));return}
+ if(m==='globe'){AtlasMap.mount(el,m,flt.country?[flt.country]:[],counts,v=>act('country',v));return}
+ let pts=COORD.filter(([,n])=>counts[n]);
+ if(m==='list'){el.innerHTML='<div class="cgrid">'+pts.sort((a,b)=>counts[b[1]]-counts[a[1]]).map(([,c])=>btn(c+'　'+counts[c],'country',c,c===flt.country?'chip':'soft')).join('')+'</div>';return}
+ let w=el.clientWidth,h=el.clientHeight,dpr=Math.min(devicePixelRatio||1,2),c=document.createElement('canvas');
+ c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';let ctx=c.getContext('2d');ctx.scale(dpr,dpr);el.replaceChildren(c);
+ const xy=(x,y)=>[w*(x+164)/348,h*(82-y)/(mini?111:146)],coords=Object.fromEntries(COORD.map(q=>[q[0],q[1]]));
+ ctx.strokeStyle='#214b50';ctx.lineWidth=.6;
+ for(let x=-180;x<=180;x+=20){let [l]=xy(x,0);ctx.beginPath();ctx.moveTo(l,0);ctx.lineTo(l,h);ctx.stroke()}
+ for(let y=-80;y<=80;y+=20){let [,t]=xy(0,y);ctx.beginPath();ctx.moveTo(0,t);ctx.lineTo(w,t);ctx.stroke()}
+ let shapes=[];
+ for(let [key,line] of ATLAS_GEO){
+  let n=coords[key],p=new Path2D;
+  for(let i=0;i<line.length;i+=2){let q=xy(line[i]/100,line[i+1]/100);i?p.lineTo(...q):p.moveTo(...q)}
+  p.closePath();ctx.fillStyle=n&&counts[n]?(!mini&&n===flt.country?'#f1c273':'#42ac98'):'#245257';ctx.strokeStyle='#0c353b';ctx.fill(p);ctx.stroke(p);if(counts[n])shapes.push([p,n])
+ }
+ const pick=e=>{let r=c.getBoundingClientRect();return shapes.find(([p])=>ctx.isPointInPath(p,(e.clientX-r.left)*dpr,(e.clientY-r.top)*dpr))?.[1]};
+ c.onmousemove=e=>c.style.cursor=pick(e)?'pointer':'default';c.onclick=e=>{let n=pick(e);if(n)act(mini?'jump':'country',n)};
+ const pin=(x,y,X,Y,s,v,selected)=>{
+  X=Math.max(32,Math.min(w-32,X));Y=Math.max(16,Math.min(h-16,Y));
+  ctx.strokeStyle='#b9d8cc';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke();ctx.fillStyle='#e2fff1';ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill();
+  let b=document.createElement('button');b.className='marker'+(selected?' selected':'');b.dataset.act=mini?'jump':'country';b.dataset.v=v;b.style.left=X+'px';b.style.top=Y+'px';b.innerHTML=s;el.append(b)
+ }
+ const pos={'美国':[.12,.45],'加拿大':[.115,.09],'挪威':[.34,.056],'瑞典':[.63,.057],'英国':[.31,.19],'法国':[.314,.31],'西班牙':[.31,.455],'德国':[.655,.203],'奥地利':[.645,.33],'意大利':[.585,.48],'瑞士':[.455,.48],'韩国':[.88,.117],'中国':[.76,.35],'日本':[.901,.458],'印度':[.72,.591]};
+ for(let [k,n,lon,lat] of pts){let [x,y]=xy(lon,lat),q=pos[n]||[x/w,y/h];if(mini||w<415){if(!['美国','日本','意大利','中国'].includes(n))continue; q=({'美国':[.165,.61],'日本':[.88,.61],'意大利':[.46,.625],'中国':[.695,.13]})[n]}
+ pin(x,y,q[0]*w,q[1]*h,n+' <b>'+counts[n]+'</b>',n,!mini&&flt.country===n)}
+}
+
+
+function peek(id){let b=byId[id];if(b.lite){return dialog(b.name,`<div class="row wrap"><span class="badge green">${esc(b.category||b.tier)}</span>${star(id)}</div><p>${esc(b.intro)}</p><a class="solid block" href="#brand/${id}">打开档案 →</a>${associations(b)}${researchBox(id,'overview',2)}${recent(id).slice(0,2).map(v=>eventCard(v)).join('')}`,'drawer')}let m=b.market.map(q=>q[0]);dialog(b.name,`<div class="row wrap"><span class="badge green">${b.origin}</span><span>${esc(b.year)}　${b.cat.join(' · ')}</span><span class="sp"></span>${star(b.id)}</div><p class="brief">${esc(b.intro)}</p>${associations(b)}<a class="solid block" href="#brand/${id}">完整档案 ${icon('arrow')}</a><h3>${id==='oberalp'?'旗下品牌举例':'代表系列'}</h3>${b.products.map(r=>'<p>'+ext(r[2],r[0])+'</p>').join('')}<h3>渠道资料</h3><p>${all(m).join('　·　')||'暂无当地资料'}</p><h3>最近收录</h3>${recent(id).slice(0,3).map(e=>`<div class="point"><time>${e.date}</time>${btn(esc(e.title),'event',e.id,'text')}</div>`).join('')||'<small>已收录的动态中暂无该品牌的记录。</small>'}`,'drawer')}
+let productMarket="";
+function products(b){
+ const areas=all(b.prices.map(r=>r.market)),active=areas.includes(productMarket)?productMarket:"";
+ const select=areas.length>1?tabs('productMarket',[['','全部市场'],...areas.map(v=>[v,v])],active):'';
+ return select+`<div class="prods">${b.products.filter(r=>!active||b.prices.some(p=>p.url===r[2]&&p.market===active)).map(r=>{ 
+ let z=b.prices.find(p=>p.url===r[2]),thumb=D.photos?.[r[2]];
+ return `<section class="product"><h3>${esc(r[0])}</h3><p>${esc(r[1])}</p>${b.features[r[2]]?.length?'<small>'+esc(b.features[r[2]].join(' / '))+'</small>':''}${z?'<div class="price">'+esc(z.price)+'</div><small>'+esc(z.market)+' · 官方页面记录于 '+esc(z.date)+'</small>':''}<div class="row">${ext(r[2],b.id==='oberalp'?'品牌资料':'查看原页与图片')}${thumb?btn('预览官网图','photo',b.id+','+b.products.indexOf(r),'text'):''}</div></section>`}).join('')}</div>`}
+function profile(b){
+ let e=recent(b.id),data=b.finance.map(k=>F[k]),aff=B.filter(v=>b.id!==v.id&&((v.finance.length&&v.finance.some(k=>b.finance.includes(k)))||(b.company&&norm(v.company)===norm(b.company))));
+ let menu=[['overview','概览'],['products',b.id==='oberalp'?'旗下品牌':'代表产品'],['history','品牌历史'],['market','市场与渠道'],['finance','财务'],['events','动态 '+e.length]],main='';
+ const papers=studyRows(b.id);
+ if(papers.length)menu.push(['study','研究资料 '+papers.length]);
+ if(b.lite)menu=menu.filter(([k])=>k==='overview'||k==='study'||(k==='finance'&&(b.finance.length||financeCount(b.id)||evidenceFor(b.id).routes.length||evidenceFor(b.id).issues.length))||(k==='events'&&(e.length||E.some(x=>x.related?.includes(b.id))))||papers.some(r=>r.cat===k));
+ if(detail==='overview')main+=closeLook(b)+associations(b);
+ if(detail==='events')main+=eventBreakdown(e);
+ if(detail==='study')main+=researchBox(b.id,'study',999);
+ if(b.lite&&detail==='overview'){
+ if(data.length)main+=data.map(z=>financePanel(z)).join('');
+ if(b.sources.length)main+='<div class="section row wrap">'+b.sources.map(q=>ext(q[1],q[0])).join('')+'</div>';
+ main+=researchBox(b.id,'overview',3);
+ }
+ if(!b.lite&&['products','history','market','finance'].includes(detail))main+='<div class="modstatus">档案核对 '+esc(b.modules[detail].checkedAt)+'　·　'+({products:'产品标签依据具体款式',history:'仅列已核对节点',market:'商品展示、配送、门店与经销分开标注',finance:'按报表披露主体列示'})[detail]+'</div>';
+ if(!b.lite&&(detail==='overview'||detail==='products'))main+=`<div class="sec row"><h2>${b.id==='oberalp'?'集团品牌举例':'代表产品'}</h2><small>${b.id!=='oberalp'?'标价按当地页面记录，非成交价':''}</small></div>`+products(b);
+ if((detail==='overview'&&(!b.lite||e.length))||detail==='events'){
+ let arr=e.filter(a=>detail==='overview'||(!+period||days(a.date)<+period)&&(!subkind||a.kind===subkind));
+ main+=`<div class="row wrap sec more"><h2>${detail==='overview'?'最近收录':'品牌动态'}</h2><span class="sp"></span>${detail==='overview'?btn('查看全部 '+icon('arrow'),'detail','events','text'):tabs('period',[['30','近 30 天'],['90','90 天'],['all','全部']],period)+opt('subkind','档案动态类别',[['','所有类别'],...allKinds],subkind)}</div>`+
+ (arr.length?arr.slice(0,detail==='overview'?3:999).map(e=>eventCard(e)).join(''):none(e.length?'当前时间或类别没有匹配动态':'未收录直接动态',e.length?'该档案共有 '+e.length+' 条记录，可查看全部历史。':'最近同步 '+effectiveTime().slice(0,10)+'。当前资料覆盖有限。',detail==='events'&&(+period||subkind)?btn('查看全部历史','historyAll'):''))
+ }
+ if(detail==='events'||detail==='overview')main+=extraPanels(b);
+ if(!b.lite&&(detail==='history'||detail==='overview'))main+=`<section class="section"><h2>重要节点</h2>${b.history.map(r=>`<div class="point"><time>${esc(r[0])}</time><p>${esc(r[1])}</p></div>`).join('')}</section>`;
+ if(detail==='market'&&!b.lite)main+=`<section class="section"><h2>当地渠道证据</h2><p class="sub">仅列已查到的渠道。历史合作公告无法单独证明当前的独家代理权。</p>${b.market.map((r,j)=>`<div class="point"><time>${esc(r[0])} · ${esc(b.channels[j].channel)}</time><div><p>${esc(r[1])}</p>${ext(r[2],'核对原文')}</div></div>`).join('')||'待补充'}</section>`;
+ if(detail==='finance'){
+ const extra=evidenceRows(b);
+ if(data.length)main+=data.map(z=>financePanel(z)).join('');
+ else main+='<div class="eventmix">暂未收录可比的年度报表。'+(financeCount(b.id)?'下列资料不能替代全年业绩。':'')+'</div>';
+ main+=extra;
+ }
+ if(detail!=='study'&&!(b.lite&&detail==='overview'))main+=researchBox(b.id,detail,detail==='overview'?2:8);
+ if(b.lite&&!main)main='<p class="section">该栏目没有已核对的资料。</p>';
+ return `<div class="row back">${btn('← 返回','back','','text')} <span class="sp"></span>${btn(icon('book',16,isStar(b.id))+(isStar(b.id)?'已关注':'关注'+b.type),'star',b.id,isStar(b.id)?'chip':'solid')}</div><div class="identity"><p>${esc([b.origin,b.place,b.year,b.tier].filter(Boolean).join('　 ·　 '))}</p><h1>${esc(b.name)}</h1><p class="desc">${esc(b.intro)}</p><div class="row wrap">${[...b.cat,...b.sport.map(sceneLabel)].map(k=>'<span>'+esc(k)+'</span>').join('')}</div></div>
+ <div class="profgrid"><div class="panel"><div class="profiletabs">${tabs('detail',menu,detail)}</div>${main}</div><aside>
+ ${b.lite?'<section class="panel side"><h2>资料范围</h2><p>'+esc(b.tier)+'。'+(b.finance.length?'按实际披露主体列示，报表所在地可能与品牌起源地不同。':'')+'</p>'+(LIB?btn('查所有报告','papers'):'')+'</section>':`<section class="panel side"><h2>关联主体</h2><h3>${esc(b.company||'暂未确认')}</h3><p>${esc(b.relation)}</p>${aff.length?'<h4>同一集团或共用报表</h4><div class="row wrap">'+aff.map(v=>linkB(v.id,'tag')).join('')+'</div>':''}${data.map(z=>`<div class="summary"><small>${esc(z.label)} · ${esc(z.scope)}</small><b>${money(z.rev[4])}</b>2025 财年收入　${btn('查看财务','detail','finance','text')}</div>`).join('')}</section>
+ <section class="panel side"><h2>核对资料</h2>${b.sources.map(s=>'<p>'+ext(s[1],s[0])+'</p>').join('')}<p>档案核查　${b.asof}</p><small>各项资料的原始出处放在对应栏目。单次核查不保证外部链接长期有效。</small></section>`}
+ </aside></div>`
+}
+const years=[2021,2022,2023,2024,2025],metrics={rev:'营业收入',net:'净利润',yoy:'收入增速',margin:'净利率',inventory:'期末库存'},colors=['#007c6a','#3166a5','#bc552c','#8356a4'];
+function val(z,k,j){if(k==='margin')return z.id!=='blackdiamond'&&num(z.net[j])&&z.rev[j]>0?z.net[j]/z.rev[j]:null;return k==='yoy'?yoy(z,j):z[k]?.[j]??null}
+const fmt=(v,k)=>['yoy','margin'].includes(k)?pct(v):money(v);
+function graph(arr,k){
+ let vals=arr.flatMap(z=>years.map((_,i)=>val(z,k,i))).filter(num);if(!vals.length)return none('这项指标未收录','换一个指标查看。');
+ let perc=['yoy','margin'].includes(k),max=Math.max(0,...vals),min=Math.min(0,...vals),unit=perc?.01:Math.max(Math.abs(max),-min)>=10000?10000:1;
+ let span=(max-min||unit)/4,mag=Math.pow(10,Math.floor(Math.log10(span))),inc=mag*[1,1.5,2,2.5,3,4,5,6,8,10].find(i=>mag*i>=span);
+ max=Math.ceil(max/inc)*inc;min=Math.floor(min/inc)*inc;if(max===min)max+=inc;
+ let w=innerWidth<650?342:680,h=245,l=56,r=w-34,y=n=>h-32-188*(n-min)/(max-min),x=i=>l+(r-l)*i/4;
+ let svg=`<div class="graph"><small>${metrics[k]}　·　${perc?'百分比':unit===1?'人民币万元':'人民币亿元'}</small><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${metrics[k]}五年变化，数值见下表">`;
+ for(let n=min;n<=max+.000001*inc;n+=inc)svg+=`<path d="M${l} ${y(n)}H${r}" stroke="${Math.abs(n)<.0001?'#82a6a1':'#e1e9e8'}"/><text x="${l-8}" y="${y(n)+4}" text-anchor="end">${+(n/unit).toFixed(2)}${perc?'%':''}</text>`;
+ years.forEach((yr,j)=>svg+=`<text x="${x(j)}" y="238" text-anchor="middle">${yr}</text>`);
+ arr.forEach((z,i)=>years.forEach((yr,j)=>{let a=val(z,k,j),prev=val(z,k,j-1);if(!num(a))return;
+ if(j&&num(prev)&&!z.skip?.includes(j))svg+=`<path d="M${x(j-1)} ${y(prev)}L${x(j)} ${y(a)}" stroke="${colors[i]}" stroke-width="2.6" fill="none"/>`;
+ svg+=`<circle cx="${x(j)}" cy="${y(a)}" r="4.6" fill="${colors[i]}" stroke="white" stroke-width="1.6"><title>${esc(z.label)} ${yr}　${fmt(a,k)}</title></circle>`}));
+ return svg+'</svg><div class="legend row wrap">'+arr.map((z,i)=>`<span style="color:${colors[i]}">● ${esc(z.label)}</span>`).join('')+'</div></div>'
+}
+function numTable(arr,k=''){return `<div class="scroll"><table><thead><tr><th>${k?'财务主体':'人民币'}</th>${years.map(j=>'<th>'+j+'</th>').join('')}</tr></thead><tbody>${(k?arr:Object.keys(metrics)).map(a=>{let z=k?a:arr[0],m=k||a;return `<tr><td>${k?btn(esc(z.label),'statement',z.id,'text'):metrics[a]}</td>${years.map((_,j)=>`<td class="${cls(val(z,m,j))}">${z.estimateYears?.includes(j)&&num(val(z,m,j))?'约 ':''}${fmt(val(z,m,j),m)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+function fbutton(z){return btn(L.cmp.includes(z.id)?'移出对比':'＋ 加入对比','fin',z.id,L.cmp.includes(z.id)?'chip':'soft')}
+function financePanel(z){
+return `<section class="section"><div class="row wrap"><h2>${esc(z.label)}</h2><span class="badge">${z.scope}</span><span class="sp"></span>${fbutton(z)}<a class="soft" href="#compare">去对比 →</a></div><p>${esc(z.entity)}　·　${esc(z.sco)}</p>${z.qual?'<p class="hint">'+esc(z.qual)+'</p>':''}
+
+${D.notices[z.id]?'<div class="notice"><b>对比期之后的披露</b><p>'+esc(D.notices[z.id][0])+' '+ext(D.notices[z.id][1],'查看出处')+'</p></div>':''}
+${graph([z],'rev')}${numTable([z])}<p class="hint">${z.ends?'报告截止日　'+z.ends.join(' · '):'沿用欧洲财务地图的报告期口径。'} ${z.skip?.length?'不连续期间不计算同比。':''} ${z.estimateYears?.length?'按约数列示的财年　'+esc(z.estimateYears.map(i=>years[i]).join('、')):''}</p>
+<details><summary>原始资料 · ${z.refs.length} 条</summary>${z.refs.map((u,i)=>'<p>'+ext(u,(i+1)+'　'+new URL(u).hostname)+'</p>').join('')}</details></section>`}
+function compare(){
+ let arr=L.cmp.map(k=>F[k]).filter(Boolean),h=heading('财务对比','2021–2025 财年　·　按披露主体去重，最多同时对比 4 家',`<a class="soft" href="./europeandata/index.html">欧洲 140 份档案 ${icon('out')}</a>`+btn(icon('download')+' 导出 CSV','exportFin'));
+ return h+`<div class="cmpgrid"><section class="panel pick"><div class="sec"><h2>已关联的报表 · ${Object.keys(F).length}</h2><input class="in" type="search" placeholder="搜品牌或公司" aria-label="查找财务主体" id="finQ"></div><div id="picker">${picker('')}</div></section><div class="panel showFin"><div class="sec row wrap"><h2>已选 ${arr.length} / 4</h2><span class="sp"></span>${btn('清空','clearcmp','','text')}</div><div class="row wrap chosen">${arr.map(z=>btn(esc(z.label)+' ×','fin',z.id,'chip')).join('')}</div>
+ ${arr.some(z=>D.notices[z.id])?'<div class="notice"><b>对比期后的财务披露</b>'+arr.filter(z=>D.notices[z.id]).map(z=>'<p>'+esc(z.label)+' · '+esc(D.notices[z.id][0])+' '+ext(D.notices[z.id][1],'核对原文')+'</p>').join('')+'</div>':''}
+ ${arr.length?tabs('metric',Object.entries(metrics),metric)+graph(arr,metric)+numTable(arr,metric)+`<div class="section">${arr.map(z=>`<p>${btn(esc(z.label),'statement',z.id,'text')}　${esc(z.sco)}</p>`).join('')}</div>`:none('选择公司，查看五年变化','可从左侧或手机上的报表名单添加，也可以直接试试。',btn('对比 SCARPA、CRISPI 和 La Sportiva','example','','solid'))}
+ <div class="hint">按 2025 年 12 月 31 日固定汇率折人民币。增速按取整前数字计算。不同公司可能采用不同年结日，集团与子公司不相加。破折号代表未披露、未收录或不可比。${ext(D.fx,'汇率依据')}</div></div></div>`
+}
+function picker(word){let hits=search(word).flatMap(b=>b.finance);return Object.values(F).filter(z=>!word||hits.includes(z.id)||norm(z.label+z.entity).includes(norm(word))).sort((a,b)=>a.label.localeCompare(b.label,'en')).map(z=>`<button data-act="fin" data-v="${z.id}" class="optrow ${L.cmp.includes(z.id)?'picked':''}" aria-pressed="${L.cmp.includes(z.id)}"><div><b>${esc(z.label)}</b><small>${esc(z.scope)} · ${esc(B.filter(b=>b.finance.includes(z.id)).map(b=>b.name).join(' / '))}</small></div><span>${L.cmp.includes(z.id)?'✓':'＋'}</span></button>`).join('')||none('暂无相应报表','试试别名，或查欧洲财务地图。')}
+
+
+function favorites(){return heading('我的关注','只保存在当前浏览器。关注品牌、追踪事件或保存一组筛选条件。',btn('导出偏好','exportFav')+btn('导入偏好','importFav')+'<input type="file" accept="application/json" id="file" hidden>')+`<div class="homeGrid"><section class="panel"><div class="sec row"><h2>关注动态</h2><small>${E.filter(hit).length} 条记录</small></div>${E.filter(hit).map(e=>eventCard(e)).join('')||none('暂无匹配动态','点击品牌旁的收藏图标，或在新闻下追踪后续。','<a class="solid" href="#find">选择品牌 →</a>')}</section><aside>
+<section class="side panel"><h2>关注品牌与集团 · ${L.stars.length}</h2>${L.stars.map(i=>'<div class="row watchRow">'+linkB(i)+'<span class="sp"></span>'+star(i)+'</div>').join('')||'<p>当前没有关注。</p>'}<a class="text" href="#find">＋ 添加关注</a></section>
+<section class="side panel"><h2>跟踪问题</h2>${L.questions.map(t=>{let a=E.filter(e=>track(e)===t);return `<div class="row watchRow">${btn(esc(t)+' · '+a.length,'event',a[0]?.id,'text')}<span class="sp"></span>${btn('取消','unwatch',t,'text')}</div>`}).join('')||'<p>追踪同一事件的后续。没有专门事件名时，按首个品牌和消息类别跟踪。</p>'}</section><section class="side panel"><h2>保存的筛选</h2>
+${L.saved.map((z,i)=>`<div class="row watchRow">${btn(esc(z.label),'restore',i,'text')}<span class="sp"></span>${btn('删除','delete',i,'text')}</div>`).join('')||'<p>在“找品牌”中设置条件后保存。</p>'}</section></aside></div>`}
+const localPdfs=[];
+function archiveRows(query=''){let r=localPdfs.filter(d=>norm(d.text+d.date+d.file+d.ids.join(' ')).includes(norm(query)));return `<p class="sub">匹配 ${r.length} 份。按关键词定位原文件，候选提及不计入已核实事件。</p>`+r.map(d=>`<div class="point"><time>${esc(d.date)}</time><div>${d.where?ext(d.where,d.file):esc(d.file)}<p>${esc(d.text)}</p></div></div>`).join('')}
+function status(){
+let b=D.brief,labels={news:'新闻订阅源',finance:'财报入口',market:'渠道页面',product:'产品页面',history:'品牌资料',direct:'公告与渠道直查',column:'品牌与母公司网站 · 文章链接'};
+dialog('数据来源与更新',`<h3>已收录 ${B.filter(b=>b.type==='品牌').length} 个品牌及渠道、${E.length} 条事件</h3><p>网页整理于 ${esc(D.time.replace('T',' '))} 北京时间。简报按原记录归档，网上原文单独保留。重点信息按影响排序，不按转载量计分。</p>
+${searchReadout()}${LIB?'<h3>本地简报</h3>'+runSummary():''}${b?.offline?'历史目录暂不可用，沿用上次索引。':''}
+${localPdfs.length?btn('查历史简报','archive'):''}
+<h3>主类和使用场景</h3><p>每个品牌按主要业务归入一个主类，产品线可跨品类。场景可多选，同一品牌只计一次。主类依据公开产品线和经营方式整理，不代表各业务的收入占比。</p><h3>外部来源自动检查</h3>
+<p>下列数字是脚本成功读到的页面或订阅请求数，并非品牌覆盖率。访问失败时会保留原资料。官网栏目按识别到站内文章链接的页面数计算，不代表新增新闻数。订阅、原文核对与既有简报分别记录。</p>
+${Object.entries(D.checks).filter(([k])=>k!=='news'||!D.checks.news.engines).map(([k,c])=>`<details><summary>${labels[k]||k}　${c.passed} / ${c.requests}　·　${c.at.slice(0,16).replace('T',' ')}</summary><p>${c.miss?.length?'本轮未读到相关页面　'+esc(c.miss.map(i=>brand(i)||F[i]?.label||i).join('、')):c.passed===c.requests?'本轮入口均可读取。':'部分入口未能自动读取，保留上次核对的资料。'} </p></details>`).join('')}
+<h3>更新节奏</h3><p>新闻每日更新。每天回看 72 小时，周一延长至 14 天。月初工作日检查财务目录及产品，季度核渠道，半年核起源与沿革。财报与股权变动需要先核对主体、日期及口径。</p>
+<h3>财务直读补查</h3><p>上次逐页补查于 ${D.follow.at}，以下页面通过公开网页另行读取。这只表示页面可查看，不代表数字已更新或找到新年报。</p><div class="row wrap">${Object.entries(D.follow.sources||{}).map(([k,u])=>ext(u,F[k]?.label||k)).join(" ")}</div><h3>财务与地理口径</h3><p>主站对照期为 2021–2025。金额折人民币，超过一亿元显示亿元。品牌、公司、集团和分部注明范围。LOWA 的 2025 年数字已按公司公告归入集团，原版仍保留历史分类。地图的起源地和营业证据分别统计，不代表独家代理。</p>
+<p>${ext('https://www.naturalearthdata.com/','Natural Earth')}　${ext('https://threejs.org/','Three.js')}　${ext(D.fx,'欧洲央行汇率')}</p>`)}
+function csv(title,rows){download(title+'.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/^[=+@]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8')}
+function download(name,v,mime){let a=doc.createElement('a'),u=URL.createObjectURL(new Blob([v],{type:mime}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+let previous='news',lastY=0;
+function act(a,v=''){
+if(['geo','country','result','clearword','reset','restore','jump'].includes(a))maxVisible=8;
+switch(a){
+case 'expand':maxVisible=99999;break;
+case 'papers':return showPapers();
+case 'paper':return onePaper(v);
+case 'page':return readPage(...v.split(','));
+case 'docback':return v==='file'?onePaper(openDoc):showPapers();
+case 'progress':range='updates';kind=kw='';dateMode='all';break;
+case 'close':M.close();return;
+case 'productMarket':productMarket=v;break;
+case 'status':return status();
+case 'event':return eventPanel(v);
+case 'peek':return peek(v);
+case 'statement':return dialog('披露口径与五年财务',financePanel(F[v]));
+case 'archive':return dialog('历史舆情简报 · '+localPdfs.length+' 份','<input class="in" id="pdfQ" type="search" placeholder="搜品牌、主题或日期，如 2026-12" aria-label="查简报"><div id="arc">'+archiveRows()+'</div>');
+case 'photo':{let [i,j]=v.split(','),p=byId[i].products[j];return dialog(p[0],`<img class="photo" src="${esc(D.photos[p[2]])}" referrerpolicy="no-referrer" alt="如品牌网站无法加载，请打开下方商品原页"><p>${ext(p[2],'查看商品原页')}　图片由品牌原站提供</p>`)}
+case 'read':L.read=toggle(L.read,v);break;
+case 'readall':L.seen=effectiveTime();L.snapshot=E.map(e=>e.id);if(range==='since')range='7';notice('已保存阅读起点，下次可直接查看新增');break;
+case 'watch':{let t=track(E.find(q=>q.id===v));L.questions=toggle(L.questions,t);persist();if(M.open)M.close();notice(L.questions.includes(t)?'正在跟踪 '+t:'已取消跟踪');break}
+case 'unwatch':L.questions=toggle(L.questions,v);break;
+case 'star':L.stars=toggle(L.stars,v);if(M.open){persist();peek(v)}break;
+case 'compact':compact=v==='grid';break;
+case 'more':nextN+=15;break;
+case 'range':range=v;nextN=15;break;
+case 'resetNews':dateMode='all';range='30';kind=kw='';break;
+case 'save':{let label=[flt.word,flt.collection==='all'?'全库':flt.collection==='cohort'?'欧洲可比样本':flt.collection==='study'?'研究':flt.collection==='events'?'有动态':'专题',flt.channel,flt.geo==='origin'?'起源地':flt.geo==='filing'?'报表所在地':'渠道',flt.country,flt.cat,flt.legacy,scenes().map(sceneLabel).join(flt.join==='all'?' 且 ':' 或 '),flt.fin&&doc.querySelector('[data-k="fin"]').selectedOptions[0].text,flt.type,flt.only&&doc.querySelector('[data-k="only"]').selectedOptions[0].text].filter(Boolean).join(' · ');L.saved=[{label,f:{...flt}},...L.saved.filter(z=>JSON.stringify(z.f)!==JSON.stringify(flt))];notice('条件已保存到我的关注');break}
+case 'restore':flt=restoreSelection(L.saved[+v].f);wide=false;if(flt.country)AtlasMap.center(flt.country);location.hash='find';return;
+case 'delete':L.saved.splice(+v,1);break;
+case 'geo':flt.geo=v;break;
+case 'join':flt.join=v;maxVisible=8;break;
+case 'clearLegacy':flt.legacy='';break;
+case 'clearScenes':flt.sport='';flt.join='any';maxVisible=8;break;
+case 'removeScene':flt.sport=scenes().filter(s=>s!==v).join('|');if(scenes().length<2)flt.join='any';maxVisible=8;break;
+case 'jump':flt={...defaults(),country:v};wide=false;AtlasMap.center(v);location.hash='find';return;
+case 'orb':flt=defaults();mode='globe';mapMobile=true;wide=false;AtlasMap.center();location.hash='find';return;
+case 'country':flt.country=flt.country===v?'':v;break;
+case 'mapmode':mode=v;if(v==='globe')AtlasMap.center(flt.country);break;
+case 'togglemap':if(innerWidth<=820)mapMobile=!mapMobile;else wide=!wide;break;
+case 'reset':flt=defaults();wide=false;AtlasMap.center();break;
+case 'result':flt={...defaults(),word:$('q').value.trim()};$('suggest').hidden=true;$('q').blur();if(cur!=='find'){location.hash='find';return}break;
+case 'clearword':flt.word='';$('q').value='';break;
+case 'detail':detail=v;studyFilter=studyText='';break;
+case 'period':period=v;break;
+case 'historyAll':period='all';subkind='';break;
+case 'financialNews':period='all';subkind='财务';detail='events';break;
+case 'back':if(history.state?.local)history.back();else location.hash=previous;return;
+case 'fin':if(L.cmp.length>=4&&!L.cmp.includes(v)){if(M.open)M.close();notice('最多比较四个主体，请先取消一个');return}L.cmp=toggle(L.cmp,v);persist();if(M.open&&M.querySelector('.section'))dialog('披露口径与五年财务',financePanel(F[v]));break;
+case 'metric':metric=v;break;
+case 'example':L.cmp=['107','108','103'];metric='rev';break;
+case 'clearcmp':L.cmp=[];break;
+case 'exportFin':if(!L.cmp.length)return notice('请先选择对比主体');return csv('财务对比_人民币万元',[['披露主体','范围','财年标签','截止日','收入(万元)','收入同比(%)','净利润(万元)','净利率(%)','库存(万元)','来源','说明'],...L.cmp.flatMap(i=>years.map((y,j)=>{let f=F[i];return [f.entity,f.scope,y,f.ends?.[j],...Object.keys(metrics).sort((a,b)=>['rev','yoy','net','margin','inventory'].indexOf(a)-['rev','yoy','net','margin','inventory'].indexOf(b)).map(k=>num(val(f,k,j))?(val(f,k,j)*(['margin','yoy'].includes(k)?100:1)).toFixed(3):''),f.online,f.sco]}))]);
+case 'exportNews':return csv('品牌动态_'+date,[['时间','日期依据','品牌','类型','新闻内容简介','说明','页面相关链接','简报'],...feed().map(e=>[e.date,e.basis,e.ids.map(brand).join(' / '),e.kind,e.title,e.summary,e.links.join(' '),(e.refs||[]).map(r=>r.file).join(' ')])]);
+case 'exportList':return csv('品牌名单',[['品牌或集团','财务筛选依据','起源','地区渠道证据','主营品类','适用场景','简介','关联主体','原文'],...B.filter(b=>matches(b)).map(b=>[b.name,hitReports(b),b.origin,b.market.map(r=>r[0]).join(' '),b.category,b.sport.map(sceneLabel).join('、'),b.intro,b.company,b.sources[0]?.[1]||''])]);
+case 'exportFav':return download('OutdoorData收藏.json',JSON.stringify(L),'application/json');
+case 'importFav':$('file').click();return
+}
+persist();render(true)
+}
+function render(keep=false){
+ let y=keep?scrollY:0,box=$('finQ'),s=box?.value||'',yy=$('picker')?.scrollTop||0,bb=doc.querySelector('.brands')?.scrollTop||0;
+ AtlasMap.destroy();$('nav').innerHTML=Object.entries(types).map(([k,t])=>`<a class="${(cur==='brand'?'find':cur)===k?'active':''}" href="#${k}">${icon(k)}${t}</a>`).join('');
+ $('app').innerHTML=cur==='news'?news():cur==='find'?finder():cur==='fav'?favorites():cur==='compare'?compare():profile(byId[loc]);
+ if(cur==='news')plot('glimpse',true);
+ if(cur==='find'){plot('regionMap');if(keep&&(!localAct||['star','save'].includes(localAct)))doc.querySelector('.brands').scrollTop=bb}
+ if(cur==='compare'&&keep){$('finQ').value=s;$('picker').innerHTML=picker(s);$('picker').scrollTop=yy}
+ scrollTo(0,y)
+}
+let localAct='';
+doc.addEventListener('click',e=>{
+ if(e.target===M){let r=M.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)M.close()}
+ if(!e.target.closest('#search')||e.target.closest('a'))$('suggest').hidden=true;
+ let b=e.target.closest('[data-act]');if(b){localAct=b.dataset.act;act(localAct,b.dataset.v);localAct='';return}
+ let a=e.target.closest('a[href^="#"]');if(a){if(M.open)M.close();$('q').value='';if(a.hash===location.hash){scrollTo(0,0);render()}else if(a.hash.startsWith('#brand/')){pageScroll[location.hash||'#news']=[scrollY,doc.querySelector('.brands')?.scrollTop||0]}}
+});
+doc.addEventListener('input',e=>{let v=e.target.value;switch(e.target.id){case 'q':suggest();break;
+case 'papersQ':docTerm=v;$('paperList').innerHTML=paperList();break;
+case 'researchQ':{studyText=v;let tmp=doc.createElement('div');tmp.innerHTML=researchBox(loc,'study',999);$('researchRows').innerHTML=tmp.querySelector('#researchRows').innerHTML;doc.querySelector('.research h2').textContent=tmp.querySelector('h2').textContent;break}
+case 'kw':kw=v;$('feed').innerHTML=cards();break;case 'finQ':$('picker').innerHTML=picker(v);break;case 'pdfQ':$('arc').innerHTML=archiveRows(v);break}});
+doc.addEventListener('change',async e=>{
+ let k=e.target.dataset.k,v=e.target.value;
+ if(e.target.id==='file'){try{let t=JSON.parse(await e.target.files[0].text());if(!['stars','cmp','read','questions','saved'].every(k=>Array.isArray(t[k])))throw Error();
+ let saved=t.saved.filter(o=>o&&o.f&&typeof o.label==='string'&&Object.keys(o.f).every(k=>Object.hasOwn(defaults(),k)&&typeof o.f[k]==='string')&&(!o.f.fin||['any','clues','brand','net','company','down','loss','turn','up','profit'].includes(o.f.fin)));
+ L={...L,stars:all(L.stars.concat(t.stars.filter(i=>Object.hasOwn(byId,i)))),read:all([...L.read,...t.read.filter(i=>E.some(e=>e.id===i))]),questions:all([...L.questions,...t.questions.filter(q=>E.some(e=>track(e)===q))]),saved:[...L.saved,...saved],cmp:all([...L.cmp,...t.cmp.filter(i=>Object.hasOwn(F,i))]).slice(0,4)};persist();render();notice('已合并收藏')}catch{notice('文件格式不正确')}return}
+ if(!k)return;maxVisible=8;if(k==='studyFilter')studyFilter=v;else if(k==='dateMode')dateMode=v;else if(k==='kind')kind=v;else if(k==='subkind')subkind=v;else if(k==='sport'&&sports.includes(v))flt.sport=all(scenes().concat(v)).join('|');else flt[k]=v;
+ if(k==='country'&&v)AtlasMap.center(v);localAct='filter';render(true);localAct=''
+});
+doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;if(M.open)return;
+ if(e.key==='/'&&!e.target.matches('input,select,textarea')){e.preventDefault();$('q').focus()}
+ if(e.target===$('q')&&e.key==='Enter'){e.preventDefault();let a=search(e.target.value);if(a.length===1){$('suggest').hidden=true;location.hash='brand/'+a[0].id;$('q').value=''}else act('result')}
+});
+let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(cur==='news')plot('glimpse',true);if(cur==='find'&&mode!=='globe')plot('regionMap');if(cur==='compare')render(true)},130)});
+function route(){
+ clearTimeout(toastId);$('toast').hidden=true;
+ if(M.open)M.close();let [tab,id,pane]=location.hash.slice(1).split('/'),last=cur;
+ cur=Object.hasOwn(types,tab)?tab:tab==='brand'&&Object.hasOwn(byId,id)?'brand':'news';
+ if(cur==='brand'){if(last!=='brand')previous=last;loc=id;studyFilter=studyText=productMarket='';detail=pane==='finance'?'finance':pane==='study'&&studyRows(id).length?'study':pane==='events'?'events':'overview';period='30';subkind='';if(last!=='brand'&&Object.keys(pageScroll).length)history.replaceState({local:true},'')}
+ render();if(last==='brand'&&cur!=='brand'){let [s,t]=pageScroll[location.hash||'#news']||[0,0];scrollTo(0,s);if(cur==='find')doc.querySelector('.brands').scrollTop=t}
+}
+$('stamp').textContent='本次数据 '+activeStamp()+'　·　北京';$('lens').innerHTML=icon('search',18);$('statusIcon').innerHTML=icon('status',21);window.addEventListener('hashchange',route);route();
+
