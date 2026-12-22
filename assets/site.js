@@ -49,7 +49,7 @@ function eventPanel(id){
 let newsMode='all',newsState='',newsFiltersOpen=false;
 function newsDates(){
  const edition=D.reading?.date||D.time.slice(0,10);
- return [['7','近 7 天'],['30','近 30 天'],['90','近 90 天'],['all','全部时间'],['today','今天发布'],['fresh','今日入库'],...(date===edition?[]:[['edition',edition+' 入库']]),...(L.snapshot?[['since','上次以来']]:[]),...(briefDate?[['brief','晨报 '+briefDate.slice(5).replace('-','/')]]:[])]
+ return [['7','近 7 天'],['30','近 30 天'],['90','近 90 天'],['all','全部时间'],['today','原文今天发布'],['fresh','今日收录'],...(date===edition?[]:[['edition',edition+' 入库']]),...(L.snapshot?[['since','上次以来']]:[]),...(briefDate?[['brief','晨报 '+briefDate.slice(5).replace('-','/')]]:[])]
 }
 function newsRegions(region){
  const label=(region||'').trim();
@@ -117,14 +117,14 @@ function cards(){
  if(newsMode==='faces')return faces(feed());
  if(newsMode==='watched'&&!L.questions.length&&!L.stars.length&&!L.lenses.length)return none('还没有关注的品牌或事件','在新闻下点“跟踪此事”，或在品牌档案里点关注。','<a class="soft" href="#find">选择品牌</a>');
  let a=feed(),top=a.filter(e=>e.level===1||e.level===2&&(days(e.date)===0||hit(e)&&!L.read.includes(e.id))).sort((x,y)=>Number(y.kind==='召回')-Number(x.kind==='召回')||Number(y.date===date)-Number(x.date===date)||x.level-y.level),rest=a.filter(e=>!top.includes(e)),no=range==='fresh'?'今天还没有新收录的消息':range==='today'?'暂未收录今天发布的原文':range==='since'?'从阅读起点至今，没有新增记录':'这里暂时没有匹配的动态';
- const reason=['edition','fresh'].includes(range)?'按本站收录日筛选。每条消息另列原文日期，旧闻补录有单独标记。':newsState==='updates'?'这里是所选时段有进展的事件。点标题查看前面的报道。':'';
+ const reason=['edition','fresh'].includes(range)?'按本站收录日筛选，原文可能更早发布。':newsState==='updates'?'这里是所选时段有进展的事件。点标题查看前面的报道。':'';
  const lead=reason?'<div class="dailyhint">'+reason+'</div>':'';
  if(compact&&a.length)return lead+ledger(a);
 
 
  const n=top.length||!rest.length?0:1;
  return lead+`<div class="sec row"><h2>${top.length?(range==='7'&&top.some(e=>e.date===date)?'今日与近期重点':'重点变化'):'最新收录'}</h2><small>${top.length?'召回优先':'按日期排列'}</small><span class="sp"></span><small>共 ${a.length} 条</small></div>`+
- (!a.length?none(no,'本次仅覆盖已收录的资料。可放宽时间和类别，或查看检索缺口。',btn('清除筛选并看全部时间','resetNews')):'')+
+ (!a.length?none(no,range==='today'?'这里按原文发布时间筛选。今天补录的早期消息可在「今日收录」查看。':'可放宽时间和类别，或查看检索缺口。',['today','since'].includes(range)?'<a href="#news/all?period=fresh" class="soft">今日收录</a> <a href="#news/all?period=7" class="soft">近 7 天</a>':btn('清除筛选并看全部时间','resetNews')):'')+
  top.map(e=>eventCard(e,true)).join('')+(n?eventCard(rest[0]):'')+(rest.length&&top.length?'<div class="sec row more"><h2>更多动态</h2><small>按标注日期排列</small></div>':'')+rest.slice(n,nextN).map(e=>eventCard(e)).join('')+(rest.length>nextN?btn('再看 '+Math.min(15,rest.length-nextN)+' 条','more','','soft block'):'')
 }
 function heading(t,s,actions=''){return `<div class="heading"><div><h1>${t}</h1><p>${s}</p></div><div class="row wrap">${actions}</div></div>`}

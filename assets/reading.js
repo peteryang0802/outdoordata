@@ -46,7 +46,7 @@ function dailyOverview(stamp,today){
  const fresh=E.filter(e=>e.added===stamp).length,changed=editionRevisions(stamp).length;
  const opportunities=E.filter(e=>signalRank(e)>=0&&days(e.date)>=0&&days(e.date)<7).length;
  return `<div class="morningStats" role="group" aria-label="${today?'今日':'本期'}速览">
-  <a href="#news/all?period=${today?'fresh':'edition'}"><span>${today?'今日':'本期'}新增</span><b>${fresh}</b></a>
+  <a href="#news/all?period=${today?'fresh':'edition'}"><span>${today?'今日':'本期'}收录</span><b>${fresh}</b></a>
   ${changed?`<button data-act="editionChanges"><span>判断修订</span><b>${changed}</b></button>`:''}
   <a href="#news/signals?period=7"><span>机会信号</span><b>${opportunities}<small>近7天</small></b></a>
   <a href="#news/faces" title="近 90 天的活跃或新市场线索，以及近 180 天的资本变动，排除已关注品牌"><span>近期新面孔</span><b>${faceRows(E).length}</b></a>
@@ -110,7 +110,7 @@ function researchPage(){
   return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a><div class="od-share">${researchButton(t)}${btn('复制链接','copyNote',t.key,'text')}</div></div>
   <div class="byline">${esc(researchTopic(t))}　·　<span class="trustLevel">可信度${trust(t)}</span></div>
   <h1>${esc(t.title)}</h1><p class="research-period"><span>证据期　${esc(t.period||t.basis)}</span><span>最近核查　${esc(noteCheckDate(t))}</span></p>
-  ${sw?weeklyFigure(sw):''}${t.key==='jp-outerwear-prices'&&D.outerwear?outerwearStudy(t):''}${noteDetail(t)}${researchCases(t)}</article>`
+  ${sw?weeklyFigure(sw):''}${t.key==='jp-outerwear-prices'&&D.outerwear?outerwearStudy(t):''}${trackFigure(t)}${noteDetail(t)}${trackDetails(t)}${researchCases(t)}</article>`
  }
  const articles=list.filter(t=>t.change!=='推翻').sort((a,b)=>b.checked.localeCompare(a.checked));
  const highlights=(D.reading?.highlights||[]).map(key=>articles.find(t=>t.key===key)).filter(t=>t&&t.key!==w?.key);
@@ -120,6 +120,7 @@ function researchPage(){
    <div>${entries.map(researchLink).join('')}</div></details>`:'';
  }).join('');
  return `<div class="researchShelf">
+ ${trackShelf()}
  ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　·　${esc(w.t.period||w.t.basis)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
  ${highlights.length?`<section class="readGroup research-highlights"><h2>近期专题</h2>${highlights.map(researchLink).join('')}</section>`:''}
  <section class="research-catalog" aria-label="研究目录"><h2>按议题查研究</h2><div class="readColumns">${groups}</div></section>
@@ -229,4 +230,52 @@ function outerwearStudy(t){
   ${coatFx()}</details>
   <p class="coat-due">${esc(o.checked)} 核价 · ${o.due<=date?'本轮复核到期':'下次复核 '+esc(o.due)}。发现调价会提前查证。</p>
  </section>`
+}
+
+// Same stable note and follow state in dossiers, this index and the weekly edition.
+function trackShelf(){
+ const links=(D.tracks||[]).map(r=>{
+  const t=readerNotes().find(q=>q.key===r.key);
+  if(!t||t.change==='推翻')return '';
+  const changed=['加强','削弱','修正'].includes(t.change)&&days(t.checked)<7;
+  return `<a href="${perm(t)}"><span>${esc(r.label)}${noteStatus(t)?'<small>待复核</small>':changed?'<small>已修订</small>':''}</span><strong>${esc(t.title)}</strong><i aria-hidden="true">→</i></a>`
+ }).join('');
+ return links?`<section class="tracking" aria-label="海外跟踪"><h1>海外跟踪</h1>${links}</section>`:''
+}
+function trackFigure(t){
+ const item=D.tracks?.find(x=>x.key===t.key);
+ if(!item||t.change==='推翻')return '';
+ if(item.panel){
+  const {n,rows,members,years}=item.panel,last=years.at(-1);
+  const line=r=>`<div class="cohort"><span>${r.year}</span><div class="cut" aria-hidden="true"><i style="width:${r.cut/n*100}%"></i><b style="width:${r.cutLoss/n*100}%"></b></div><strong>${r.cutLoss} / ${r.cut} 家</strong></div>`;
+  const pctText=n=>(n>0?'+':'')+n.toFixed(1)+'%';
+  return `<figure class="trackFig"><figcaption>库存下降的公司里，有多少家亏损？</figcaption>
+  <div class="trackKey"><span>其中亏损</span><span>库存下降</span><small>固定样本 ${n} 家</small></div>
+  ${rows.map(line).join('')}
+  <details><summary>查 ${last} 年每家公司的账目</summary>
+  <p>按公司原币同比。点公司名可看来源。存货按年末账面金额计算。</p>
+  <div class="trackFirm"><span>经营公司</span><span>收入</span><span>存货</span><span>净利</span></div>
+  ${[...members].sort((a,b)=>a.stock-b.stock).map(m=>`<div class="trackFirm">${ext(D.fin[m.id].online,m.name)}<span>${pctText(m.rev)}</span><span>${pctText(m.stock)}</span><span class="${m.loss?'isLoss':''}">${m.loss?'亏损':'非负'}</span></div>`).join('')}</details></figure>`
+ }
+ return `<figure class="trackFig"><figcaption>${esc(item.caption)}</figcaption>${item.rows.map(x=>`<div class="trackPair"><span>${esc(x.label)}</span><strong>${esc(x.value)}</strong></div>`).join('')}</figure>`
+}
+function trackDetails(t){
+ const item=D.tracks?.find(x=>x.key===t.key);
+ if(!item)return '';
+ const open=item.milestones.filter(m=>!m.result),closed=item.milestones.filter(m=>m.result);
+ const next=[...open.map(m=>m.due),item.due].sort()[0];
+ const byDate=m=>{
+  const src=D.research.sources[m.ref],prior=m.result;
+  const link=prior?ext(m.resultUrl,m.resultBy):m.case?`<a href="#research/case/${esc(m.case)}">看原始依据 →</a>`:ext(src.url,src.by);
+  return `<div class="trackCheck"><time>${esc(m.due)} · ${prior?'已回查':m.due<=date?'待核实':'计划复核'}</time>
+  <strong>${esc(m.title)}${m.months?' · 满 '+m.months+' 个月':''}</strong>
+  <p>${esc(prior||m.task)}</p>${prior?'<small>核对日 '+esc(m.checked)+' </small>':''}${link}</div>`
+ };
+ const related=item.related.map(key=>readerNotes().find(x=>x.key===key&&x.change!=='推翻')).filter(Boolean);
+ return `<section class="trackingMore">
+ <h2>跟踪进度</h2><p>${item.blocked?'资料待补核。':next<=date?'已到复核日。':'下次复核 '+esc(next)+'。'}每 ${item.days} 天复查，重要变化随时更新。</p>
+ ${open.length||closed.length?`<details><summary>${open.length?'先看 '+esc(open[0].title):'回访记录'} · 共 ${item.milestones.length} 项</summary>
+ <p>以下是本站核查日期。到期后须有原文才能确认结果。</p>${closed.map(byDate).join('')}${open.map(byDate).join('')}</details>`:''}
+ ${related.length?'<h2>对照阅读</h2>'+related.map(researchLink).join(''):''}
+ <a class="text" href="#research">返回海外跟踪 ↑</a></section>`
 }
