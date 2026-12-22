@@ -493,7 +493,7 @@ function picker(word){
  return refs+Object.values(F).filter(z=>!q||hits.includes(z.id)||!exact.length&&[z.label,z.entity].some(s=>norm(s).includes(q))).sort((a,b)=>a.label.localeCompare(b.label,'en')).map(z=>`<button data-act="fin" data-v="${z.id}" class="optrow ${L.cmp.includes(z.id)?'picked':''}" aria-pressed="${L.cmp.includes(z.id)}"><div><b>${esc(z.label)}</b><small>${esc(z.scope)} · ${esc(B.filter(b=>b.finance.includes(z.id)).map(b=>b.name).join(' / '))}</small></div><span>${L.cmp.includes(z.id)?'✓':'＋'}</span></button>`).join('')||none('暂无相应报表','试试别名，或查欧洲财务地图。')}
 
 
-function favorites(){return heading('我的关注','只保存在当前浏览器。关注品牌、追踪事件或保存一组筛选条件。',btn('导出偏好','exportFav')+btn('导入偏好','importFav')+'<input type="file" accept="application/json" id="file" hidden>')+privateAccess()+`<div class="homeGrid"><section class="panel"><div class="sec row"><h2>关注动态</h2><small>${E.filter(hit).length} 条记录</small></div>${E.filter(hit).map(e=>eventCard(e)).join('')||none('暂无匹配动态','点击品牌旁的收藏图标，或在新闻下追踪后续。','<a class="solid" href="#find">选择品牌 →</a>')}</section><aside>
+function favorites(){return heading('我的关注','只保存在当前浏览器。关注品牌、追踪事件或保存一组筛选条件。',btn('导出偏好','exportFav')+btn('导入偏好','importFav')+'<input type="file" accept="application/json" id="file" hidden>')+`<div class="homeGrid"><section class="panel"><div class="sec row"><h2>关注动态</h2><small>${E.filter(hit).length} 条记录</small></div>${E.filter(hit).map(e=>eventCard(e)).join('')||none('暂无匹配动态','点击品牌旁的收藏图标，或在新闻下追踪后续。','<a class="solid" href="#find">选择品牌 →</a>')}</section><aside>
 <section class="side panel"><h2>关注品牌与集团 · ${L.stars.length}</h2>${L.stars.map(i=>'<div class="row watchRow">'+linkB(i)+'<span class="sp"></span>'+star(i)+'</div>').join('')||'<p>当前没有关注。</p>'}<a class="text" href="#find">＋ 添加关注</a></section>
 <section class="side panel"><h2>跟踪问题</h2>${L.questions.map(t=>{let a=E.filter(e=>track(e)===t);return `<div class="row watchRow">${btn(esc(t)+' · '+a.length,'event',a[0]?.id,'text')}<span class="sp"></span>${btn('取消','unwatch',t,'text')}</div>`}).join('')||'<p>追踪同一事件的后续。没有专门事件名时，按首个品牌和消息类别跟踪。</p>'}</section><section class="side panel"><h2>保存的筛选</h2>
 ${L.saved.map((z,i)=>`<div class="row watchRow">${btn(esc(z.label),'restore',i,'text')}<span class="sp"></span>${btn('删除','delete',i,'text')}</div>`).join('')||'<p>在“找品牌”中设置条件后保存。</p>'}</section></aside></div>`}
@@ -516,7 +516,6 @@ let previous='news',lastY=0;
 function act(a,v=''){
 if(['geo','country','result','clearword','reset','restore','jump'].includes(a))maxVisible=8;
 switch(a){
-case 'privateNote':return window.openPrivateNotes(v||'');
 case 'copyNote':return copyResearch(v);
 case 'expand':maxVisible=99999;break;
 case 'papers':return showPapers();
@@ -634,7 +633,7 @@ doc.addEventListener('change',async e=>{
  if(cur==='news'&&['range','newsState','area','kind','dateMode'].includes(k)){nextN=15;syncNewsRoute()}
  if(k==='country'&&v)AtlasMap.center(v);localAct='filter';render(true);localAct=''
 });
-doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;if(M.open||document.querySelector('.od-pn[open]'))return;
+doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;if(M.open)return;
  if(e.key==='/'&&!e.target.matches('input,select,textarea')){e.preventDefault();$('q').focus()}
  if(e.target===$('q')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();let a=search(e.target.value);if(a.length>1&&a.some(b=>b.monitorAs===norm(e.target.value))){suggest();$('suggest').querySelector('a')?.focus();return}if(a.length===1||rankedResults(e.target.value).sorted[0]?.score===0){
  const dest=targetFor(a[0],rankedResults(e.target.value).hits.get(a[0].id)?.record);$('suggest').hidden=true;$('q').value='';if(location.hash===dest)route();else location.hash=dest

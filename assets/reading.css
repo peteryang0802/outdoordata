@@ -3,9 +3,9 @@
 .shelves{display:flex;gap:28px;margin:0 0 20px;padding:0 2px;border-bottom:1px solid #c6d8d4}
 .shelves a{padding:4px 0 12px;line-height:1.6;font-size:16px;color:#486769;border-bottom:3px solid transparent}
 .shelves a[aria-current]{color:#006a58;border-color:#00745e;font-weight:700}
-.morning,.deepRead,.fastInfo,.notebook,.readGroup{background:#fff;border:1px solid var(--line);border-radius:14px;min-width:0}
+.morning,.deepRead,.fastInfo,.readGroup{background:#fff;border:1px solid var(--line);border-radius:14px;min-width:0}
 .morning{margin-bottom:22px;overflow:hidden;border-color:#cddedb}
-.briefHead,.briefBottom,.fastInfo,.fastInfo>div,.notebook,.deepBar,.paperLink,.weekFigure figcaption{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.briefHead,.briefBottom,.fastInfo,.fastInfo>div,.deepBar,.paperLink,.weekFigure figcaption{display:flex;align-items:center;justify-content:space-between;gap:14px}
 .briefHead{padding:16px 25px;background:#0d3b40;color:#fff}
 .briefHead h1{font-size:23px;margin:0;letter-spacing:.04em;line-height:1.4}
 .briefHead time{color:#c8e7e0;font-size:14px}
@@ -24,11 +24,10 @@
 .briefBottom a,.fastInfo>div>a,.deepBar a,.localMag{color:#006d5b;font-weight:600}
 .briefBottom span{display:inline-block;color:#496462;padding-right:10px;font-weight:500}
 .oldBrief{padding:10px 20px;color:#735326;background:#fff7df;margin:0}
-.fastInfo,.notebook{padding:16px 20px;margin:0 0 18px;border-left:4px solid #168375}
-.fastInfo>div,.notebook button{flex-shrink:0}
+.fastInfo{padding:16px 20px;margin:0 0 18px;border-left:4px solid #168375}
+.fastInfo>div{flex-shrink:0}
 .lastChange strong{font-size:17px;line-height:1.5}
-.notebook span{display:block;font-size:14px;color:#546e6f}
-.fastInfo a,.notebook span{overflow-wrap:anywhere}
+.fastInfo a{overflow-wrap:anywhere}
 .weekly{display:block;background:#0b3b40;color:white;border-radius:15px;margin:0 0 20px;padding:28px 34px;border-bottom:4px solid #0f8872}
 .weekly:hover{color:white;text-decoration:none;background:#0f4648}
 .weekly h1,.deepRead h1{font-size:clamp(23px,2.25vw,32px);line-height:1.35;margin:10px 0 14px;overflow-wrap:anywhere}
@@ -58,9 +57,8 @@
  .leadIndex{font-size:17px}.leadRow>.argument{margin:0;padding-bottom:16px}
  .briefBottom{display:block;padding:11px 14px;line-height:1.55;font-size:14px}
  .briefBottom a:first-child:not(:only-child)+a{display:none}
- .fastInfo,.notebook,.weekly,.readGroup,.deepRead,.weekFigure{padding:15px;margin-bottom:14px}
- .notebook{gap:10px}.notebook span{font-size:13px}
- .fastInfo>div{width:100%}.fastInfo>div a,.fastInfo>div button{min-height:36px;display:inline-flex;align-items:center}
+ .fastInfo,.weekly,.readGroup,.deepRead,.weekFigure{padding:15px;margin-bottom:14px}
+ .fastInfo>div{width:100%}.fastInfo>div a{min-height:36px;display:inline-flex;align-items:center}
  .readColumns{display:block}.deepBar{margin-bottom:16px}.deepRead .argument,.deepRead .argument h4,.deepRead .argument p{font-size:16px}
  .weekFigure{margin:16px 0}.weekFigure>div{grid-template-columns:42px 1fr minmax(35px,auto);gap:8px}
  .paperLink strong,.lastChange strong{font-size:16px}.weekly{padding:20px}.weekly p{font-size:15px}

@@ -44,10 +44,7 @@ function todayPanel(){
 function latestShortcut(b){
  const e=recent(b.id)[0],prod=isProductBrand(b);
  return `<section class="fastInfo">${e?`<button class="lastChange" data-act="event" data-v="${esc(e.id)}"><span>最近动态 · ${esc(e.date)}</span><strong>${esc(e.title)} →</strong></button>`:'<span>本版暂未收录相关动态</span>'}
- <div>${prod?`<a href="#brand/${esc(b.id)}/market/中国">中国市场 →</a>`:''}${btn('私人线索','privateNote',b.id,'text')}</div></section>`
-}
-function privateAccess(){
- return `<div class="notebook"><div><strong>私人线索</strong><span>本浏览器加密保存，换设备前请导出加密备份。</span></div>${btn('打开笔记','privateNote','','soft')}</div>`
+ ${prod?`<div><a href="#brand/${esc(b.id)}/market/中国">中国市场 →</a></div>`:''}</section>`
 }
 function weeklyFigure(w){
  if(!w.chart)return '';
