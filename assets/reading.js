@@ -56,6 +56,15 @@ function weeklyFigure(w){
  ${s.map(q=>`<div><span>${esc(q.period)}</span><div><i style="width:${100*q.value/max}%"></i></div><b>${q.value.toLocaleString('zh-CN')}</b></div>`).join('')}
  <small>${esc(s.at(-1).scope)}　${ext(s.at(-1).url,'核对原文')}</small></figure>`
 }
+const researchTopics=['市场与品类','品牌与产品','渠道与零售','财务与风险'];
+function researchTopic(t){
+ return t.topic || (t.scope==='行业'?'市场与品类':t.scope==='跨品牌'?'渠道与零售':'品牌与产品');
+}
+function researchLink(t){
+ const rating=noteStatus(t)||'可信度'+trust(t);
+ return `<a class="paperLink" href="${perm(t)}"><div><strong>${esc(t.title)}</strong>
+ <span>${esc(t.period||t.basis)}　<small class="paperTrust">· ${esc(rating)}</small></span></div><b aria-hidden="true">→</b></a>`;
+}
 function researchPage(){
  const slug=location.hash.split('/')[1]||'',list=readerNotes(),weeks=weeklyList(),w=weeks[0];
  if(slug.split('?')[0]==='cases')return caseShelf();
@@ -65,16 +74,24 @@ function researchPage(){
   if(!t)return '<p class="section">本版未收录这条研究。<a href="#research">查看全部研究 →</a></p>';
   if(Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==t.checked){L.researchReads[t.key]=t.checked;persist()}
   return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a><div class="od-share">${researchButton(t)}${btn('复制链接','copyNote',t.key,'text')}</div></div>
-  <div class="byline">${esc(t.author)}　·　${esc(t.tag)}　·　${t.checked} 核查　·　<span class="trustLevel">可信度${trust(t)}</span></div>
-  <h1>${esc(t.title)}</h1>${sw?weeklyFigure(sw):''}${noteDetail(t)}${researchCases(t)}</article>`
+  <div class="byline">${esc(researchTopic(t))}　·　<span class="trustLevel">可信度${trust(t)}</span></div>
+  <h1>${esc(t.title)}</h1><p class="research-period"><span>证据期　${esc(t.period||t.basis)}</span><span>最近核查　${esc(t.checked)}</span></p>
+  ${sw?weeklyFigure(sw):''}${noteDetail(t)}${researchCases(t)}</article>`
  }
- const story=t=>`<a class="paperLink" href="${perm(t)}"><div><span>${esc(t.tag)}　·　可信度${trust(t)}　·　${esc(t.checked.slice(5))}</span><strong>${esc(t.title)}</strong></div><b>→</b></a>`;
- const group=(head,items)=>items.length?`<section class="readGroup"><h2>${head}</h2>${items.map(story).join('')}</section>`:'';
- const ideas=list.filter(t=>!weeks.some(q=>q.key===t.key)).sort((a,b)=>b.checked.localeCompare(a.checked));
+ const articles=list.filter(t=>t.change!=='推翻').sort((a,b)=>b.checked.localeCompare(a.checked));
+ const highlights=(D.reading?.highlights||[]).map(key=>articles.find(t=>t.key===key)).filter(t=>t&&t.key!==w?.key);
+ const groups=researchTopics.map(topic=>{
+  const entries=articles.filter(t=>researchTopic(t)===topic);
+  return entries.length?`<details class="research-topic"><summary><strong>${esc(topic)}</strong><small>${entries.length} 篇</small></summary>
+   <div>${entries.map(researchLink).join('')}</div></details>`:'';
+ }).join('');
  return `<div class="researchShelf">
- ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　/　${esc(w.published)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
- ${workbench()}${magazineResearchLinks()}<div class="readColumns"><div>${group('行业与跨品牌',ideas.filter(t=>t.scope!=='主体'))}${group('往期专题',weeks.slice(1).map(q=>q.t))}
- ${LIB&&window.localMagazine?'<a class="localMag" href="'+esc(window.localMagazine.url)+'">'+esc(window.localMagazine.title)+'　↗</a>':''}</div>${group('品牌与公司',ideas.filter(t=>t.scope==='主体'))}</div>
+ ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　·　${esc(w.t.period||w.t.basis)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
+ ${highlights.length?`<section class="readGroup research-highlights"><h2>近期专题</h2>${highlights.map(researchLink).join('')}</section>`:''}
+ <section class="research-catalog" aria-label="研究目录"><h2>按议题查研究</h2><div class="readColumns">${groups}</div></section>
+ ${workbench()}
+ ${magazineEnabled()?' <p class="research-backup"><a href="'+magazineURL({mode:'studies'})+'">《GO OUT》历史选品案例 →</a></p>':''}
+ ${LIB&&window.localMagazine?'<a class="localMag" href="'+esc(window.localMagazine.url)+'">'+esc(window.localMagazine.title)+'　↗</a>':''}
  </div>`
 }
 function copyResearch(k){

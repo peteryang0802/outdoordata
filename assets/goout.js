@@ -339,20 +339,25 @@ function magazineProduct(item,f) {
   (series.length ? '<section class="mag-compare"><h2>同一合作系列</h2>' + series.map(x=>magazineMini(x)).join('') + '</section>' : '') +
   magazinePriceNote() + '</article>';
 }
+function magazineStudyPeriod(study) {
+ const issues=all(study.sections.flatMap(s=>s.items).flatMap(id=>magazineIndex().byId.get(id).refs.map(ref=>ref.issue))).sort();
+ const label=issue=>magazinePeriod({issue});
+ return issues.length===1?label(issues[0]):label(issues[0])+' 至 '+label(issues.at(-1));
+}
 function magazineStudy(study) {
- return '<article class="deepRead mag-detail mag-study"><div class="deepBar"><a href="#research">← 研究</a><a href="#industry/goout">查刊载商品</a></div>' +
-  '<div class="byline">日本市场 · ' + esc(study.checked) + ' 核对</div><h1>' + esc(study.title) +
+ return '<article class="deepRead mag-detail mag-study"><div class="deepBar"><a href="' + magazineURL({mode:'studies'}) + '">← 历史选品案例</a><a href="#industry/goout">查刊载商品</a></div>' +
+  '<div class="byline">日本历史选品案例 · ' + esc(magazineStudyPeriod(study)) + '</div><h1>' + esc(study.title) +
   '</h1><p class="mag-study-intro">' + esc(study.intro) + '</p>' +
   study.sections.map(s => '<section><h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>' +
    '<details class="mag-proof"><summary>查件号与出处 · ' + s.items.length + ' 款</summary>' +
    s.items.map(id=>magazineMini(magazineIndex().byId.get(id))).join('') +
    (s.sources?.length?'<div class="mag-links">' + s.sources.map(x=>ext(x.url,x.text)).join('') + '</div>':'') + '</details></section>').join('') +
-  magazinePriceNote() + '</article>';
+  '<p class="mag-meta">资料最近核查于 ' + esc(study.checked) + '</p>' + magazinePriceNote() + '</article>';
 }
 function magazineResearchLinks() {
  if (!(magazineData().studies || []).length) return '';
  return '<section class="mag-study-links">' + magazineData().studies.map(t => '<a class="paperLink" href="' +
-  magazineURL({study:t.id}) + '"><div><span>《GO OUT》选品研究</span><strong>' + esc(t.title) +
+  magazineURL({study:t.id}) + '"><div><span>刊例 · ' + esc(magazineStudyPeriod(t)) + '</span><strong>' + esc(t.title) +
   '</strong></div><b>→</b></a>').join('') + '</section>';
 }
 function magazinePage() {
@@ -360,6 +365,8 @@ function magazinePage() {
  const study = (magazineData().studies||[]).find(s=>s.id===f.study);
  if (study) return magazineStudy(study);
  if (f.item && magazineIndex().byId.has(f.item)) return magazineProduct(magazineIndex().byId.get(f.item),f);
+ if (f.mode==='studies') return heading('日本杂志历史选品案例','用当期刊价和版面，回看商品定价、搭档合作和编辑写法。') + sectionTabs('goout') +
+  '<p class="mag-backlink"><a href="#industry/goout">← 刊载商品</a></p>' + magazineResearchLinks();
  const partners=f.mode==='partners';
  const prices=f.mode==='prices';
  const tabs = [['','刊载商品'],['partners','合作历程'],['prices','常规款价格']].map(([mode,word])=>'<a href="' +
@@ -369,6 +376,7 @@ function magazinePage() {
   prices?'按品牌、品类和刊年看日本刊价。价格带只统计已经核对的常规商品。':'按品牌、品类和合作方查《GO OUT》刊载款与原价。';
  return heading((partners||prices)&&f.brand?brand(f.brand)+' '+title:title,intro) + sectionTabs('goout') +
   '<div class="mag-view-tabs">'+tabs+'</div>' +
+  '<a class="mag-evidence-link mag-history-link" href="'+magazineURL({mode:'studies'})+'">历史案例 →</a>' +
   (f.brand ? '<div class="mag-backlink">'+linkB(f.brand)+'</div>' : '') +
   magazineFields(f) +
   (partners?'<p class="mag-results-label">时间范围为已核对的刊期。合作季数以公告或刊文明确说明为准。</p>':

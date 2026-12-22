@@ -38,6 +38,19 @@
 .readGroup h2{margin:0 0 6px}
 .paperLink{padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .paperLink strong{font-size:17px}.paperLink b{color:#0c836d}.paperLink:hover{text-decoration:none}
+.paperTrust{display:inline-block;white-space:nowrap;font-size:inherit;color:inherit}
+.research-highlights .paperLink span,.research-topic .paperLink span{margin:4px 0 0}
+.research-highlights .paperLink:last-child{padding-bottom:0}
+.research-catalog{margin:20px 0 16px}
+.research-catalog h2{margin:0 0 9px;font-size:20px}
+.research-catalog .readColumns{gap:9px}
+.research-topic{min-width:0;padding:0 13px;border:1px solid var(--line);background:#fff;border-radius:11px}
+.research-topic summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:16px;color:#104943}
+.research-topic summary small{float:right;color:#526e72;font-size:12px;margin-top:3px}
+.research-topic .paperLink{padding:10px 0}
+.research-topic .paperLink strong{font-size:15px}
+.research-period{display:flex;flex-wrap:wrap;gap:4px 14px;color:#526e72;font-size:13px;margin:-3px 0 18px}
+.research-backup{font-size:14px;margin:8px 0}
 .deepRead{max-width:840px;margin:0 auto;padding:26px 42px 32px}
 .deepRead .argument,.deepRead .argument p,.deepRead .argument h4{font-size:17px;line-height:1.8}
 .deepRead .argument li+li{margin-top:14px}.deepRead .argument small,.deepRead .argument time{font-size:14px}
@@ -62,6 +75,11 @@
  .readColumns{display:block}.deepBar{margin-bottom:16px}.deepRead .argument,.deepRead .argument h4,.deepRead .argument p{font-size:16px}
  .weekFigure{margin:16px 0}.weekFigure>div{grid-template-columns:42px 1fr minmax(35px,auto);gap:8px}
  .paperLink strong,.lastChange strong{font-size:16px}.weekly{padding:20px}.weekly p{font-size:15px}
+ .research-topic+.research-topic{margin-top:7px}
+ .research-highlights .paperLink{padding:10px 0}
+ .researchShelf .weekly{padding:14px 16px;margin-bottom:10px}
+ .researchShelf .weekly h1{font-size:24px;line-height:1.35;margin:4px 0 6px}
+ .researchShelf .weekly p{font-size:14px;line-height:1.52;margin-bottom:6px}
 }
 @media(max-width:370px){.leadRow{margin:0 10px}.leadRow>summary strong{font-size:16px}.briefHead{padding:12px 10px}.briefHead time{font-size:11px}.leadMeta span{padding-left:6px;margin-left:4px}}
 #app:has(>.homeGrid:first-child),#app:has(>.shelves:first-child){padding-top:18px}
