@@ -206,7 +206,7 @@ function researchButton(t){
  return `<button class="od-track" data-act="watchResearch" data-v="${esc(t.key)}" aria-pressed="${on}">${icon('book',15,on)}${on?'已关注':'关注研究'}</button>`
 }
 function changedResearch(){
- return readerNotes().filter(t=>Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==t.checked);
+ return readerNotes().filter(t=>Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==researchStamp(t));
 }
 function researchUpdates(){
  const items=readerNotes().filter(x=>Object.hasOwn(L.researchReads,x.key)),changed=changedResearch();
@@ -215,7 +215,7 @@ function researchUpdates(){
 }
 function watchResearch(k){
  const t=readerNotes().find(x=>x.key===k);if(!t)return;
- if(Object.hasOwn(L.researchReads,k))delete L.researchReads[k];else L.researchReads[k]=t.checked;
+ if(Object.hasOwn(L.researchReads,k))delete L.researchReads[k];else L.researchReads[k]=researchStamp(t);
  persist();render(true);notice(Object.hasOwn(L.researchReads,k)?'已关注这篇研究，修订后可在这里查看':'已取消关注研究')
 }
 

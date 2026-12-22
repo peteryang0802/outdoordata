@@ -48,7 +48,8 @@ function eventPanel(id){
 }
 let newsMode='all',newsState='',newsFiltersOpen=false;
 function newsDates(){
- return [['7','近 7 天'],['30','近 30 天'],['90','近 90 天'],['all','全部时间'],['today','今天发布'],['fresh','今日入库'],...(L.snapshot?[['since','上次以来']]:[]),...(briefDate?[['brief','晨报 '+briefDate.slice(5).replace('-','/')]]:[])]
+ const edition=D.reading?.date||D.time.slice(0,10);
+ return [['7','近 7 天'],['30','近 30 天'],['90','近 90 天'],['all','全部时间'],['today','今天发布'],['fresh','今日入库'],...(date===edition?[]:[['edition',edition+' 入库']]),...(L.snapshot?[['since','上次以来']]:[]),...(briefDate?[['brief','晨报 '+briefDate.slice(5).replace('-','/')]]:[])]
 }
 function newsRegions(region){
  const label=(region||'').trim();
@@ -84,6 +85,7 @@ function feed(){
   if(!(dateMode==='all'||dateMode==='dated'&&e.basis!=='报告日期'||e.basis===dateMode))return false;
   if(n&&!(days(e.date)>=0&&days(e.date)<n))return false;
   if(range==='today'&&(e.basis!=='公开日期'||e.date!==date))return false;
+  if(range==='edition'&&e.added!==(D.reading?.date||D.time.slice(0,10)))return false;
   if(range==='fresh'&&e.added!==date||range==='since'&&L.snapshot?.includes(e.id))return false;
   if(range==='brief'&&!e.refs?.some(r=>r.date===briefDate))return false;
   if(!inGroup(e,kind)||area&&e.region!==area&&!newsRegions(e.region).includes(area))return false;
@@ -96,11 +98,12 @@ function newsControls(){
  const filters=[kind,area,kw,newsState,dateMode!=='all'].filter(Boolean).length;
  const streams=[['all','动态'],['signals','机会信号'],['watched','关注']];
  const menu=streams.map(([id,title])=>`<button data-act="newsMode" data-v="${id}" aria-pressed="${id===newsMode}">${title}</button>`).join('');
- const filterToggle=`<button class="nfilter" data-act="newsFilters" aria-controls="newsFilterBox" aria-expanded="${newsFiltersOpen}">${newsFiltersOpen?'收起':'筛选'}<span id="activeNewsFilters">${filters?' · '+filters:''}</span> <span aria-hidden="true">${newsFiltersOpen?'⌃':'⌄'}</span></button>`;
+ const filterToggle=`<button class="filterNews" data-act="newsFilters" aria-controls="newsFilterBox" aria-expanded="${newsFiltersOpen}">筛选与时间<span id="activeNewsFilters">${filters?' · '+filters:''}</span> <span aria-hidden="true">${newsFiltersOpen?'⌃':'⌄'}</span></button>`;
  const tools=(LIB?btn(icon('book')+' 研究库','papers'):'')+(localPdfs.length?btn('历史简报','archive'):'')+btn(icon('download')+' 导出','exportNews')+btn(L.snapshot?'更新阅读起点':'记下阅读起点','readall','','soft','下次直接看新增，不改变已读状态。');
  return `<section class="newsControls" aria-label="动态筛选">
- <div class="newsTop"><div class="streams" role="group" aria-label="动态类型">${menu}</div><div class="newsOptions">${newsMode==='faces'?btn('新面孔 ×','newsMode','all','soft'):opt('range','时间范围',newsDates(),range)}${filterToggle}</div></div>
+ <div class="newsEntry"><small>${newsMode==='faces'?'新面孔':esc(newsDates().find(x=>x[0]===range)?.[1])}</small>${filterToggle}</div>
  <div id="newsFilterBox" ${newsFiltersOpen?'':'hidden'}>
+ <div class="newsTop"><div class="streams" role="group" aria-label="动态类型">${menu}</div><div class="newsOptions">${newsMode==='faces'?btn('新面孔 ×','newsMode','all','soft'):opt('range','时间范围',newsDates(),range)}</div></div>
  <div class="newsInputs">${opt('kind','消息类别',[['','所有类别'],...groupChoices,...allKinds],kind)}${opt('area','新闻市场',[['','全部市场'],...countries],area)}
  ${opt('newsState','阅读与事件状态',[['','全部状态'],['unread','仅看未读'],['updates','事件有进展']],newsState)}
  ${LIB?opt('dateMode','日期依据',[['all','全部日期依据'],['dated','排除仅有简报日'],['公开日期','仅公开日期'],['报告日期','仅简报日']],dateMode):''}
@@ -114,7 +117,7 @@ function cards(){
  if(newsMode==='faces')return faces(feed());
  if(newsMode==='watched'&&!L.questions.length&&!L.stars.length&&!L.lenses.length)return none('还没有关注的品牌或事件','在新闻下点“跟踪此事”，或在品牌档案里点关注。','<a class="soft" href="#find">选择品牌</a>');
  let a=feed(),top=a.filter(e=>e.level===1||e.level===2&&(days(e.date)===0||hit(e)&&!L.read.includes(e.id))).sort((x,y)=>Number(y.kind==='召回')-Number(x.kind==='召回')||Number(y.date===date)-Number(x.date===date)||x.level-y.level),rest=a.filter(e=>!top.includes(e)),no=range==='fresh'?'今天还没有新收录的消息':range==='today'?'暂未收录今天发布的原文':range==='since'?'从阅读起点至今，没有新增记录':'这里暂时没有匹配的动态';
- const reason=range==='fresh'?'按本站收录日筛选。每条消息另列原文日期，旧闻补录有单独标记。':newsState==='updates'?'这里是所选时段有进展的事件。点标题查看前面的报道。':'';
+ const reason=['edition','fresh'].includes(range)?'按本站收录日筛选。每条消息另列原文日期，旧闻补录有单独标记。':newsState==='updates'?'这里是所选时段有进展的事件。点标题查看前面的报道。':'';
  const lead=reason?'<div class="dailyhint">'+reason+'</div>':'';
  if(compact&&a.length)return lead+ledger(a);
 
@@ -126,13 +129,48 @@ function cards(){
 }
 function heading(t,s,actions=''){return `<div class="heading"><div><h1>${t}</h1><p>${s}</p></div><div class="row wrap">${actions}</div></div>`}
 function news(){
-return `<div class="homeGrid ${compact?'listView':''}"><div><div id="newsIntro">${newsIntro()}</div>${newsBand()}${newsControls()}<div class="panel" id="feed">${cards()}</div>${editionInfo()}</div>
+return `<div class="homeGrid newsHome ${compact?'listView':''}"><div><div id="newsIntro">${newsIntro()}</div>${newsBand()}${newsControls()}<div class="panel" id="feed">${cards()}</div>${editionInfo()}</div>
 <aside><div class="teaser"><div class="teaseTop"><h2>从地图发现品牌</h2><a href="#find">打开地图 ${icon('arrow')}</a></div><div id="glimpse"></div><div class="row teaseFoot"><span>${all(mapBrands.map(b=>b.origin)).length} 个起源地　·　${mapBrands.length} 个可定位品牌</span><button data-act="orb">3D 地球 ${icon('arrow',14)}</button></div></div>
-<div class="panel side"><div class="row"><h2>我的跟踪</h2><span class="sp"></span><a href="#fav">查看全部 →</a></div>
+<div class="panel side myWatch"><div class="row"><h2>我的跟踪</h2><span class="sp"></span><a href="#fav">查看全部 →</a></div>
 ${selectedLenses().slice(0,2).map(x=>lensLink(x)).join('')}${L.questions.slice(0,3).map(t=>btn(esc(t),'event',E.find(e=>track(e)===t)?.id,'watchRow')).join('')||'<p>点新闻下方的“跟踪此事”，在这里看后续。收藏品牌可集中看已收录的消息。</p>'}
 <div class="row wrap">${L.stars.slice(0,5).map(i=>linkB(i,'soft')).join('')||'<a href="#find" class="soft">＋ 选择关注品牌</a>'}</div></div>
 <a class="panel side extcard" href="./europeandata/index.html"><b>欧洲财务地图 ${icon('out')}</b><p>按国家查看五年收入和利润</p></a></aside></div>`}
 
+// Move the same nodes at the breakpoint so keyboard order follows reading order.
+function placeHome(){
+ const root=doc.querySelector('.newsHome');if(!root)return;
+ const aside=root.querySelector('aside'),watch=root.querySelector('.myWatch');
+ const map=root.querySelector('.teaser'),eu=root.querySelector('.extcard'),more=root.querySelector('.moreDiscovery');
+ if(innerWidth<=820&&!more){
+  $('newsIntro').after(watch);
+  const d=doc.createElement('details');d.className='moreDiscovery panel';
+  d.innerHTML='<summary>更多发现 <small>品牌地图 · 欧洲财务地图</small></summary>';
+  d.append(map,eu);aside.append(d);
+  d.addEventListener('toggle',()=>{if(d.open)plot('glimpse',true)});
+ }else if(innerWidth>820&&more){
+  aside.append(map,watch,eu);more.remove()
+ }
+ if(!map.closest('details:not([open])'))plot('glimpse',true)
+}
+function jumpToEvent(id){
+ const e=E.find(x=>x.id===id),box=$('feed');
+ if(!box||!e)return;
+ box.querySelector('.linkedEvent')?.remove();
+ box.querySelector('.eventFocus')?.classList.remove('eventFocus');
+ const locate=()=>[...box.querySelectorAll('.titlelink')].find(b=>b.dataset.v===id);
+ let target=locate();
+ if(!target){
+  // A lead can precede the reader's saved start or lie outside the seven-day window.
+  // Show it separately without changing the current filters or their totals.
+  const at=feed().indexOf(e);
+  if(at<0)box.insertAdjacentHTML('afterbegin','<div class="linkedEvent"><div class="dailyhint">本期重点的对应事件 · 在当前时段之外</div>'+eventCard(e)+'</div>');
+  else {nextN=Math.max(nextN,at+1);box.innerHTML=cards()}
+  target=locate()
+ }
+ if(!target)return eventPanel(id);
+ const row=target.closest('.event,.lrow');
+ row.classList.add('eventFocus');target.focus({preventScroll:true});row.scrollIntoView({block:'start'})
+}
 
 let compact=false;
 function ledger(a,slim=false){return `<div class="ledger ${slim?'slim':''}"><div class="lrow lhead"><div>序号</div><div>品牌名</div><div>新闻内容简介</div><div>页面相关链接</div></div>${a.map((e,i)=>`<div class="lrow"><div class="num">${String(i+1).padStart(2,'0')}</div><div class="lbrand">${e.ids.map(j=>linkB(j,'ename')).join(' / ')}</div><div><div class="sub">${esc(e.kind)}　·　${dateHint(e)} ${e.date}　${esc(e.region)}</div>${btn(esc(excerpt(e)[0]),'event',e.id,'titlelink')}<p>${esc(excerpt(e)[1])}</p></div><div class="refs">${e.refs?.length?btn("查简报","event",e.id,"text"):""}${e.links.map((u,j)=>ext(u,j?new URL(u).hostname.replace('www.',''):e.by)).join('')}</div></div>`).join('')}</div>`}
@@ -268,8 +306,8 @@ function profile(b){
  if(!isProductBrand(b))menu=menu.filter(([k])=>k!=='market');
  const papers=studyRows(b.id);
  if(papers.length)menu.push(['study','研究资料 '+papers.length]);
- if(b.lite)menu=menu.filter(([k])=>k==='market'||k==='overview'||k==='study'||(k==='products'&&showMagazineBrand(b.id))||(k==='finance'&&(b.finance.length||financeCount(b.id)||evidenceFor(b.id).routes.length||evidenceFor(b.id).issues.length))||(k==='events'&&(fullCount(b.id)||e.length||E.some(x=>x.related?.includes(b.id))))||papers.some(r=>r.cat===k));
- if(detail==='overview'||detail==='products')main+=magazineProfile(b,detail==='overview');
+ if(b.lite)menu=menu.filter(([k])=>k==='market'||k==='overview'||k==='study'||(k==='products'&&(showMagazineBrand(b.id)||outerwearFor(b.id).length))||(k==='finance'&&(b.finance.length||financeCount(b.id)||evidenceFor(b.id).routes.length||evidenceFor(b.id).issues.length))||(k==='events'&&(fullCount(b.id)||e.length||E.some(x=>x.related?.includes(b.id))))||papers.some(r=>r.cat===k));
+ if(detail==='overview'||detail==='products')main+=outerwearProfile(b,detail==='overview')+magazineProfile(b,detail==='overview');
  if(detail==='overview')main+=observationsFor(b.id)+lensTeasers(lensItems().filter(x=>x.ids.includes(b.id)))+researchProfile(b.id)+issuerLinks(b)+brandStats(b)+closeLook(b)+associations(b)+retailNotes(b);
  if(detail==='events')main+=readerMix(e)+brandMonths(e);
  if(detail==='study')main+=researchBox(b.id,'study',999);
@@ -601,6 +639,8 @@ let previous='news',lastY=0;
 function act(a,v=''){
 if(['geo','country','result','clearword','reset','restore','jump'].includes(a))maxVisible=8;
 switch(a){
+case 'editionChanges':return editionChanges();
+case 'goEvent':return jumpToEvent(v);
 case 'watchResearch':return watchResearch(v);
 case 'entity':return entityPanel(v);
 case 'followLens':return trackLensAction(v);
@@ -633,7 +673,13 @@ case 'unwatch':L.questions=toggle(L.questions,v);break;
 case 'star':L.stars=toggle(L.stars,v);if(M.open){persist();peek(v)}break;
 case 'compact':compact=v==='grid';break;
 case 'more':nextN+=15;break;
-case 'newsFilters':newsFiltersOpen=!newsFiltersOpen;break;
+case 'newsFilters':{
+ newsFiltersOpen=!newsFiltersOpen;
+ const t=doc.querySelector('.filterNews');
+ t.setAttribute('aria-expanded',String(newsFiltersOpen));
+ t.lastElementChild.textContent=newsFiltersOpen?'⌃':'⌄';
+ $('newsFilterBox').hidden=!newsFiltersOpen;return
+}
 case 'newsMode':
  if(v==='faces'){range='all';newsState='';newsFiltersOpen=false}
  else if(newsMode==='faces')range='7';
@@ -684,9 +730,18 @@ persist();render(true)
 }
 function render(keep=false){
  let y=keep?scrollY:0,box=$('finQ'),s=box?.value||'',yy=$('picker')?.scrollTop||0,bb=doc.querySelector('.brands')?.scrollTop||0;
+ const top=keep&&cur==='news'&&newsFiltersOpen?doc.querySelector('.newsControls')?.getBoundingClientRect().top:null;
+ const openLeads=keep&&cur==='news'?new Map([...doc.querySelectorAll('.leadRow')].map(r=>[r.dataset.idea,[r.open,r.querySelector('.leadProof').open]])):null;
  AtlasMap.destroy();$('nav').innerHTML=primaryNav(cur);
  $('app').innerHTML=innerNav(cur)+(cur==='research'?researchPage():cur==='news'?news():cur==='find'?finder():cur==='channels'?channelsPage():cur==='industry'?industryPage():cur==='fav'?favorites():cur==='compare'?compare():profile(byId[loc]));
- if(cur==='news')plot('glimpse',true);
+ if(cur==='news'){
+  if(openLeads)for(const row of doc.querySelectorAll('.leadRow')){
+   const states=openLeads.get(row.dataset.idea);
+   if(states){row.open=states[0];row.querySelector('.leadProof').open=states[1]}
+  }
+  placeHome();
+  if(num(top)){y=scrollY+doc.querySelector('.newsControls').getBoundingClientRect().top-top}
+ }
  if(cur==='find'){plot('regionMap');if(keep&&(!localAct||['star','save'].includes(localAct)))doc.querySelector('.brands').scrollTop=bb}
  if(cur==='compare'&&keep&&$('finQ')&&$('picker')){$('finQ').value=s;$('picker').innerHTML=picker(s);$('picker').scrollTop=yy}
  scrollTo(0,y)
@@ -697,6 +752,10 @@ doc.addEventListener('click',e=>{
  if(e.target===M){let r=M.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)M.close()}
  if(!e.target.closest('#search')||e.target.closest('a'))$('suggest').hidden=true;
  let b=e.target.closest('[data-act]');
+ if(b?.dataset.act==='goEvent'){
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault()
+ }
  if(b?.dataset.act==='timeAxis'){
   const box=b.closest('.timechart');
   box.outerHTML=chartSeries(box.dataset.ids.split(',').map(k=>F[k]),box.dataset.measure,b.dataset.v);return
@@ -708,7 +767,9 @@ doc.addEventListener('input',e=>{let v=e.target.value;switch(e.target.id){case '
 case 'papersQ':docTerm=v;$('paperList').innerHTML=paperList();break;
 case 'researchQ':{studyText=v;let tmp=doc.createElement('div');tmp.innerHTML=researchBox(loc,'study',999);$('researchRows').innerHTML=tmp.querySelector('#researchRows').innerHTML;doc.querySelector('.research h2').textContent=tmp.querySelector('h2').textContent;break}
 case 'kw':{
+ const oldTop=e.target.getBoundingClientRect().top;
  kw=v;nextN=15;$('feed').innerHTML=cards();$('newsIntro').innerHTML=newsIntro();
+ scrollBy(0,e.target.getBoundingClientRect().top-oldTop);
  const count=[kind,area,kw,newsState,dateMode!=='all'].filter(Boolean).length;
  $('activeNewsFilters').textContent=count?' · '+count:'';break
 }case 'finQ':$('picker').innerHTML=picker(v);break;case 'pdfQ':$('arc').innerHTML=archiveRows(v);break}});
@@ -729,7 +790,7 @@ doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;
  const dest=targetFor(a[0],rankedResults(e.target.value).hits.get(a[0].id)?.record);$('suggest').hidden=true;$('q').value='';if(location.hash===dest)route();else location.hash=dest
  }else if(a.length)act('result')}
 });
-let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(cur==='news')plot('glimpse',true);if(cur==='find'&&mode!=='globe')plot('regionMap');if(cur==='compare')render(true)},130)});
+let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(cur==='news')placeHome();if(cur==='find'&&mode!=='globe')plot('regionMap');if(cur==='compare')render(true)},130)});
 M.addEventListener('close',()=>{if(!M.open&&location.hash.startsWith('#story/'))history.replaceState(history.state,'','#news')});
 function route(){
  clearTimeout(toastId);$('toast').hidden=true;
@@ -738,7 +799,7 @@ function route(){
  if(cur==='brand'&&pane==='market'&&!isProductBrand(byId[id])){
   pane='overview';history.replaceState(history.state,'','#brand/'+id)
  }
- if(cur==='brand'){if(last!=='brand')previous=last;loc=id;studyFilter=studyText=productMarket='';detail=(pane==='market'||((pane==='products'&&showMagazineBrand(id))||(['products','history'].includes(pane)&&!byId[id].lite)))?pane:pane==='finance'?'finance':pane==='study'&&studyRows(id).length?'study':pane==='events'?'events':'overview';period='30';subkind='';if(last!=='brand'&&Object.keys(pageScroll).length)history.replaceState({local:true},'')}
+ if(cur==='brand'){if(last!=='brand')previous=last;loc=id;studyFilter=studyText=productMarket='';detail=(pane==='market'||((pane==='products'&&(showMagazineBrand(id)||outerwearFor(id).length))||(['products','history'].includes(pane)&&!byId[id].lite)))?pane:pane==='finance'?'finance':pane==='study'&&studyRows(id).length?'study':pane==='events'?'events':'overview';period='30';subkind='';if(last!=='brand'&&Object.keys(pageScroll).length)history.replaceState({local:true},'')}
  if(cur==='compare')restoreCompare(id);if(cur==='industry')readStatsHash(id);if(cur==='channels'){
   routeChannel(id);
   // Keep former company/retail bookmarks useful, including saved filter URLs.

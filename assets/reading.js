@@ -22,20 +22,54 @@ function issueItems(){
 function weeklyList(){
  return (D.reading?.weekly||[]).map(w=>({...w,t:readerNotes().find(r=>r.key===w.key)})).filter(i=>i.t)
 }
+// Count distinct public judgments changed in this edition. Editing a draft, a first
+// publication and a check that confirms the existing view are not a revision.
+function editionRevisions(stamp,notes=readerNotes()){
+ return notes.filter(t=>{
+  let published=false;
+  for(const v of [...(t.prior||[]),t]){
+   if(v.internal||v.state==='试读')continue;
+   if(published&&v.checked===stamp&&['加强','削弱','修正','推翻'].includes(v.change))return true;
+   published=true
+  }
+  return false
+ })
+}
+function editionChanges(){
+ const stamp=D.reading?.date||D.time.slice(0,10),rows=editionRevisions(stamp);
+ dialog('判断修订 · '+stamp,(rows.length?rows.map(t=>
+   '<a class="paperLink" href="'+perm(t)+'"><div><strong>'+esc(t.title)+'</strong><span>'+esc(t.delta||t.change)+'</span></div> →</a>'
+ ).join(''):'<p>本期暂无足以改变判断的新证据。</p>')+
+ '<p class="hint">只计公开后发生实质变化的判断。首次发布和复核未变均不计入。</p><a class="text" href="#research">查看全部研究 →</a>')
+}
+function dailyOverview(stamp,today){
+ const fresh=E.filter(e=>e.added===stamp).length,changed=editionRevisions(stamp).length;
+ const opportunities=E.filter(e=>signalRank(e)>=0&&days(e.date)>=0&&days(e.date)<7).length;
+ return `<div class="morningStats" role="group" aria-label="${today?'今日':'本期'}速览">
+  <a href="#news/all?period=${today?'fresh':'edition'}"><span>${today?'今日':'本期'}新增</span><b>${fresh}</b></a>
+  ${changed?`<button data-act="editionChanges"><span>判断修订</span><b>${changed}</b></button>`:''}
+  <a href="#news/signals?period=7"><span>机会信号</span><b>${opportunities}<small>近7天</small></b></a>
+  <a href="#news/faces" title="近 90 天的活跃或新市场线索，以及近 180 天的资本变动，排除已关注品牌"><span>近期新面孔</span><b>${faceRows(E).length}</b></a>
+ </div>`
+}
 function todayPanel(){
  const stamp=D.reading?.date||D.time.slice(0,10),today=stamp===date;
  const items=issueItems(),w=weeklyList()[0],clock=D.time.slice(11,16);
  const entry=({t,event},i)=>{
   const label=event?(event.date===stamp&&today?'今日发布':event.date.slice(5))+' · '+t.tag:(t.checked===stamp?(t.tag.includes('季度')?t.tag:'专题解读'):'持续跟踪');
-  return `<details class="leadRow" data-idea="${esc(t.key)}"><summary>
-    <span class="leadIndex">0${i+1}</span><span><span class="leadMeta">${esc(label)} <span>可信度${trust(t)}</span></span>
+  const ref=event?`<a class="leadEvent" data-act="goEvent" data-v="${esc(event.id)}" href="#story/${esc(event.id)}">对应事件 ↓</a>`:'';
+  return `<details class="leadRow" data-idea="${esc(t.key)}" ${i===0?'open':''}><summary>
+    <span class="leadIndex">0${i+1}</span><span><span class="leadMeta">${esc(label)} <span>可信度${trust(t)}</span>${ref}</span>
     <strong>${esc(t.title)}</strong></span><span class="turn" aria-hidden="true">⌄</span>
-   </summary>${noteDetail(t)}</details>`
+   </summary><div class="leadBrief">
+   <div class="leadFact">${proofMoney(t.proof[0]?.text||t.why||t.reason)}</div>
+   <details class="leadProof"><summary>查看依据 · ${t.proof.length} 条</summary>${noteDetail(t)}</details>
+   <a class="leadRead" href="${perm(t)}">完整研究 →</a></div></details>`
  };
  const prev=items.length&&items.every(i=>i.t.checked!==stamp&&i.event?.date!==stamp);
  return `<section class="morning" aria-label="本期重点">
  <div class="briefHead"><h1>${today?'今日重点':'最近一期'}</h1><time datetime="${esc(stamp)}">${esc(stamp)} · ${esc(clock)} 北京时间</time></div>
- 
+ ${dailyOverview(stamp,today)}
  ${prev||!items.length?'<p class="oldBrief">本期暂无足以改变判断的新证据。'+(items.length?'以下事项仍在跟踪。':'')+'</p>':''}
  ${items.map(entry).join('')}
  <div class="briefBottom">${w?`<a href="${perm(w.t)}"><span>${days(w.published)<7?'本周研究':'往期研究'}</span>${esc(w.t.title)} →</a>`:''}<a href="#research">全部研究 →</a></div>
@@ -72,11 +106,11 @@ function researchPage(){
  if(slug){
   const t=list.find(x=>encodeURIComponent(x.key)===slug),sw=weeks.find(q=>q.key===t?.key);
   if(!t)return '<p class="section">本版未收录这条研究。<a href="#research">查看全部研究 →</a></p>';
-  if(Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==t.checked){L.researchReads[t.key]=t.checked;persist()}
+  if(Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==researchStamp(t)){L.researchReads[t.key]=researchStamp(t);persist()}
   return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a><div class="od-share">${researchButton(t)}${btn('复制链接','copyNote',t.key,'text')}</div></div>
   <div class="byline">${esc(researchTopic(t))}　·　<span class="trustLevel">可信度${trust(t)}</span></div>
-  <h1>${esc(t.title)}</h1><p class="research-period"><span>证据期　${esc(t.period||t.basis)}</span><span>最近核查　${esc(t.checked)}</span></p>
-  ${sw?weeklyFigure(sw):''}${noteDetail(t)}${researchCases(t)}</article>`
+  <h1>${esc(t.title)}</h1><p class="research-period"><span>证据期　${esc(t.period||t.basis)}</span><span>最近核查　${esc(noteCheckDate(t))}</span></p>
+  ${sw?weeklyFigure(sw):''}${t.key==='jp-outerwear-prices'&&D.outerwear?outerwearStudy(t):''}${noteDetail(t)}${researchCases(t)}</article>`
  }
  const articles=list.filter(t=>t.change!=='推翻').sort((a,b)=>b.checked.localeCompare(a.checked));
  const highlights=(D.reading?.highlights||[]).map(key=>articles.find(t=>t.key===key)).filter(t=>t&&t.key!==w?.key);
@@ -130,4 +164,69 @@ function localProductRefs(b){
  const ref=window.localMagazine;
  if(!LIB||!ref?.brands[b.id])return '';
  return '<div class="section"><a class="localMag" href="'+esc(ref.url)+'?brand='+encodeURIComponent(b.name)+'">'+esc(ref.title)+' · '+ref.brands[b.id]+' 款 ↗</a><p class="hint">可查中文摘要、刊载价格和原页。编辑选品不能代表销量。</p></div>'
+}
+
+function outerwearFor(id){return (D.outerwear?.series||[]).filter(x=>x.brand===id)}
+function coatYen(x){return Number(x).toLocaleString('en-US')}
+function coatPct(x){return (x>0?'+':'')+Number(x).toLocaleString('en-US',{maximumFractionDigits:1})+'%'}
+function coatLine(r,compact=false){
+ const o=D.outerwear,fx=D.financeFx?.rates?.JPY;
+ const lbl=esc(r.name);
+ return `<details class="coat-line">
+  <summary><span>${compact?'':'<small>'+esc(brand(r.brand))+'</small>'}${lbl}</span><b>${coatPct(r.change)}</b></summary>
+  <div class="coat-points">${r.prices.map((p,i)=>`<div>
+    <span>${o.years[i]} 年</span><strong>${coatYen(p)} 日元</strong>${fx?'<small>约 '+coatYen(Math.round(p*fx))+' 元</small>':''}
+    <small>${esc(r.skus[i]||'同名系列')}</small>${ext(o.sources[r.refs[i]].url,'原始标价')}</div>`).join('')}</div>
+  <p>${esc(r.note)}</p>${compact?coatFx():''}
+ </details>`
+}
+function coatFx(){
+ const f=D.financeFx;
+ return f?.rates?.JPY?`<small class="coat-fx">人民币仅供参考。按 ${esc(f.date)} 汇率，100 日元约合 ${(100*f.rates.JPY).toFixed(3)} 元，三季用同一汇率。${ext(f.source,'汇率来源')}</small>`:''
+}
+function outerwearProfile(b,overview){
+ const rows=outerwearFor(b.id);
+ if(!rows.length)return '';
+ const url='#research/jp-outerwear-prices',y=D.outerwear.years;
+ if(overview)return `<a class="coat-jump" href="#brand/${esc(b.id)}/products">日本外套 · ${rows.length} 个系列的三季标价 →</a>`;
+ return `<section class="coat-study coat-profile"><h3>日本外套 · ${y[0]}–${y[2]} 年涨幅</h3>${rows.map(r=>coatLine(r,true)).join('')}<a class="coat-jump" href="${url}">与其他品牌对比 →</a></section>`
+}
+function outerwearStudy(t){
+ const o=D.outerwear, last=o.bands.at(-1),fx=D.financeFx?.rates?.JPY, fmt=coatYen;
+ const warm=o.series.filter(s=>s.cat==='保暖').sort((a,b)=>a.prices[2]-b.prices[2]);
+ const shell=o.series.filter(s=>s.cat==='风雨');
+ const idx=magazineIndex().byId;
+ const center=warm.find(x=>x.key===o.center);
+ const lo=Math.floor(Math.min(...o.bands.map(x=>x.low))/10000)*10000;
+ const hi=Math.ceil(Math.max(...o.bands.map(x=>x.high))/10000)*10000;
+ const pos=x=>100*(x-lo)/(hi-lo);
+ const pm=(x,i)=>`<div class="coat-band">
+  <div><b>${x.year}</b><span>${fmt(x.low)} – ${fmt(x.high)}</span><strong>${fmt(x.mid)}</strong></div>
+  <div class="coat-track" aria-hidden="true"><span style="left:${pos(x.low)}%;width:${pos(x.high)-pos(x.low)}%"></span><i style="left:${pos(x.mid)}%"></i></div></div>`;
+ const edition=e=>`<details class="coat-print"><summary><span>${e.year} · ${e.n} 款</span><b>${fmt(e.mid)}</b><b>${fmt(e.regular)}</b></summary>
+ <p>常规款 ${e.standard} 件。点商品名查看刊载位置和商品说明。</p>${e.rows.map(x=>`<a href="${magazineURL({item:x.id})}"><span>${esc(idx.get(x.id).name)}<small>${esc(x.kind)} · PDF 第 ${x.page} 页</small></span><b>${fmt(x.price)} ↗</b></a>`).join('')}</details>`;
+ return `<section class="coat-study" aria-label="日本外套三季对照">
+  <p class="coat-lead">三季下来，${o.overall.up} 款涨、${o.overall.flat} 款持平${o.overall.down?'、'+o.overall.down+' 款降':''}。最近一年涨跌开始分化，${o.last.up} 款涨、${o.last.flat} 款持平、${o.last.down} 款降。基础款和升级款要分开看。</p>
+  <figure class="coat-chart"><figcaption>9 个保暖系列的中间价带 <small>日本标价 · 日元</small></figcaption>
+  <div class="coat-head"><span>秋冬季</span><span>中间一半的价位</span><span>中位价</span></div>
+  ${o.bands.map(pm).join('')}
+  <div class="coat-axis"><span>${fmt(lo)}</span><span>圆点为中位价</span><span>${fmt(hi)}</span></div>
+  ${fx?`<p>${last.year} 年中间价带约合人民币 <b>${fmt(Math.round(last.low*fx))}–${fmt(Math.round(last.high*fx))} 元</b>。</p>`:''}
+  </figure>
+  <h3>中位价 ${coatPct(o.shelf)}，与逐款算出的 ${coatPct(o.overall.median)} 差在哪？</h3>
+  <p>把每年的 9 款按标价排序，${center?'第 5 款连续三季都是 '+esc(brand(center.brand))+' 的 '+esc(center.name)+'。它涨了 '+o.shelf+'%。':'比较三季排在第 5 的价格。'}把 9 款各自的涨幅再排序，排在中间的涨幅是 ${o.overall.median}%。后者更能说明这批产品通常涨了多少。</p>
+  <p>只看能确认最近两季货号没变的 ${o.strict.n} 款，涨幅中位数是 ${o.strict.median}%。其余系列涉及换款或缺少连续货号。</p>
+  <details class="coat-group"><summary>查 9 个保暖系列的标价与货号</summary><small>右侧为首尾两季涨幅。点系列看三季原价和出处。</small>
+  ${warm.map(x=>coatLine(x)).join('')}${coatFx()}</details>
+  <details class="coat-group"><summary>另看 and wander 的 3 款风雨外套</summary><p>同一品牌的 3 款风雨衣，各自涨幅也不同。这组单独看，不计入保暖款。</p>${shell.map(x=>coatLine(x)).join('')}${coatFx()}</details>
+  <h3>杂志里的外套，价格怎么变？</h3>
+  <p>《GO OUT》三期 12 月号中，本站收录的保暖、羽绒和抓绒外套，刊价中位数累计上涨 ${o.cover}%。但只看最近一年，含联名时为 <b>${coatPct(o.inclYoy)}</b>，只留常规款却是 <b>${coatPct(o.regularYoy)}</b>。选了哪些款，足以改变结果的方向。</p>
+  <div class="coat-issues"><div class="coat-head"><span>12 月号</span><span>全部 · 日元</span><span>常规 · 日元</span></div>${o.editions.map(edition).join('')}</div>
+  <small>点年份查各款。两列都是中位刊价，样本限于本站已核记录。每年品牌和品类都会变，不能把差值都归因于联名。</small>
+  <details class="coat-group"><summary>怎么选款、计算和复核</summary>
+  <p>“山系”在这里指日本市场里兼顾城市穿搭和户外使用的外套，包含海外品牌在日本销售的款。优先选连续三季能核价的常规系列，包含轻量羽绒和合成棉服。这会漏掉短期流行款和已停产款。</p>
+  <p>保暖组每系列权重相同，升序第 3 至第 7 个价格界定中间价带。涨幅按日元末期价除以首期价再减 1，跨两个年度间隔。以日本官网、目录、调价公告及零售商标价为准，排除促销价。刊例按期号和商品去重。</p>
+  ${coatFx()}</details>
+  <p class="coat-due">${esc(o.checked)} 核价 · ${o.due<=date?'本轮复核到期':'下次复核 '+esc(o.due)}。发现调价会提前查证。</p>
+ </section>`
 }

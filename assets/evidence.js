@@ -75,10 +75,15 @@ function hitReports(b){
 
 
 // One reviewed argument, with independent views for industry, entity and event.
+function researchStamp(t){
+ const x=[...(t.prior||[]),t].reverse().find(v=>!v.internal&&v.change!=='复核不变')||t;
+ return x.reviewedAt||x.checked
+}
 function readerNotes(){return (D.research?.items||[]).filter(t=>t.state==='定稿')}
+function noteCheckDate(t){return t.key==='jp-outerwear-prices'&&D.outerwear?D.outerwear.checked:t.checked}
 function noteStatus(t){
  if(t.change==='推翻')return '已撤回';
- if(t.pending?.length||days(t.checked)>30)return '待复核';
+ if(t.pending?.length||days(noteCheckDate(t))>30)return '待复核';
  return '';
 }
 function proofList(t){
@@ -92,7 +97,7 @@ function noteDetail(t){
  const seriesLink=t.series?.length?industryUrl({topic:D.industry.find(s=>t.series.includes(s.series))?.topic}):'';
  return `<div class="argument">
  ${t.pending?.length?'<div class="pending">'+esc(t.pending.join(' · '))+'，先参考上次判断。</div>':''}
- ${t.delta?'<p><b>这次改了什么</b>'+esc(t.delta)+'</p>':''}
+ ${t.delta?'<p><b>'+(t.prior?.at(-1)?.internal?'发布前复核　':'这次改了什么　')+'</b>'+esc(t.delta)+'</p>':''}
  ${t.why?'<p class="whyNote">'+esc(t.why)+'</p>':''}<h4>依据</h4>${proofList(t)}
  <h4>可信程度 · ${esc(({A:'高',B:'中',C:'待验证'})[t.level])}</h4>
  <p>${esc(t.reason)}</p><small>资料来自${esc(issuers.join('、'))}。同一机构的多篇材料合计一个来源。</small>
@@ -101,7 +106,7 @@ function noteDetail(t){
  <div class="argRefs">${cur!=='research'?`<a class="soft" href="${perm(t)}">查看完整研究 →</a>`:''}${t.ids.filter(i=>cur!=='brand'||loc!==i).map(i=>linkB(i,'soft')).join('')}
  ${seriesLink&&cur!=='industry'?'<a class="soft" href="'+esc(seriesLink)+'">查看行业数据 →</a>':''}</div>
  <div class="od-next">${lensItems().filter(x=>x.research.includes(t.key)).map(x=>`<div><a class="text" href="${caseHref(x)}">${esc(x.due?checkpointText(x):'看验证办法')} →</a>${followLens(x)}</div>`).join('')}</div>
- ${t.prior?.length?'<details class="oldIdea"><summary>历次判断 · '+t.prior.length+'</summary>'+[...t.prior].reverse().map(q=>'<h4>'+esc(q.checked+'　'+q.title)+'</h4><p>'+esc(q.reason)+'</p>'+proofList(q)+'<p>改判条件　'+esc(q.revisit)+'</p>').join('')+'</details>':''}
+ ${t.prior?.length?'<details class="oldIdea"><summary>历次判断 · '+t.prior.length+'</summary>'+[...t.prior].reverse().map(q=>'<h4>'+esc((q.internal?'发布前初读 · ':'')+(q.reviewedAt||q.checked).replace('T',' ')+'　'+q.title)+'</h4><p>'+esc(q.why||q.reason)+'</p>'+(q.delta?'<p>'+esc(q.delta)+'</p>':'')+proofList(q)+'<p>改判条件　'+esc(q.revisit)+'</p>').join('')+'</details>':''}
  <details class="rankRule"><summary>怎样评可信程度</summary><p>高，原文直接支持、能复算，或经独立来源交叉验证。中，证据支持方向，样本、市场或时段有限。待验证，证据间接或存在冲突。转载同一消息只算一个来源。等级只适用于本条判断。</p></details>
  <small>${esc(t.author)} · ${esc(t.checked)}${t.state==='试读'?' · 试读稿，未经人工审定':''}</small>
  </div>`

@@ -46,3 +46,61 @@ dialog{border:none;border-radius:13px;padding:0;color:var(--t);box-shadow:0 16px
  .newsInputs #kw{font-size:16px;grid-column:1/-1}
  .newsViews .switch button,.newsViews .text,.newsTools .soft,.newsViews .soft{min-height:40px}
 }
+/* Morning edition. Preserve the compact masthead and keep all filters in one place. */
+.morningStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#f1f7f5;border-bottom:1px solid var(--line)}
+.morningStats:not(:has(button)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.morningStats>a,.morningStats>button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;min-height:56px;color:#365f5e;font-size:14px;line-height:1.25;white-space:nowrap}
+.morningStats>*+*{border-left:1px solid #dbe7e3}
+.morningStats b{font-size:20px;color:#006856;font-variant-numeric:tabular-nums}
+.morningStats small{font-size:12px;font-weight:400;margin-left:4px;color:#486663}
+.morningStats>*:hover{background:#ddeee8;text-decoration:none}
+.morning .leadEvent{display:inline-block;color:#006d5b;font-weight:600;padding:4px 0 4px 10px;margin:-4px 0 -4px 2px}
+.morning .leadBrief{margin:-8px 35px 12px 45px;color:#284d48;font-size:16px;line-height:1.65;display:grid;grid-template-columns:1fr auto;align-items:center}
+.morning .leadBrief>.leadFact{margin:0;grid-column:1/-1;overflow-wrap:anywhere}
+.morning .leadBrief>.leadProof{grid-column:1/-1;grid-row:2;border:0;padding:0;min-width:0}
+.morning .leadFact>.originalSum{border:0;padding:0;font-size:13px}
+.morning .leadProof>summary,.morning .leadRead{display:flex;align-items:center;cursor:pointer;min-height:40px;color:#006d5b;font-weight:600;font-size:14px}
+.morning .leadProof>summary{width:max-content;list-style:none}
+.morning .leadProof>summary::-webkit-details-marker{display:none}
+.morning .leadProof>summary::after{content:'⌄';margin-left:6px}
+.morning .leadProof[open]>summary::after{transform:rotate(180deg)}
+.morning .leadRead{grid-column:2;grid-row:2;align-self:start}
+.morning .leadProof .argRefs>a[href^="#research/"]{display:none}
+.newsControls .newsEntry{display:flex;align-items:center;justify-content:space-between}
+.newsEntry small{font-size:14px;color:#516e6b}
+.filterNews{min-height:42px;color:#006d5b;font-size:15px;font-weight:600;padding:5px 2px 5px 10px}
+.newsHome .newsControls{margin-bottom:4px}
+.newsHome .newsControls #newsFilterBox{margin:0 0 14px;padding:0 14px 14px}
+.newsHome .newsControls .newsTop{margin:5px 0 10px;display:flex;justify-content:space-between}
+.newsHome .newsControls .newsTop .newsOptions{display:flex;flex:none;width:auto;max-width:none}
+.newsHome .newsControls .newsOptions select{max-width:100%;min-width:100px}
+#feed .eventFocus{background:#fff5d9;box-shadow:inset 4px 0 #b47814;scroll-margin-top:84px}
+#feed .eventFocus .titlelink:focus-visible{outline:2px solid #08725d;outline-offset:2px}
+@media(max-width:820px){
+ .newsHome .myWatch{margin:0 0 6px}
+ .newsHome .moreDiscovery{padding:0}
+ .newsHome #newsIntro:has(.od-scope)+.myWatch{display:none}
+ .newsHome .myWatch p{margin:6px 0}
+ .newsHome .myWatch:has(a[href="#find"]) p{display:none}
+ .newsHome .myWatch a[href="#find"]{border:0;min-height:34px;background:none;padding:4px 0 0}
+ .newsHome .moreDiscovery>summary{cursor:pointer;color:#17453e;font-size:16px;font-weight:600;padding:15px}
+ .newsHome .moreDiscovery>summary small{margin-left:8px;font-weight:400;color:#4d6d6b}
+ .newsHome .moreDiscovery .extcard{display:block}
+ .newsHome .morningStats>*{flex-direction:column;font-size:13px;gap:3px;padding:7px 0}
+ .morningStats b{font-size:19px}
+ .morningStats small{font-size:11px}
+ .newsHome .leadBrief{margin:-6px 0 6px 30px;font-size:15px}
+ .newsHome .leadBrief .leadProof[open]{margin-left:-30px}
+ .newsHome .leadBrief .leadProof[open]>summary{margin-left:30px}
+ .newsHome .leadMeta{line-height:1.75}
+ .newsHome .leadMeta span{margin-left:3px;padding-left:5px}
+ .newsHome .leadEvent{padding-left:6px}
+ .newsHome .newsControls .newsTop .streams{flex:1;min-width:175px}
+ #feed .eventFocus{scroll-margin-top:116px}
+}
+@media(max-width:390px){
+ .newsHome .newsControls .newsTop .newsOptions{flex:1 1 100%}
+ .newsHome .leadBrief{font-size:14px}
+ .newsHome .leadRead,.newsHome .leadProof>summary{font-size:13px}
+ .newsHome .leadMeta{font-size:11px}
+}

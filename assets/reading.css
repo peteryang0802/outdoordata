@@ -113,3 +113,31 @@
 @media(max-width:480px){.deepRead .byline{font-size:12px;letter-spacing:-.01em}}
 
 @media(min-width:371px) and (max-width:780px){.newsControls .newsOptions .nfilter{padding-inline:2px}.newsControls .newsOptions select{max-width:82px}.newsControls .newsOptions{min-width:0}.newsOptions .nfilter span:last-child{font-size:12px}}
+
+.coat-study{font-size:16px;line-height:1.75;font-variant-numeric:tabular-nums;margin:12px 0 24px;color:#193a3c}
+.coat-study p{margin:9px 0 13px}.coat-study h3,.coat-chart figcaption{font-weight:700;line-height:1.5;font-size:19px;margin:24px 0 9px;color:#123637}
+.coat-study small,.coat-axis,.coat-head,.coat-due{font-size:13px;font-weight:400;line-height:1.55;display:block;color:#506a6d}
+.coat-chart{margin:20px 0 12px;background:#f1f7f4;border-radius:12px;padding:19px 23px 15px}
+.coat-chart figcaption{margin:0 0 15px;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 16px}
+.coat-head,.coat-band>div:first-child,.coat-print>summary{display:grid;grid-template-columns:22% 1fr 25%;text-align:right;align-items:center}
+.coat-head>*:first-child,.coat-band b,.coat-print>summary span{text-align:left}
+.coat-chart .coat-head :nth-child(2),.coat-band span{text-align:center}
+.coat-band{margin-top:12px}.coat-band strong,.coat-line b{color:#016756}
+.coat-track{height:8px;position:relative;background:#d9e6e1;border-radius:4px;margin:6px 0 14px}
+.coat-track span{position:absolute;background:#3b9685;height:100%;border-radius:5px}
+.coat-track i{width:14px;height:14px;border-radius:50%;background:#073a36;border:2px solid #fff;top:-3px;position:absolute;transform:translateX(-50%)}
+.coat-axis,.coat-line summary,.coat-print a{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.coat-study summary{cursor:pointer;padding:12px 0;font-weight:650}
+.coat-group,.coat-line,.coat-print{border-top:1px solid var(--line)}
+.coat-group>summary,.coat-jump{color:#006a58;font-weight:650}
+.coat-line b,.coat-print b{white-space:nowrap}.coat-line span,.coat-print span{overflow-wrap:anywhere}
+.coat-points,.coat-issues .coat-head,.coat-print>summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.coat-points{gap:4px;background:#f4f7f6;padding:12px 4px;border-radius:8px;text-align:center;font-size:14px}
+.coat-points strong,.coat-points a.source{display:block;margin:3px auto;overflow-wrap:anywhere}
+.coat-points a.source{padding:6px 1px;white-space:normal;color:#006454}
+.coat-print a{font-size:14px;padding:9px 0;border-top:1px dotted var(--line)}
+.coat-due,.coat-fx{padding:10px 0}.coat-due{border-bottom:1px solid var(--line)}
+.coat-jump{display:block;padding:10px 0;font-size:15px}.coat-profile h3{margin:10px 0}
+@media(max-width:520px){.coat-chart{padding:13px 10px;font-size:14px}.coat-study h3,.coat-chart figcaption{font-size:17px}
+.coat-print summary,.coat-line summary{font-size:14px}.coat-points,.coat-points small,.coat-head{font-size:12px}.coat-chart figcaption small{font-size:12px}.coat-profile{padding:0 2px}}
+
