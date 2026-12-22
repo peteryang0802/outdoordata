@@ -1,12 +1,29 @@
-/* Restrict fallback to the public OutdoorData homepage. Never handle other sites,
-   the European dashboard, API requests, or versioned scripts. */
+/* Restrict fallback to the public OutdoorData homepage and its edition-matched UI. Never handle other sites,
+   the European dashboard, API requests, or data requests. */
 const cacheName='OutdoorData:reading-v1';
 const home=new URL('./',self.registration.scope).href;
 let pending=Promise.resolve();
-function edition(s){return (s.match(/class="od-cap">[^\n]*?<span>(\d{4}-\d\d-\d\d \d\d:\d\d)/)||[])[1]||''}
+function edition(s){return (s.match(/class="od-cap">[^\n]*?<span>(?:阅读版 · )?(\d{4}-\d\d-\d\d \d\d:\d\d)/)||[])[1]||''}
 function complete(s){
  return edition(s)&&s.includes('<body class="od-start">')&&s.includes('id="brief-shell"')&&
-    s.includes('<!--OD_FULL-->')&&s.includes('window.odAppStarted=true')&&/<\/html>\s*$/.test(s)
+    s.includes('<!--OD_FULL-->')&&bundle(s)&&/<\/html>\s*$/.test(s)
+}
+function bundle(s){
+ const m=s.match(/setAttribute\("data-od-bundle","(assets\/interactive\.js\?v=[a-f0-9]{16})"\)/);
+ return m?new URL(m[1],home).href:''
+}
+async function rememberUI(url,r){
+ if(!r||!r.ok||r.type!=='basic')return;
+ const text=await r.clone().text();
+ if(!text.includes('window.odAppStarted=true')||!text.includes('"'+url.slice(home.length)+'"')||!text.endsWith('/* OD_COMPLETE */'))return;
+ const cache=await caches.open(cacheName);
+ await cache.put(url,r);
+ // Keep the UI that matches the saved HTML, plus the last one requested.
+ const latest=await cache.match(home);
+ const saved=latest?bundle(await latest.text()):'';
+ for(const req of await cache.keys()){
+  if(req.url.startsWith(home+'assets/interactive.js?v=')&&req.url!==url&&req.url!==saved)await cache.delete(req)
+ }
 }
 async function snapshot(r){
  if(r.status!==200 || r.type!=='basic'|| !(r.headers.get('content-type')||'').includes('text/html'))return;
@@ -19,9 +36,17 @@ async function snapshot(r){
  });
  await pending;
 }
-self.addEventListener('install',event=>event.waitUntil(
- fetch(home,{cache:'reload'}).then(snapshot).catch(()=>{}).then(()=>self.skipWaiting())
-));
+// Registration happens only when a complete interactive view has painted.
+// Cache the matching UI on first install without prefetching on reader visits.
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ try{
+  const r=await fetch(home,{cache:'reload'});
+  const link=bundle(await r.clone().text());
+  await snapshot(r);
+  if(link)await rememberUI(link,await fetch(link,{cache:'force-cache'}))
+ }catch(ignore){}
+ await self.skipWaiting()
+})()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 async function fallback(response){
  try{
@@ -40,8 +65,24 @@ async function fallback(response){
 }
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url);
+ if(e.request.method==='GET'&&e.request.destination==='script'&&u.origin+u.pathname===home+'assets/interactive.js'&&/^\?v=[a-f0-9]{16}$/.test(u.search)){
+  let copy;
+  const backup=async fallback=>(await (await caches.open(cacheName)).match(u.href))||fallback;
+  const ui=fetch(e.request).then(res=>{
+   if(!res.ok)return backup(res);
+   copy=res.clone();return res
+  },()=>backup(Response.error()));
+  e.respondWith(ui);
+  e.waitUntil(ui.then(()=>copy&&rememberUI(u.href,copy)).catch(()=>{}));
+  return
+ }
  if(e.request.mode!=='navigate'||e.request.method!=='GET'||![home,home+'index.html'].includes(u.origin+u.pathname))return;
  let saved;
+ // Return the saved copy directly on a disconnected device. A failed network
+ // navigation can otherwise race a user's next tap on Android.
+ if(self.navigator.onLine===false){
+  e.respondWith(fallback(Response.error()).then(r=>r.type==='error'?fetch(e.request):r));return
+ }
  const live=fetch(e.request).then(r=>{
    if(r.status>=500)return fallback(r);
    saved=r.clone();return r
