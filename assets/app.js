@@ -1,4 +1,76 @@
+'use strict';window.odAppStarted=true;
+// Android WebViews and older Safari versions may parse the app but lack these
+// methods. Only fill missing features. All properties stay non-enumerable.
+;(function () {
+ 'use strict';
+ function add(target, key, fn) {
+  if (typeof target[key] !== 'function') {
+   Object.defineProperty(target, key, {value:fn, writable:true, configurable:true});
+  }
+ }
+ add(Object, 'hasOwn', function (value, key) {
+  return Object.prototype.hasOwnProperty.call(value, key);
+ });
+ add(Object, 'fromEntries', function (entries) {
+  var result = {};
+  for (var item of entries) {
+   if (Object(item) !== item) throw new TypeError('Invalid entry');
+   Object.defineProperty(result, item[0], {
+    value:item[1], enumerable:true, writable:true, configurable:true
+   });
+  }
+  return result;
+ });
+ function at(i) {
+  i = Math.trunc(+i || 0);
+  if (i < 0) i += this.length;
+  return i >= 0 && i < this.length ? this[i] : undefined;
+ }
+ add(Array.prototype, 'at', at);
+ add(String.prototype, 'at', at);
+ add(Array.prototype, 'findLastIndex', function (test, ctx) {
+  if (typeof test !== 'function') throw new TypeError('Expected a predicate');
+  for (var i = this.length - 1; i >= 0; i--) {
+   if (test.call(ctx, this[i], i, this)) return i;
+  }
+  return -1;
+ });
+ add(Array.prototype, 'flat', function (depth) {
+  var result = [];
+  function flatten(arr, count) {
+   arr.forEach(function (item) {
+    if (count > 0 && Array.isArray(item)) flatten(item, count - 1);
+    else result.push(item);
+   });
+  }
+  flatten(this, depth === undefined ? 1 : Math.trunc(+depth || 0));
+  return result;
+ });
+ add(Array.prototype, 'flatMap', function (fn, ctx) {
+  return this.map(fn, ctx).flat();
+ });
+ add(String.prototype, 'replaceAll', function (value, replacement) {
+  if (value instanceof RegExp) {
+   if (!value.global) throw new TypeError('Expected a global regular expression');
+   return this.replace(value, replacement);
+  }
+  var escaped = String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return this.replace(new RegExp(escaped, 'g'), replacement);
+ });
+ // The .size accessor arrived several years after URLSearchParams itself.
+ if (typeof URLSearchParams === 'function' && !('size' in URLSearchParams.prototype)) {
+  Object.defineProperty(URLSearchParams.prototype, 'size', {
+   configurable:true,
+   get:function () {
+    var size = 0;
+    this.forEach(function () { size++; });
+    return size;
+   }
+  });
+ }
+})();
 
+;
 
 /* ===== world.js ===== */
 /* Map geography: Natural Earth, 1:110m, admin 0. Longitudes and latitudes in hundredths of a degree. */
@@ -6,8 +78,8 @@
 'use strict';
 const countries=window.COORD;
 let currentCounts={};const names=Object.fromEntries(countries.map(d=>[d[0],d[1]])),R=Math.PI/180,{sin,cos,min,max,sqrt,atan2,asin}=Math;
-const clamp=(v,l,h)=>min(h,max(l,v)),initial=()=>({lon:17,lat:45,zoom:1}),source=window.ATLAS_GEO;
-const cand=source.filter(p=>names[p[0]]);
+const clamp=(v,l,h)=>min(h,max(l,v)),initial=()=>({lon:17,lat:45,zoom:1});let source=window.ATLAS_GEO;
+let cand=source.filter(p=>names[p[0]]);
 let current,view=initial(),engine=null,failed=false;
 const land=(k,sel,hot)=>!names[k]||!currentCounts[names[k]]?'#234950':sel.includes(names[k])?'#efd185':k===hot?'#8defc9':'#3f9787';
 function proj(lon,lat){const c=cos(lat*R),s=sin(lat*R);return (l,b)=>{const x=R*(l-lon),y=R*b,q=cos(y)*cos(x);return [cos(y)*sin(x),s*q-c*sin(y),s*sin(y)+c*q]}}
@@ -414,14 +486,16 @@ function mount(el,mode,selected,counts,onPick){
  fit()
 }
 function destroy(){if(current){current();current=null}}
-window.AtlasMap={mount,mini,destroy,center(name){const q=countries.find(p=>p[1]===name);view=q?{lon:q[2],lat:q[3],zoom:1}:initial()}};
+window.AtlasMap={geography(data){source=data;cand=data.filter(p=>names[p[0]])},mount,mini,destroy,center(name){const q=countries.find(p=>p[1]===name);view=q?{lon:q[2],lat:q[3],zoom:1}:initial()}};
 })();
 
+
+;
 
 /* ===== archive.js ===== */
 'use strict';
 // 本地资料仅从 file: 加载。公开数据与内部摘录分别生成。
-const LIB=location.protocol==='file:'?window.LOCAL_LIBRARY||null:null;
+const LIB=null;
 const fullProfiles=window.INTEL.brands.slice(),coreBrands=fullProfiles.filter(b=>b.type==='品牌');
 const editionEvents=INTEL.events.slice();
 if(LIB){
@@ -477,7 +551,7 @@ function runSummary(){
  <p>主表保留 ${s.histLinks} 个链接位置，含 ${s.histUnique} 个不同网址。${s.noLinks} 条无外链。保留链接不表示今天逐条打开核实过。</p>
  <p>研究库只采用 PDF 和 PPT，共 ${s.papers} 份。财务数字另附公开出处。${s.ocr} 页用文字识别，图表和原数请对照原件。</p>
  <p>未归档 ${s.unassigned} 条，疑似重复 ${s.possible} 对，读取提示 ${s.warnings.length} 条。日期依次采用公开日期、简报标注、简报日期。后者可能晚于实际发生日。</p>
- <div class="row wrap">${ext('../.outdoor-intel/work/归档核对清单.csv','下载逐条归档清单')}${btn('研究资料库','papers','','soft')}</div>`
+ <div class="row wrap">${ext('#','下载逐条归档清单')}${btn('研究资料库','papers','','soft')}</div>`
 }
 function closeLook(b){
  let check=D.checks?.news,miss=!!check?.success&&(!check.success.includes(b.monitorAs||b.id)||check.partialIds?.includes(b.monitorAs||b.id));
@@ -634,6 +708,8 @@ document.addEventListener('click',ev=>{
 });
 
 
+;
+
 /* ===== evidence.js ===== */
 'use strict';
 // Scope is explicit. The annual chart reads only verified series from D.fin.
@@ -733,7 +809,21 @@ function proofList(t){
   return `<li>${proofMoney(bit.text)}<div>${ext(v.url,v.by)} <time>${esc(v.date.length===4?v.date+' 年 · 日期未详':v.date)}</time></div><small>${esc(v.locator)}</small></li>`
  }).join('')+'</ol>'
 }
+document.addEventListener('toggle',event=>{
+ const el=event.target;
+ if(!el.open||!el.matches('details.idea'))return;
+ const target=el.querySelector('[data-od-proof]');
+ if(!target)return;
+ const show=()=>{
+  target.textContent='正在获取依据…';
+  window.odPart('notes').then(()=>{
+   const row=readerNotes().find(v=>v.key===target.dataset.odProof);
+   if(row&&target.isConnected)target.outerHTML=noteDetail(row)
+  },()=>{target.innerHTML='<button class="text">点击重新获取依据</button>';target.firstChild.onclick=show})
+ };show()
+},true);
 function noteDetail(t){
+ if(t.odProofCount!==undefined)return '<div data-od-proof="'+esc(t.key)+'"></div>';
  const issuers=all(t.proof.map(p=>D.research.sources[p.ref].issuer));
  const seriesLink=t.series?.length?industryUrl({topic:D.industry.find(s=>t.series.includes(s.series))?.topic}):'';
  return `<div class="argument">
@@ -758,7 +848,7 @@ function ideaCard(t,brief=''){
  return `<details class="idea ${brief?'impact':''}" data-idea="${esc(t.key)}">
  <summary><span class="ideaTitle">${brief?'<em>AI 解读</em>':''}${esc(line)}</span>
  <span class="ideaFoot"><b>可信度${trust(t)} · ${brief?'':esc(t.source)+' ' }${t.origins===1?'单源':t.origins+' 源'}</b>
- ${brief?'':'<span>'+esc(t.basis)+'</span>'}<time>${esc(t.checked.slice(0,4)===date.slice(0,4)?t.checked.slice(5):t.checked)}</time><i>依据 ${t.proof.length} 条</i></span></summary>
+ ${brief?'':'<span>'+esc(t.basis)+'</span>'}<time>${esc(t.checked.slice(0,4)===date.slice(0,4)?t.checked.slice(5):t.checked)}</time><i>依据 ${t.odProofCount??t.proof.length} 条</i></span></summary>
  ${brief?'<div class="impactFull">'+esc(t.title)+'</div>':''}${noteDetail(t)}</details>`
 }
 function eventReading(id,inPanel=false){
@@ -780,6 +870,8 @@ function researchSeries(d,list){
 }
 
 
+;
+
 /* ===== discover.js ===== */
 'use strict';
 // Search within a single source, or within that source and the brand's own name.
@@ -789,8 +881,9 @@ const tokens=s=>String(s||'').normalize('NFKC').split(/[\s、，,；;|]+/).map(n
 const splitQuery=s=>String(s).split(/[、，,;；\n]/).map(x=>x.trim()).filter(x=>norm(x));
 const locMatch=(text,t)=>t.length>1&&t.endsWith('系')?text.replaceAll('系列','').includes(t):text.includes(t);
 function searchRecords(){
- if(discoveryRows)return discoveryRows;
- return discoveryRows=B.map(b=>{
+ return discoveryRows||(discoveryRows=B.map(indexSearchBrand))
+}
+function indexSearchBrand(b){
    const names=[b.name,b.id,...tokens(b.alias)].map(norm).filter(Boolean),shortTokens=new Set([...names,...tokens(b.name)]);
    const rows=[];
    function add(pane,title,info,...values){
@@ -825,6 +918,63 @@ function searchRecords(){
    add('overview',b.name,b.intro,b.company,b.relation,b.place,b.origin,b.year,...topics);
    const identity=[b.name,b.id,b.alias,b.company,b.origin].filter(Boolean);
    return {b,names,shortTokens,identity:identity.map(norm),rows}
+}
+// Keep autocomplete useful during the first download. Only the small name index
+// can be searched before product, channel and magazine records have arrived.
+let nameRows,searchLoad,searchReady=false,searchSequence=0;
+function showBrandMatches(value,failed=false){
+ const panel=$('suggest'),term=norm(searchIntent(value));
+ if(!nameRows)nameRows=B.map(b=>({b,name:norm(b.name),id:norm(b.id),aliases:tokens(b.alias)}));
+ const rows=[];
+ if(term)for(const {b,name,id,aliases} of nameRows){
+  const score=term===name||term===id?0:aliases.includes(term)?1:name.startsWith(term)?2:
+   name.includes(term)||aliases.some(x=>x.includes(term))?3:4;
+  if(score<4)rows.push({b,score})
+ }
+ rows.sort((a,b)=>a.score-b.score||Number(!!a.b.lite)-Number(!!b.b.lite));
+ panel.hidden=false;
+ panel.innerHTML=rows.slice(0,5).map(({b})=>`<a href="#brand/${esc(b.id)}"><b>${esc(b.name)}</b><small>${esc([b.origin,b.category||b.type].filter(Boolean).join(' · '))}</small></a>`).join('')+
+  (failed?'<p>完整资料暂时无法读取。<button type="button" class="text" data-search-retry>重新搜索</button></p>':'<p role="status">正在查找相关资料…</p>');
+ panel.scrollTop=0
+}
+// Work in small slices after the first query. Never publish a partial index:
+// route handlers calling searchRecords synchronously still see a complete set.
+async function prepareSearch(){
+ await window.odEnsureSearch();
+ discoveryRows=resultCache=deskIndex=nameRows=undefined;
+ const rows=[];
+ while(!discoveryRows&&rows.length<B.length){
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const stop=performance.now()+7;
+  while(rows.length<B.length&&!discoveryRows){
+   rows.push(indexSearchBrand(B[rows.length]));
+   if(performance.now()>=stop)break
+  }
+ }
+ if(!discoveryRows)discoveryRows=rows;
+ searchReady=true
+}
+function dismissSearch(){
+ searchSequence++;
+ $('suggest').hidden=true;
+ $('suggest').removeAttribute('aria-busy')
+}
+function requestSearch(submit=false){
+ const value=$('q').value,panel=$('suggest'),ticket=++searchSequence;
+ if(!value.trim()){dismissSearch();return}
+ const finish=()=>submit?openSearchResult(value):suggest();
+ if(!window.odEnsureSearch||searchReady){finish();return}
+ panel.setAttribute('aria-busy','true');
+ showBrandMatches(value);
+ if(!searchLoad)searchLoad=prepareSearch().finally(()=>{searchLoad=null});
+ searchLoad.then(()=>{
+  if(ticket!==searchSequence)return;
+  panel.removeAttribute('aria-busy');
+  if($('q').value===value&&!panel.hidden)finish()
+ },()=>{
+  if(ticket!==searchSequence)return;
+  panel.removeAttribute('aria-busy');
+  if($('q').value===value&&!panel.hidden)showBrandMatches(value,true)
  })
 }
 // Strip only common question scaffolding. Keep product names, models,
@@ -1011,6 +1161,8 @@ function readerMix(rows){
 }
 
 
+;
+
 /* ===== industry.js ===== */
 'use strict';
 const topicRoutes={trail:'越野跑',road:'路跑',snow:'冰雪运动',retail:'户外零售'};
@@ -1102,6 +1254,8 @@ document.addEventListener('click',e=>{
 });
 
 
+
+;
 
 /* ===== channels.js ===== */
 'use strict';
@@ -1364,6 +1518,8 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-chexport]'))csv
 
 
 
+;
+
 /* ===== observatory.js ===== */
 'use strict';
 const signalOrder=['召回','代理权','经销争议','退出','开店','试销','调价','资本变动','新市场'];
@@ -1525,6 +1681,8 @@ document.addEventListener('click',e=>{
 
 
 
+;
+
 /* ===== operators.js ===== */
 'use strict';
 // Analytical records share the article URL, version history, source list and watch state.
@@ -1608,6 +1766,8 @@ function opDiscovery(brandId){
  return '<details class="opEvidence opPairs"><summary>哪些联名搭档再次登刊？</summary><p>只计公开库中分属不同刊期、不同条目的联名。同款重复引用只取最早一期，不能推算补货次数。</p>'+matches.map(v=>'<details><summary>'+v.pair.map(id=>esc(byId[id].name)).join(' × ')+' · '+new Set(v.items.map(r=>r[0])).size+' 期</summary>'+v.items.map(([m,id])=>'<a class="opItem" href="'+magazineURL({brand:v.pair[0],item:id})+'"><span>'+esc(m.slice(3))+'</span>'+esc(D.goout.items.find(x=>x.id===id).name)+' →</a>').join('')+'</details>').join('')+'</details>'
 }
 
+
+;
 
 /* ===== reading.js ===== */
 'use strict';
@@ -1986,6 +2146,8 @@ function contributionReadout(item){
 
 
 
+;
+
 /* ===== context.js ===== */
 'use strict';
 // No inference from a matching company name, financial filing or store.
@@ -2212,6 +2374,8 @@ function watchResearch(k){
 
 
 
+;
+
 /* ===== goout.js ===== */
 'use strict';
 // Product data has one record for all participants. Views share the same observations.
@@ -2260,7 +2424,7 @@ function magazineEditorial(id) {
   .sort((a,b) => b.ref.issue.localeCompare(a.ref.issue));
 }
 function magazineEnabled() {
- return magazineIndex().items.length > 0;
+ return D.magazineCount!=null ? D.magazineCount>0 : magazineIndex().items.length>0;
 }
 function magazineURL(args = {}) {
  const values = new URLSearchParams();
@@ -2674,6 +2838,8 @@ document.addEventListener('click',e=>{
 
 
 
+;
+
 /* ===== site.js ===== */
 'use strict';
 const $=id=>document.getElementById(id),doc=document,D=window.INTEL,B=D.brands,E=D.events,F=D.fin,byId=Object.fromEntries(B.map(v=>[v.id,v])),all=arr=>[...new Set(arr)],esc=v=>String(v??'').replace(/[&<>"']/g,t=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[t])),norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ø/g,'o').replace(/[^\p{L}\d]/gu,''),brand=id=>byId[id]?.name||'',short=d=>d?.slice(5)?.replace('-','月')+'日',dated=d=>d.slice(0,4)+' 年 '+short(d),date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date()),day=86400000,days=(d,base=date)=>Math.floor((Date.parse(base)-Date.parse(d))/day),picto={
@@ -2808,10 +2974,13 @@ function cards(){
  if(compact&&a.length)return lead+ledger(a);
 
 
- const n=top.length||!rest.length?0:1;
+ const phone=innerWidth<=820,limit=phone?Math.max(5,nextN-10):Infinity;
+ const showTop=top.slice(0,limit),showRest=rest.slice(0,phone?Math.max(0,limit-top.length):nextN);
+ const remain=top.length+rest.length-showTop.length-showRest.length;
+ const n=top.length||!showRest.length?0:1;
  return lead+`<div class="sec row"><h2>${top.length?(range==='7'&&top.some(e=>e.date===date)?'今日与近期重点':'重点变化'):'最新收录'}</h2><small>${top.length?'召回优先':'按日期排列'}</small><span class="sp"></span><small>共 ${a.length} 条</small></div>`+
  (!a.length?none(no,range==='today'?'这里按原文发布时间筛选。今天补录的早期消息可在「今日收录」查看。':'可放宽时间和类别，或查看检索缺口。',['today','since'].includes(range)?'<a href="#news/all?period=fresh" class="soft">今日收录</a> <a href="#news/all?period=7" class="soft">近 7 天</a>':btn('清除筛选并看全部时间','resetNews')):'')+
- top.map(e=>eventCard(e,true)).join('')+(n?eventCard(rest[0]):'')+(rest.length&&top.length?'<div class="sec row more"><h2>更多动态</h2><small>按标注日期排列</small></div>':'')+rest.slice(n,nextN).map(e=>eventCard(e)).join('')+(rest.length>nextN?btn('再看 '+Math.min(15,rest.length-nextN)+' 条','more','','soft block'):'')
+ showTop.map(e=>eventCard(e,true)).join('')+(n?eventCard(showRest[0]):'')+(showRest.length&&top.length?'<div class="sec row more"><h2>更多动态</h2><small>按标注日期排列</small></div>':'')+showRest.slice(n).map(e=>eventCard(e)).join('')+(remain>0?btn('再看 '+Math.min(15,remain)+' 条','more','','soft block'):'')
 }
 function heading(t,s,actions=''){return `<div class="heading"><div><h1>${t}</h1><p>${s}</p></div><div class="row wrap">${actions}</div></div>`}
 function news(){
@@ -2851,7 +3020,7 @@ function jumpToEvent(id){
   // Show it separately without changing the current filters or their totals.
   const at=feed().indexOf(e);
   if(at<0)box.insertAdjacentHTML('afterbegin','<div class="linkedEvent"><div class="dailyhint">本期重点的对应事件 · 在当前时段之外</div>'+eventCard(e)+'</div>');
-  else {nextN=Math.max(nextN,at+1);box.innerHTML=cards()}
+  else {nextN=Math.max(nextN,at+1);if(innerWidth<=820)nextN=Math.max(nextN,feed().length+10);box.innerHTML=cards()}
   target=locate()
  }
  if(!target)return eventPanel(id);
@@ -2919,7 +3088,7 @@ let keepExtra=false;
 function finder(){
  // Region and unplotted countries are available in the list, without
  // fabricating a point on the map or summing overlapping markets.
- const places=all(['欧洲',...countries,...D.relations.map(r=>r.market),...Object.values(F).map(f=>f.country),...B.map(b=>b.origin)].filter(Boolean));
+ const places=all(['欧洲',...countries,...(D.zones||D.relations).map(r=>r.market),...Object.values(F).map(f=>f.country),...B.map(b=>b.origin)].filter(Boolean));
  let partial=B.filter(b=>matches(b,true)),counts=totals(partial,flt.geo,places),res=B.filter(b=>matches(b));
  let items=res.filter(b=>b.type==='品牌'),groups=res.filter(b=>b.type!=='品牌');
  const sorter=(a,b)=>a.name.localeCompare(b.name,'en');
@@ -2942,7 +3111,7 @@ function finder(){
  <details id="advanceFind" ${keepExtra?'open':''}><summary>${flt.country?scopeName+' · ':''}更多筛选${extraCount?' ('+extraCount+')':''}</summary>
  <div class="row wrap extraFind">${tabs('geo',[['origin','品牌起源地'],['market','经营市场'],['filing','报表所在地']],flt.geo)}
  ${(!flt.word||magazineEnabled())?opt('collection','资料范围',[['all','全部档案'],['full','完整专题'],['cohort','欧洲可比样本'],...(LIB?[['study','有研究报告']]:[]),['events','有动态'],...(magazineEnabled()?[['goout','有杂志记录']]:[])],flt.collection):''}
- ${flt.geo==='market'?opt('channel','渠道依据',[['','所有当地资料'],...all(D.relations.map(r=>r.channel))],flt.channel):''}
+ ${flt.geo==='market'?opt('channel','渠道依据',[['','所有当地资料'],...all((D.zones||D.relations).map(r=>r.channel))],flt.channel):''}
  ${opt('fin','财务条件',[['','财务条件'],['any','有可比报表'],['clues','有财务或经营补充资料'],['brand','有品牌收入 · 全库 '+B.filter(b=>predicate('brand',b)).length+' 家'],...(B.some(b=>predicate('net',b))?[['net','有品牌利润 · 全库 '+B.filter(b=>predicate('net',b)).length+' 家']]:[]),['company','有相关公司报表'],['down','收入下降'],['up','收入增长'],['loss','净亏损'],['profit','盈利'],['turn','刚转亏']],flt.fin)}
  ${opt('type','近期动态',[['','90 天动态'],...allKinds],flt.type)}
  ${opt('only','关注筛选',[['','全部关注状态'],['yes','已关注'],['no','未关注']],flt.only)}
@@ -2955,7 +3124,7 @@ ${sceneChips()}</div>${flt.fin==='clues'?'<p class="hint">包含公司披露、�
  <div id="regionMap"></div><div class="mapTags" ${mode!=="flat"||innerWidth>890?"hidden":""}>${Object.entries(counts).filter(z=>z[1]&&countries.includes(z[0])).sort((a,b)=>b[1]-a[1]).map(([v,n])=>btn(v+' '+n,'country',v,v===flt.country?'chip':'tag')).join('')||'<small>当前筛选下暂无可标记的品牌</small>'}</div>
  <div class="hint">${flt.geo==='market'?'当地资料可包括配送或商品页面。选“直营店”或“经销或代理”缩小范围。':flt.geo==='filing'?'按报表主体所在地区查关联品牌。多品牌集团只算一份报表。':'只标注已有起源依据的品牌。缺少起源信息的档案仍可用名称查找。'}　·　Natural Earth</div></section>
  <section class="panel listpanel"><div class="sec row wrap sampleHead"><h2 title="${esc(title)}">${esc(counter)}</h2><span class="sp"></span>${btn(icon('find',15)+' 地图','togglemap','','text '+(!wide?'onlyM':''))}${flt.word?'<small>按相关度</small>':opt('sort','品牌排序',[['name','按名称'],['date','最近动态'],['fav','关注优先'],...(magazineFinderEnabled(flt)?[['magdate','最近刊期']]:[])],flt.sort)}</div>
- <div class="brands">${!res.length?none('没有符合条件的品牌','可减少一个条件，或通过顶栏跨地区搜索。',btn('清空筛选','reset')):''}${results.slice(0,maxVisible).map(b=>brandRow(b)).join('')}${res.length>maxVisible?btn('查看全部 '+res.length+' 个结果','expand','','soft block'):''}</div>
+ <div class="brands">${!res.length?none('没有符合条件的品牌','可减少一个条件，或通过顶栏跨地区搜索。',btn('清空筛选','reset')):''}${results.slice(0,maxVisible).map(b=>brandRow(b)).join('')}${res.length>maxVisible?btn(innerWidth<=820?'再看 '+Math.min(24,res.length-maxVisible)+' 条 · 共 '+res.length+' 条':'查看全部 '+res.length+' 个结果','expand','','soft block'):''}</div>
  </section></div>`
 }
 function brandRow(b){
@@ -2964,6 +3133,14 @@ function brandRow(b){
  ${resultSource(b)}${flt.fin?'<a class="matched" href="#brand/'+k+'/finance">'+esc(hitReports(b))+'</a>':''}${b.sport.length?'<div class="scopeline">'+b.sport.map(s=>scenes().includes(s)?'<b>'+sceneLabel(s)+'</b>':sceneLabel(s)).join(' · ')+'</div>':''}<button class="readB" data-act="peek"  data-v="${k}">${esc(m?m.country+' · '+m.note:b.intro)}</button><div class="row"><span class="clip">${last?esc(last.date.slice(5)+'　'+excerpt(last)[0]):''}</span><span class="sp"></span>${linkB(k,'detailGo').replace('>'+esc(brand(k))+'<','>查看档案 ↗<')}</div></article>`}
 function plot(id,mini=false,attempted=false){
  let el=$(id);if(!el||!el.clientWidth)return;
+ if(window.odHas&&!window.odHas('atlas')){
+  el.textContent='地图正在加载…';
+  window.odPart('atlas').then(()=>{if(el.isConnected&&el===$(id))plot(id,mini,attempted)},()=>{
+   if(!el.isConnected)return;
+   el.innerHTML='<button type="button" class="soft">重新加载地图</button>';
+   el.firstChild.onclick=()=>plot(id,mini,attempted);
+  });return
+ }
  const tab=mini?'origin':flt.geo,counts=totals(mini?mapBrands:B.filter(b=>matches(b,true)),tab),m=mini?'flat':mode;
  if(mini&&AtlasMap.mini){AtlasMap.mini(el,counts,n=>act('jump',n));return}
  if(m==='globe'){if(!window.THREE&&!attempted)return requestGlobe(el,id);AtlasMap.mount(el,m,flt.country?[flt.country]:[],counts,v=>act('country',v));return}
@@ -3337,7 +3514,7 @@ function favorites(){return `<div class="favHead"><h1>我的关注</h1><details>
 <section class="side panel"><h2>关注品牌与集团 · ${L.stars.length}</h2>${L.stars.map(i=>'<div class="row watchRow">'+linkB(i)+'<span class="sp"></span>'+star(i)+'</div>').join('')||'<p>当前没有关注。</p>'}<a class="text" href="#find">＋ 添加关注</a></section>
 <section class="side panel"><h2>跟踪问题</h2>${L.questions.map(t=>{let a=E.filter(e=>track(e)===t);return `<div class="row watchRow">${btn(esc(t)+' · '+a.length,'event',a[0]?.id,'text')}<span class="sp"></span>${btn('取消','unwatch',t,'text')}</div>`}).join('')||'<p>追踪同一事件的后续。没有专门事件名时，按首个品牌和消息类别跟踪。</p>'}</section><section class="side panel"><h2>保存的筛选</h2>
 ${L.saved.map((z,i)=>`<div class="row watchRow">${btn(esc(z.label),'restore',i,'text')}<span class="sp"></span>${btn('删除','delete',i,'text')}</div>`).join('')||'<p>在“找品牌”中设置条件后保存。</p>'}</section></aside></div>`}
-const localPdfs=location.protocol==='file:'?window.LOCAL_INDEX||[]:[];
+const localPdfs=[];
 function archiveRows(query=''){let r=localPdfs.filter(d=>norm(d.text+d.date+d.file+d.ids.join(' ')).includes(norm(query)));return `<p class="sub">匹配 ${r.length} 份。按关键词定位原文件，候选提及不计入已核实事件。</p>`+r.map(d=>`<div class="point"><time>${esc(d.date)}</time><div>${d.where?ext(d.where,d.file):esc(d.file)}<p>${esc(d.text)}</p></div></div>`).join('')}
 function status(){
 let b=D.brief,labels={news:'新闻订阅源',industry:'行业数据来源',finance:'财报入口',market:'渠道页面',product:'产品页面',history:'品牌资料',direct:'公告与渠道直查',column:'品牌与母公司网站 · 文章链接'};
@@ -3354,6 +3531,10 @@ function csv(title,rows){download(title+'.csv','\ufeff'+rows.map(r=>r.map(v=>'"'
 function download(name,v,mime){let a=doc.createElement('a'),u=URL.createObjectURL(new Blob([v],{type:mime}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 let previous='news',lastY=0;
 function act(a,v=''){
+ if(window.odFinancial&&(a==='fin'||a==='example')){
+  const ids=a==='fin'?[v]:['107','108','103'];
+  if(!window.odFinancial(ids,()=>act(a,v)))return
+ }
 if(['geo','country','result','clearword','reset','restore','jump'].includes(a))maxVisible=8;
 switch(a){
 case 'editionChanges':return editionChanges();
@@ -3362,7 +3543,7 @@ case 'watchResearch':return watchResearch(v);
 case 'entity':return entityPanel(v);
 case 'followLens':return trackLensAction(v);
 case 'copyNote':return copyResearch(v);
-case 'expand':maxVisible=99999;break;
+case 'expand':maxVisible=innerWidth<=820?maxVisible+24:99999;break;
 case 'papers':return showPapers();
 case 'paper':return onePaper(v);
 case 'page':return readPage(...v.split(','));
@@ -3470,7 +3651,8 @@ let localAct='';
 M.addEventListener('close',()=>{if(!M.open&&location.hash.startsWith('#story/'))history.replaceState(history.state,'','#news')});
 doc.addEventListener('click',e=>{
  if(e.target===M){let r=M.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)M.close()}
- if(!e.target.closest('#search')||e.target.closest('a'))$('suggest').hidden=true;
+ if(e.target.closest('[data-search-retry]')){$('q').focus();requestSearch();return}
+ if(!e.target.closest('#search')||e.target.closest('a'))dismissSearch();
  if(e.target.closest('#suggest a'))$('q').blur();
  let b=e.target.closest('[data-act]');
  if(b?.dataset.act==='goEvent'||b?.matches('a.signalSource')){
@@ -3484,7 +3666,19 @@ doc.addEventListener('click',e=>{
  if(b){localAct=b.dataset.act;act(localAct,b.dataset.v);localAct='';return}
  let a=e.target.closest('a[href^="#"]');if(a){if(M.open)M.close();$('q').value='';if(a.hash===location.hash){scrollTo(0,0);route()}else if(a.hash.startsWith('#brand/')){pageScroll[location.hash||'#news']=[scrollY,doc.querySelector('.brands')?.scrollTop||0,cur==='channels'?{limit:chLimit,more:!!doc.querySelector('.od-ch-more[open]')}:null]}}
 });
-doc.addEventListener('input',e=>{let v=e.target.value;switch(e.target.id){case 'q':suggest();break;
+// Chinese input methods can emit both compositionend and a final input.
+// Ignore intermediate spelling, including Enter used to pick a character.
+let composingSearch=false,commitSearch;
+$('q').addEventListener('compositionstart',()=>{
+ composingSearch=true;clearTimeout(commitSearch);dismissSearch()
+});
+$('q').addEventListener('compositionend',()=>{
+ composingSearch=false;clearTimeout(commitSearch);
+ commitSearch=setTimeout(()=>{if(doc.activeElement===$('q'))requestSearch()},0)
+});
+doc.addEventListener('input',e=>{let v=e.target.value;switch(e.target.id){case 'q':
+ if(!e.isComposing&&!composingSearch){clearTimeout(commitSearch);requestSearch()}
+ break;
 case 'papersQ':docTerm=v;$('paperList').innerHTML=paperList();break;
 case 'researchQ':{studyText=v;let tmp=doc.createElement('div');tmp.innerHTML=researchBox(loc,'study',999);$('researchRows').innerHTML=tmp.querySelector('#researchRows').innerHTML;doc.querySelector('.research h2').textContent=tmp.querySelector('h2').textContent;break}
 case 'kw':{
@@ -3505,7 +3699,9 @@ doc.addEventListener('change',async e=>{
  if(cur==='news'&&['range','newsState','area','kind','dateMode'].includes(k)){nextN=15;syncNewsRoute()}
  if(k==='country'&&v)AtlasMap.center(v);localAct='filter';render(true);localAct=''
 });
-doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;if(M.open)return;
+doc.addEventListener('keydown',e=>{
+ if(e.isComposing||e.keyCode===229||e.target===$('q')&&composingSearch)return;
+ if(e.key==='Escape'){clearTimeout(commitSearch);dismissSearch()}if(M.open)return;
  if(e.key==='/'&&!e.target.matches('input,select,textarea')){e.preventDefault();$('q').focus()}
  if(e.target===$('q')&&e.key==='ArrowDown'&&!$('suggest').hidden){e.preventDefault();$('suggest').querySelector('a')?.focus();return}
  if(e.target.closest('#suggest')&&['ArrowDown','ArrowUp','Escape'].includes(e.key)){
@@ -3514,15 +3710,22 @@ doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;
   if(e.key==='Escape'||(e.key==='ArrowUp'&&e.target===rows[0]))$('q').focus();
   return
  }
- if(e.target===$('q')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();let a=search(e.target.value);const hits=deskResults(e.target.value);
- if(answersFirst(rankedResults(e.target.value).sorted,hits)){suggest();$('suggest').querySelector('a')?.click();$('q').blur();return}
- if(a.length>1&&a.some(b=>b.monitorAs===norm(e.target.value))){suggest();$('suggest').querySelector('a')?.focus();return}if(a.length===1||rankedResults(e.target.value).sorted[0]?.score===0){
- const dest=targetFor(a[0],rankedResults(e.target.value).hits.get(a[0].id)?.record);$('suggest').hidden=true;$('q').value='';if(location.hash===dest)route();else location.hash=dest
- }else if(a.length)act('result')}
+ if(e.target===$('q')&&e.key==='Enter'){e.preventDefault();clearTimeout(commitSearch);requestSearch(true)}
 });
+function openSearchResult(value){
+ const a=search(value),hits=deskResults(value),rank=rankedResults(value);
+ if(answersFirst(rank.sorted,hits)){suggest();$('suggest').querySelector('a')?.click();$('q').blur();return}
+ if(a.length>1&&a.some(b=>b.monitorAs===norm(value))){suggest();$('suggest').querySelector('a')?.focus();return}
+ if(a.length===1||rank.sorted[0]?.score===0){
+  const dest=targetFor(a[0],rank.hits.get(a[0].id)?.record);
+  dismissSearch();$('q').value='';if(location.hash===dest)route();else location.hash=dest
+ }else if(a.length)act('result');else suggest()
+}
 let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{if(cur==='news')placeHome();if(cur==='find'&&mode!=='globe')plot('regionMap');if(cur==='compare')render(true)},130)});
 M.addEventListener('close',()=>{if(!M.open&&location.hash.startsWith('#story/'))history.replaceState(history.state,'','#news')});
 function route(){
+ if(window.odRoute&&!window.odRoute(route,flt.word,L.cmp))return;
+ if(window.odKeepPosition&&document.body.classList.contains('od-start'))window.odKeepPosition();
  clearTimeout(toastId);$('toast').hidden=true;
  if(M.open)M.close();let [tab,id,pane,zoneName]=location.hash.slice(1).split('/'),last=cur;
  cur=Object.hasOwn(types,tab)?tab:tab==='brand'&&Object.hasOwn(byId,id)?'brand':'news';
@@ -3543,7 +3746,13 @@ function route(){
  }
  monthYear=monthPick='';
  if(tab==='news')applyNewsRoute(id)
- render();if(cur==='brand'&&detail==='market'&&zoneName){
+ render();
+ if(window.odPaint&&document.body.classList.contains('od-start')){
+  window.odPaint();
+  if(cur==='news')placeHome();
+  if(cur==='find')plot('regionMap');
+ }
+ if(cur==='brand'&&detail==='market'&&zoneName){
  let target=mainMarkets.find(x=>encodeURIComponent(x)===zoneName||x===zoneName);
  if(target)doc.querySelector('[data-zone="'+target+'"]')?.scrollIntoView({block:'center'})
  }
@@ -3551,4 +3760,5 @@ function route(){
  if(last==='brand'&&cur!=='brand'){let [s,t]=pageScroll[location.hash||'#news']||[0,0];scrollTo(0,s);if(cur==='find')doc.querySelector('.brands').scrollTop=t}
 }
 $('stamp').textContent='本次数据 '+activeStamp()+'　·　北京';$('lens').innerHTML=icon('search',18);$('statusIcon').innerHTML=icon('status',21);window.addEventListener('hashchange',route);route();
+
 

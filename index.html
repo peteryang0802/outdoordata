@@ -1,7 +1,220 @@
 <!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>OutdoorData · 户外品牌情报台</title><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a3037"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%230a3037'/%3E%3Cpath d='M4 37L19 10L35 37ZM18 37L31 16L44 37Z' fill='none' stroke='%239af1d4' stroke-width='3'/%3E%3C/svg%3E"><link href="assets/styles.css" rel="stylesheet"></head><body>
+<title>OutdoorData · 户外品牌情报台</title><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a3037"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='8' fill='%230a3037'/%3E%3Cpath d='M4 37L19 10L35 37ZM18 37L31 16L44 37Z' fill='none' stroke='%239af1d4' stroke-width='3'/%3E%3C/svg%3E"><style>body.od-start{margin:0;background:#f2f6f5;color:#12383e;font:16px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif}
+.od-start #bar,.od-start #app,.od-start footer{display:none!important}
+.od-cap{background:#0a3037;color:white;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:12px max(calc((100% - 800px)/2),14px);flex-wrap:wrap}
+.od-cap b{font-size:21px;letter-spacing:-.6px}
+.od-cap span{font-size:12px;color:#d0ebe8}
+#od-state:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;background:#fff3d4;font-size:14px;line-height:1.45;color:#5a4314;position:sticky;bottom:0;z-index:800;min-height:42px;padding:6px 12px;text-align:center;box-shadow:0 0 0 1px #ecddbd}
+body:not(.od-start) #od-state:not([hidden]){position:fixed;left:0;right:0;bottom:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#od-retry{font:inherit;color:white;background:#006757;cursor:pointer;padding:9px 14px;border-radius:9px;border:none}
+#od-retry[hidden],#od-state[hidden]{display:none!important}
+#od-intro noscript{display:block;text-align:center;margin:12px}
+#od-intro .bs-card summary{list-style:none}
+
+#brief-shell{box-sizing:border-box;width:100%;max-width:830px;margin:12px auto 24px;padding:0 12px;font:16px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#0d3037;overflow-wrap:anywhere}
+#brief-shell *{box-sizing:border-box}
+#brief-shell .bs-card{background:#fff;border:1px solid #cddedb;border-radius:14px;overflow:hidden;margin:0 0 16px}
+#brief-shell .bs-head,#brief-shell .bs-title{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:12px 16px}
+#brief-shell .bs-head{background:#103e42;color:white}
+#brief-shell h2{color:inherit;font-size:19px;line-height:1.42;font-weight:700;margin:0}
+#brief-shell .bs-head time{color:#d4eae5;font-size:12px}
+#brief-shell a,#brief-shell summary{cursor:pointer;color:#006854;font-size:14px;font-weight:600;text-decoration:none;min-height:42px}
+#brief-shell a:hover{text-decoration:underline}
+#brief-shell a:focus-visible,#brief-shell summary:focus-visible{outline:2px solid #167667;outline-offset:-2px}
+#brief-shell .leadRow,#brief-shell .bs-news{margin:0 16px;padding:0}
+#brief-shell .leadRow+.leadRow,#brief-shell .bs-news,#brief-shell .bs-note{border-top:1px solid #d9e7e4}
+#brief-shell .leadRow>summary{display:grid;grid-template-columns:24px minmax(0,1fr) 12px;gap:8px;align-items:center;color:#0d3037;padding:12px 0;list-style:none;line-height:1.5}
+#brief-shell .leadRow>summary::-webkit-details-marker{display:none}
+#brief-shell .leadRow>summary:after{content:"⌄";color:#067664;align-self:center;font-size:18px}
+#brief-shell .leadRow[open]>summary:after{transform:rotate(180deg)}
+#brief-shell .bs-i{align-self:start;color:#067664;font:700 17px/1.2 ui-monospace,monospace}
+#brief-shell small{display:block;font-size:12px;color:#456667;font-weight:500;line-height:1.55;margin-bottom:4px}
+#brief-shell strong{display:block;font-size:17px;line-height:1.48;font-weight:700;color:#0d3037}
+#brief-shell p{margin:0;color:#2c5156;line-height:1.65;font-size:15px}
+#brief-shell .bs-excerpt{margin:-5px 0 6px 32px}
+#brief-shell .bs-links{position:relative;min-height:44px}
+#brief-shell .bs-links summary{display:list-item;max-width:60%;padding:11px 0}
+#brief-shell .bs-links a{display:block;padding:10px 0}
+#brief-shell .bs-links>a{position:absolute;right:0;top:0}
+#brief-shell .bs-links details{margin:0;padding:0}
+#brief-shell .bs-links details a{border-top:1px solid #e4efec}
+#brief-shell .bs-title{background:#f0f7f5;padding:6px 16px}
+#brief-shell .bs-title a{padding:10px 0}
+#brief-shell .bs-news{padding:12px 0}
+#brief-shell .bs-news a{display:block}
+#brief-shell .bs-news strong{font-size:16px}
+#brief-shell .bs-news p{margin-top:4px;font-weight:400}
+#brief-shell .bs-note{margin:0;padding:12px 16px;font-size:14px;background:#f0f7f5}
+@media(max-width:370px){
+#brief-shell .leadRow,#brief-shell .bs-news{margin:0 10px}
+#brief-shell .bs-head,#brief-shell .bs-title{padding:11px 10px}
+#brief-shell .bs-head time{font-size:11px}
+#brief-shell .leadRow>summary{grid-template-columns:22px minmax(0,1fr) 12px}
+#brief-shell strong{font-size:16px}
+#brief-shell .bs-excerpt{margin-left:30px}
+}
+</style></head><body class="od-start"><div id="od-intro"><div class="od-cap"><b>OutdoorData</b><span>2026-12-22 19:31 北京</span></div><section id="brief-shell" aria-label="本期简报"><div class="bs-card"><div class="bs-head"><h2>本期重点</h2><time datetime="2026-12-22">2026-12-22 · 检索至 16:00 北京时间</time></div><details class="leadRow" data-idea="hoka-korea-rollout" open><summary><span class="bs-i" aria-hidden="true">01</span><span><small>韩国 · 渠道 · 2026-12-22 核对</small><strong>HOKA 韩国公布开店计划，原经销商的争议仍未解决</strong></span></summary><div class="bs-excerpt"><p>六天前还在招人，现在元旦开官网的计划已经公布。接下来查两件事，新单能否下，旧货售后由谁接。</p><div class="bs-links"><details><summary>查看原文 · 3</summary><a href="https://www.yna.co.kr/view/AKR20261222061200030" target="_blank" rel="noopener noreferrer">韩联社 · 12 月 22 日 10:33 韩国时间 ↗</a><a href="https://economist.co.kr/article/view/ecn202612220025" target="_blank" rel="noopener noreferrer">韩媒采访 · 12 月 22 日 14:01 韩国时间 ↗</a><a href="https://www.newsis.com/view/NISX20261216_0003911212" target="_blank" rel="noopener noreferrer">Newsis · 12 月 16 日 ↗</a></details><a href="#research/hoka-korea-rollout">完整研究 →</a></div></div></details><details class="leadRow" data-idea="llbean-japan-direct"><summary><span class="bs-i" aria-hidden="true">02</span><span><small>日本 · 持续跟踪 · 2026-12-22 核对</small><strong>L.L.Bean 日本官网将提前停售，部分商品仍可经合作店销售</strong></span></summary><div class="bs-excerpt"><p>日本官网称可售库存减少，计划在当地时间 12 月 23 日上午 10 点停售，原定日期为 2027 年 1 月 25 日。</p><div class="bs-links"><details><summary>查看原文 · 3</summary><a href="https://www.llbean.co.jp/news/info-20261128-1.html" target="_blank" rel="noopener noreferrer">日本官网停售日程 ↗</a><a href="https://www.llbean.co.jp/news/info-20261128.html" target="_blank" rel="noopener noreferrer">日本支社关闭公告 ↗</a><a href="https://www.itochu.co.jp/ja/news/press/2022/221212.html" target="_blank" rel="noopener noreferrer">伊藤忠日本主许可公告 ↗</a></details><a href="#research/llbean-japan-direct">完整研究 →</a></div></div></details><details class="leadRow" data-idea="litric-jp"><summary><span class="bs-i" aria-hidden="true">03</span><span><small>日本 · 召回 · 2026-12-22 核对</small><strong>日本发布 ORTOVOX 召回办法，始祖鸟须另查</strong></span></summary><div class="bs-excerpt"><p>12 月 21 日，日本代理要求 2026 年 8 月 1 日起购入相关 ORTOVOX LiTRIC 气囊的用户立即停用，联系购买门店或 Magic Mountain。</p><div class="bs-links"><details><summary>查看原文 · 3</summary><a href="https://www.magic-mountain.jp/#litric_2026_recall" target="_blank" rel="noopener noreferrer">日本代理 Magic Mountain ↗</a><a href="https://www.ortovox.com/gr-en/litric-recall" target="_blank" rel="noopener noreferrer">ORTOVOX 召回说明 ↗</a><a href="https://blog.arcteryx.com/news/recall-of-avalanche-backpacks-with-litric-system-2026/" target="_blank" rel="noopener noreferrer">始祖鸟全球召回公告 ↗</a></details><a href="#research/litric-jp">完整研究 →</a></div></div></details></div><div class="bs-card"><div class="bs-title"><h2>近期动态</h2><a href="#news/all?period=7">全部动态 →</a></div><article class="bs-news"><a href="https://m.ktnews.com/news/articleView.html?idxno=151089" target="_blank" rel="noopener noreferrer"><small>2026-12-22 · 韩国 · 产品　原文 ↗</small><strong>北面在韩国推出羊毛系列，覆盖登山贴身层和日常针织衫</strong><p>韩国运营方 Youngone Outdoor 在 Summit 系列增加羊毛长袖上衣和紧身裤，日常款包括女式针织开衫和拉链抓绒外套。帽子、手套和围巾使用混纺纱线，其中一部分羊毛来自生产余料。</p></a></article><article class="bs-news"><a href="https://www.mensnonno.jp/fashion/new-topics/827102/" target="_blank" rel="noopener noreferrer"><small>2026-12-22 · 日本及韩国 · 联名　原文 ↗</small><strong>Merrell 与 Hender Scheme 把正装鞋细节用到 Jungle Moc</strong><p>据日本媒体报道，双方用光面皮革、鞋头雕花和植鞣革标签改造经典的 Jungle Moc。计划于 2027 年 1 月 2 日通过 Hender Scheme 直营店、官网及首尔 Khakis 发售。日期按报道刊发日记录。</p></a></article><article class="bs-news"><a href="https://economist.co.kr/article/view/ecn202612220025" target="_blank" rel="noopener noreferrer"><small>2026-12-22 · 韩国 · 法务　原文 ↗</small><strong>HOKA 韩国原经销商转向调解，国际仲裁仍在进行</strong><p>据韩国《이코노미스트》12 月 22 日报道，Joyworks 于前一日撤回向韩国公平交易委员会提出的投诉，并表示已申请与 Deckers、衣恋世界调解。该媒体引述委员会人员确认原调查结束。国际仲裁另行继续。衣恋表示将按计划开展业务。尚无最终裁决或和解结果。</p></a></article><article class="bs-news"><a href="https://qs-mall.jp/abeno/shopnews/detail/7636?tenant_cd=92040005" target="_blank" rel="noopener noreferrer"><small>2026-12-21 · 日本 · 渠道　原文 ↗</small><strong>大阪 ABC-MART 门店推介 Danner Field Legacy</strong><p>阿倍野 Q’s Mall 的 ABC-MART Grand Stage 门店介绍了卡其与黑色搭配、GORE-TEX 和 Vibram 鞋底。ABC-MART 此前已公布 11 月 20 日为日本发售日，12 月 21 日是门店发布推介的日期。</p></a></article><article class="bs-news"><a href="https://www.suzuki.co.jp/release/a/2026/1221b/" target="_blank" rel="noopener noreferrer"><small>2026-12-21 · 日本 · 合作　原文 ↗</small><strong>铃木把 mont-bell 露营装备列为新车原厂选配</strong><p>日本新款 Spacia Base 的车宿套装包括 mont-bell 睡袋、露营垫和枕头。铃木还将通过日本经销商发放车宿指南。</p></a></article></div></section><noscript>当前为简报阅读模式。搜索和互动图表需要启用 JavaScript。</noscript></div><div id="od-state" role="status" hidden><span id="od-hint"></span><button type="button" id="od-retry" hidden>重新加载</button></div>
 <header id="bar"><div class="cap"><a class="wordmark" href="#news"><svg width="42" height="32" viewBox="0 0 52 34"><path d="M2 30L18 3 35 30ZM18 30L32 9 49 30Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 14L18 18 23 12" fill="none" stroke="currentColor" stroke-width="2"/></svg>OutdoorData</a><nav id="nav" aria-label="主导航"></nav><div id="search"><span id="lens"></span><input id="q" aria-controls="suggest" type="search" placeholder="搜品牌、研究、产品或新闻" aria-label="搜索本版资料" autocomplete="off"><kbd>/</kbd><div id="suggest" hidden></div></div><button id="statusIcon" data-act="status" aria-label="数据与更新"></button></div></header>
 <main id="app"></main><footer><div>OutdoorData　·　户外品牌情报台　<span id="stamp"></span></div><div><button data-act="status">数据与更新</button>　<a href="./europeandata/index.html">欧洲财务地图 ↗</a></div></footer>
 <dialog id="modal"></dialog><div id="toast" hidden role="status"></div>
-<noscript>页面需要浏览器启用 JavaScript。</noscript>
-<script src="assets/data.js"></script><script>if(location.protocol==="file:")window.localMagazine={url:"../.outdoor-intel/work/goout-pilot/index.html",title:"GO OUT 中文选品样页",brands:{montbell:8,goldwin:8,andwander:8,mhw:4,mammut:4}};if(location.protocol==="file:")document.write('<script src="../.outdoor-intel/work/local-index.js"><\/script><script src="../.outdoor-intel/work/library.js"><\/script>')</script><script src="assets/app.js"></script></body></html>
+<script>// This bootstrap must parse independently of the optional application bundle.
+(function(){
+'use strict';
+var files={"core":"assets/od-core.js?v=3b17f1e5a5c57182&d=fceb8a4775e56a1c","channels":"assets/od-channels.js?v=3e8119ffda396eb9&d=601d026e0132fdf5","context":"assets/od-context.js?v=67163e8b55feaaa0&d=fd85bbe13b703d75","mag":"assets/od-mag.js?v=b834706dd2c4bc23&d=1244fe3a9911a5f0","sector":"assets/od-sector.js?v=7a5c9ede0fcecd17&d=5b26433ec3a4b572","atlas":"assets/od-atlas.js?v=d48c1d8dae47e187&d=4b82f11ef631e609","b5":"assets/od-b5.js?v=ddbc1dd425b65ffe&d=04f598faa744fa46","b0":"assets/od-b0.js?v=3473ed959c267f4d&d=7de33a58a97826c0","b1":"assets/od-b1.js?v=6e50f317d43f2610&d=9a4eec77961ef653","b2":"assets/od-b2.js?v=4fcbbaa1356966f0&d=fb5a97b2e74b30f5","b7":"assets/od-b7.js?v=6a30ca912ae3fbbe&d=ef9c0c3eb57c2f5b","b3":"assets/od-b3.js?v=48b280da369769ab&d=3826bf42c6c9fcdc","b6":"assets/od-b6.js?v=dbb093c916d908a3&d=147831d8313ba532","b4":"assets/od-b4.js?v=3454e8f3c17166fa&d=37f255d6c4bea013","f2":"assets/od-f2.js?v=765ac72d17cb0a6a&d=bd267d32100150d6","f3":"assets/od-f3.js?v=cbecc7a324a7e613&d=e87cd0bd4d841458","f1":"assets/od-f1.js?v=85f60993099df039&d=172cd1f98f8f2730","f0":"assets/od-f0.js?v=3c11ffe6bbc21ab6&d=b7be845a94d7aca7","directory":"assets/od-directory.js?v=8f63ace688bc3615&d=8142bfc3bc2e4e94","notes":"assets/od-notes.js?v=7525a17c6f9b8927&d=af892c1dd9483f4d","app":"assets/app.js?v=eacc7102e27232b2","styles":"assets/styles.css?v=8e5c0f9a6c9b8d68"}, done={}, core, records={}, booted=false, started=false, mainAdded=false;
+var G=function(id){return document.getElementById(id)},status=G('od-state'),button=G('od-retry'),hint=G('od-hint');
+var ticket=0, again=null, waiting, queued={}, attempts=0;
+function reset(){clearTimeout(waiting);status.hidden=true;button.hidden=true;again=null}
+function banner(message,fn){status.hidden=false;hint.textContent=message;button.hidden=!fn;again=fn}
+function problem(fn){clearTimeout(waiting);banner(booted?'这一部分尚未加载，已打开的内容仍可阅读。':'完整功能暂未加载，简报和原文仍可阅读。',fn)}
+function reload(){location.reload()}
+button.onclick=function(){var cb=again;reset();if(cb)cb()};
+if(document.body.getAttribute('data-od-offline')){banner('联网后可以打开完整内容。',reload);return}
+if(!window.Promise||!window.requestAnimationFrame){banner('本期为简报阅读模式。',reload);return}
+var accounts=[];
+Object.keys(files).forEach(function(k){if(/^f\d+$/.test(k))accounts.push(k)});
+function merge(k,v){
+ if(k==='core'){
+   core=window.INTEL=v;
+   window.COORD=v.coords;window.ATLAS_GEO=[];
+   v.relations=[];
+   v.brands.concat(v.catalog).forEach(function(b){records[b.id]=b});
+ }else if(v.lookup){
+   Object.keys(v.lookup).forEach(function(id){
+    if(!done[core.buckets[id]])Object.assign(records[id],v.lookup[id])
+   });
+   Object.keys(v.metrics).forEach(function(id){Object.assign(core.fin[id],v.metrics[id])});
+   core.zones=v.zones
+  }else if(v.profiles){
+   Object.keys(v.profiles).forEach(function(id){Object.assign(records[id],v.profiles[id])});
+   if(!done.channels)core.relations=core.relations.concat(v.regions)
+  }
+ else if(v.fin)Object.keys(v.fin).forEach(function(id){Object.assign(core.fin[id],v.fin[id])});
+ else if(v.atlas){window.ATLAS_GEO=v.atlas;if(window.AtlasMap)window.AtlasMap.geography(v.atlas)}
+ else Object.keys(v).forEach(function(key){core[key]=v[key]});
+}
+window.odReceive=function(key,version,value){
+ if(!files[key]||done[key]||files[key].split('&d=')[1]!==version)return;
+ merge(key,value);done[key]=true;
+};
+function send(k,n){
+ return new Promise(function(yes,no){
+  var css=k==='styles',el=document.createElement(css?'link':'script'),closed=false;
+  var url=files[k]+(n?'&retry='+Date.now():'');
+  var timer=setTimeout(function(){finish(false)},n?21000:9000);
+  function finish(ok){
+   if(closed)return;closed=true;clearTimeout(timer);el.onload=el.onerror=null;
+   if(!ok){el.remove();no(new Error(k));return}
+   done[k]=true;yes()
+  }
+  el.onload=function(){finish(css||k==='app'&&window.odAppStarted||!!done[k])};
+  el.onerror=function(){finish(false)};
+  if(css){el.rel='stylesheet';el.href=url}
+  else {el.async=true;el.src=url}
+  document.head.appendChild(el)
+ })
+}
+function load(k){
+ if(done[k])return Promise.resolve();
+ if(!queued[k]){
+  queued[k]=send(k,attempts).catch(function(e){
+   if(done[k])return;
+   if(k==='app'&&window.odAppStarted)throw e;
+   return new Promise(function(yes){setTimeout(yes,400)}).then(function(){return done[k]?null:send(k,1)})
+  }).catch(function(e){delete queued[k];throw e});
+ }
+ return queued[k]
+}
+function fetchParts(keys){return Promise.all(keys.map(load))}
+function showPending(long){
+ clearTimeout(waiting);
+ waiting=setTimeout(function(){banner(booted?'正在加载所选资料…':'简报已就绪，其他功能正在加载…',null)},long?3000:500)
+}
+function need(keys,cb,still){
+ if(keys.every(function(k){return !!done[k]}))return true;
+ var id=++ticket;reset();showPending(!booted);
+ fetchParts(keys).then(function(){
+  if(id!==ticket||!still())return;
+  reset();cb()
+ }).catch(function(){if(id===ticket&&still())problem(function(){if(still())cb()})});
+ return false
+}
+var searchParts=['directory','notes','channels','mag','sector','context'];
+window.odEnsureSearch=function(){return fetchParts(searchParts)};
+window.odHas=function(key){return !!done[key]};
+window.odPart=function(key){return load(key)};
+function ledgers(ids){
+ return ids.map(function(id){return core.accounts[id]}).filter(function(k){return !!k})
+}
+window.odFinancial=function(ids,cb){
+ var tab=location.hash;
+ return need(ledgers(ids),cb,function(){return tab===location.hash})
+};
+window.odRoute=function(callback,query,selected){
+ var hash=location.hash,route=hash.slice(1).split('/'),tab=route[0],id=route[1],b=records[id],keys=[];
+ ++ticket;reset();
+ if(tab==='brand'&&b){
+  keys=['context','notes','mag',core.buckets[id]];
+  (b.finance||[]).forEach(function(k){keys.push(core.accounts[k])})
+ }else if(tab==='research'){
+  keys=['sector'];
+  if(id)keys.push('notes');
+  if(id==='danner-repeat'||id==='jp-outerwear-prices'||id==='goout'||(id&&id.indexOf('goout')>=0))keys.push('mag');
+  if(id&&core.tracks.some(function(t){return t.key===id}))keys=keys.concat(accounts);
+ }else if(tab==='industry'){
+  keys=['sector','notes','context'];
+  if(id&&/^prices/.test(id))keys.push('directory');
+  if(id&&/^(goout|magazine)/.test(id))keys.push('mag')
+ }else if(tab==='channels')keys=['channels','context'];
+ else if(tab==='find')keys=query?searchParts.concat('atlas'):['directory','mag','context','atlas','notes'];
+ else if(tab==='compare'){
+  var wanted=new URLSearchParams(id||'').get('ids');
+  keys=ledgers(wanted?wanted.split(','):selected).concat('context')
+ }
+ else if(tab==='fav')keys=['notes','context'];
+ else if(tab==='story')keys=['notes'];
+ return need(keys,callback,function(){return hash===location.hash})
+};
+var savedScroll=0;
+window.odKeepPosition=function(){savedScroll=window.pageYOffset};
+window.odPaint=function(){
+ if(booted)return;
+ var app=G('app'),intro=G('od-intro');
+ if(!app.firstElementChild)throw Error('Incomplete view');
+ var rows=intro.querySelectorAll('.leadRow'),i,t;
+ for(i=0;i<rows.length;i++){
+  var key=rows[i].getAttribute('data-idea');
+  if(!/^[\w-]+$/.test(key))continue;
+  t=app.querySelector('.leadRow[data-idea="'+key+'"]');
+  if(t){t.open=rows[i].open;if(rows[i].querySelector('.bs-links details[open]')){var proof=t.querySelector('.leadProof');if(proof)proof.open=true}}
+ }
+ var y=savedScroll||window.pageYOffset;
+ document.body.classList.remove('od-start');
+ intro.remove();booted=true;reset();
+ if(!location.hash||location.hash==='#news')window.scrollTo(0,y);
+ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='127.0.0.1')){
+   navigator.serviceWorker.register('./od-offline.js',{scope:'./'}).catch(function(){})
+ }
+};
+function launch(){
+ if(started||booted)return;
+ if(!started&&!attempts){
+  // Fetch in parallel without evaluating before the public index is ready.
+  var pre=document.createElement('link');
+  pre.rel='preload';pre.as='script';pre.href=files.app;document.head.appendChild(pre)
+ }
+ started=true;reset();showPending(true);
+ Promise.all([load('core'),load('styles')]).then(function(){
+   mainAdded=true;return load('app')
+ }).catch(function(){
+   if(booted)return;started=false;attempts++;
+   problem(window.odAppStarted?reload:launch)
+ })
+}
+window.addEventListener('error',function(e){
+ if(!booted && mainAdded && e.message)problem(reload)
+});
+window.addEventListener('online',function(){if(again)button.click()});
+window.addEventListener('unhandledrejection',function(){if(!booted)problem(reload)});
+requestAnimationFrame(function(){requestAnimationFrame(launch)});
+})();
+</script></body></html>

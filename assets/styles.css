@@ -1,5 +1,4 @@
 
-
 /* ===== map.css ===== */
 .atm-world{--water:#0c3036;--text:#e2f3ef;--gold:#ffda82;--green:#8af0d7;--wire:#b9d8ca;position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;color:var(--text);font-family:inherit;font-size:13px;background:var(--water);user-select:none;-webkit-user-select:none;line-height:1.2}
 .atm-world.atm-orb{background:radial-gradient(ellipse at 54% 44%,#173e46,#061f26 66%,#031a21)}
@@ -1337,3 +1336,4 @@ body { --t:#102f35; --muted:#536e70; --line:#d8e5e1; --accent:#086b59; --bg:#f2f
  .mag-mini { gap: 7px; }
  .mag-headline h2 { font-size: 16px; }
 }
+
