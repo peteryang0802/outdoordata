@@ -1016,6 +1016,17 @@ dialog{border:none;border-radius:13px;padding:0;color:var(--t);box-shadow:0 16px
  .researchShelf .weekly .byline{font-size:13px}
 }
 
+/* Keep evidence and the next check visible before the longer studies. */
+.leadRow>summary{grid-template-columns:max-content minmax(0,1fr) 20px}
+.leadIndex{white-space:nowrap}
+.deepRead .researchCheckpoint{margin:0 0 19px;padding:1px 14px;border-left:3px solid #297f70;background:#f1f7f5;overflow-wrap:anywhere}
+.deepRead .researchCheckpoint p{font-size:15px;line-height:1.65;margin:9px 0;color:#284947}
+.researchCheckpoint b{color:#14574d}
+.deepRead .researchCheckpoint .revisionNote{padding-top:8px;border-top:1px solid #d7e6de}
+@media(max-width:820px){
+ .leadRow>summary{grid-template-columns:max-content minmax(0,1fr) 12px}
+ .deepRead .researchCheckpoint{padding:1px 10px}
+}
 
 
 /* ===== context.css ===== */
@@ -1177,6 +1188,10 @@ body { --t:#102f35; --muted:#536e70; --line:#d8e5e1; --accent:#086b59; --bg:#f2f
  #app:has(.identity) .back{margin:0 0 9px}
 }
 
+.od-check>a{min-width:0}
+.od-check>a p{margin:5px 0 0;font-size:14px;line-height:1.6;color:#3d5a58}
+.od-check>a .revisionBrief{color:#1a6256}
+@media(max-width:520px){.od-checks .od-check{display:grid;grid-template-columns:minmax(0,1fr)}.od-checks .od-check>.od-track{justify-self:start}}
 
 
 /* ===== goout.css ===== */
