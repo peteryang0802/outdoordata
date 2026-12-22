@@ -1,0 +1,123 @@
+/* GO OUT uses the site's colors and makes the original prices easy to scan. */
+.mag-profile {
+ margin: 10px 13px;
+ padding: 12px 14px;
+ border: 1px solid #dce4de;
+ border-radius: 12px;
+ background: #f5f8f3;
+ min-width: 0;
+}
+.mag-headline, .mag-links, .mag-related-links, .mag-parts {
+ display: flex;
+ align-items: baseline;
+ flex-wrap: wrap;
+ gap: 6px 12px;
+}
+.mag-headline { justify-content: space-between; }
+.mag-headline h2 { font-size: 17px; margin: 0; }
+.mag-headline a, .mag-more, .mag-links a, .mag-backlink { font-size: 13px; }
+.mag-more { display: inline-block; padding-top: 9px; }
+.mag-overview-note { margin: 5px 0; font-size: 13px; color: #496360; }
+.mag-quote summary, .mag-method summary, .mag-filter summary, .mag-proof summary { cursor: pointer; }
+.mag-quote summary { padding: 8px 0; font-size: 14px; }
+.mag-quote summary small { display: block; color: #496360; margin-top: 4px; }
+.mag-quote p, .mag-quote .mag-source { margin: 4px 0 7px; }
+.mag-mini {
+ display: grid;
+ grid-template-columns: minmax(0,1fr) auto;
+ gap: 8px;
+ padding: 8px 0;
+ border-top: 1px solid #dce4de;
+ align-items: center;
+}
+.mag-mini div { min-width: 0; }
+.mag-mini strong, .mag-mini small { display: block; overflow-wrap: anywhere; }
+.mag-mini strong { font-size: 14px; }
+.mag-mini small, .mag-meta, .mag-results-label {
+ font-size: 12px;
+ line-height: 1.5;
+ color: #4c6563;
+}
+.mag-value { color: #114b43; font-variant-numeric: tabular-nums; }
+.mag-value b, .mag-value span { display: block; }
+.mag-value span { font-size: 12px; color: #5c6d62; }
+.mag-mini .mag-value { text-align: right; font-size: 13px; }
+.mag-quote [lang="ja"] { line-height: 1.65; }
+.mag-form, .mag-backlink, .mag-grid, .mag-band { margin: 10px 0; }
+.mag-form { border: 1px solid #d5e1dc; background: #fff; border-radius: 12px; padding: 12px; }
+.mag-top-inputs, .mag-fields {
+ display: grid;
+ grid-template-columns: repeat(2,minmax(0,1fr));
+ gap: 8px;
+}
+.mag-top-inputs { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+.mag-fields { margin-top: 8px; }
+.mag-top-inputs > *, .mag-fields > *, .mag-range input { min-width: 0; width: 100%; }
+.mag-fields input, .mag-form select, .mag-form input, .mag-fields select { font-size: 14px; min-height: 40px; }
+.mag-range { display: grid; grid-template-columns: auto minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 6px; grid-column: 1/-1; }
+.mag-range span { font-size: 13px; }
+.mag-filter { padding: 8px 0 1px; color: #254842; font-size: 14px; }
+.mag-finder { border-top: 1px solid #d8e4df; margin: 8px 0 0; }
+.mag-results-label { margin: 12px 0 7px; }
+.mag-grid { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit,minmax(min(100%,238px),1fr)); }
+.mag-entry {
+ display: grid;
+ grid-template-rows: auto auto 1fr auto auto;
+ align-content: start;
+ padding: 12px;
+ background: #fff;
+ border: 1px solid #d5e1dc;
+ border-radius: 12px;
+ min-width: 0;
+}
+.mag-entry h2 { font-size: 16px; line-height: 1.35; margin: 4px 0; overflow-wrap: anywhere; }
+.mag-entry .mag-parts { font-size: 12px; gap: 2px 6px; margin: 5px 0 10px; }
+.mag-mult { color: #55706c; }
+.mag-entry p { margin: 0; }
+.mag-evidence-link { font-size: 12px; display: inline-block; margin-top: 6px; }
+.mag-band { background: #eef6ed; border-radius: 10px; padding: 9px 12px; color: #244c43; font-size: 14px; }
+.mag-source { color: #395854; display: grid; gap: 3px; font-size: 13px; overflow-wrap: anywhere; }
+.mag-source > span { font-size: 12px; }
+.mag-detail .mag-parts { margin: 12px 0 6px; font-weight: 650; }
+.mag-line, .mag-roles { color: #4c6563; font-size: 13px; }
+.mag-noted { margin: 12px 0; }
+.mag-records { border-block: 1px solid #d5e1dc; }
+.mag-records section {
+ display: grid;
+ grid-template-columns: minmax(0,110px) minmax(0,1fr);
+ align-items: center;
+ gap: 8px 16px;
+ padding: 10px 0;
+}
+.mag-records section+section { border-top: 1px solid #d5e1dc; }
+.mag-related-links { margin-top: 10px; }
+.mag-related-links > a { font-size: 13px; white-space: normal; }
+.mag-compare, .mag-study > section { margin: 20px 0; }
+.mag-detail h2 { font-size: 18px; }
+.mag-method { color: #4c6563; font-size: 13px; margin: 12px 0 0; }
+.mag-method p { font-size: 13px; margin: 5px 0; }
+.mag-load { margin: 0 0 4px; }
+.mag-study-intro { font-size: 16px; font-weight: 570; }
+.mag-study > section { border-top: 1px solid #dce4de; padding: 12px 0 0; }
+.mag-proof { padding: 7px 9px; border-radius: 8px; background: #f1f6ef; }
+.mag-proof summary { font-size: 13px; }
+.mag-proof .mag-links { padding-top: 6px; }
+.mag-study-links { margin: 12px 0; }
+.mag-study-links .paperLink { background: #f3f7f0; padding-inline: 12px; }
+:where(.mag-detail,.mag-form,.mag-profile,.mag-grid,.mag-finder) :focus-visible { outline: 2px solid #007b65; outline-offset: 2px; }
+@media (max-width:600px) {
+ .mag-profile { margin: 9px 8px; padding: 10px; }
+ .mag-top-inputs { grid-template-columns: minmax(0,1fr) minmax(94px,.61fr); }
+ .mag-top-inputs input { padding-inline: 8px; }
+ .mag-grid { grid-template-columns: minmax(0,1fr); }
+ .mag-entry { grid-template-columns: minmax(0,1fr) auto; grid-template-rows: 1fr auto auto; gap: 1px 6px; }
+ .mag-entry .mag-meta { grid-column: 1/-1; }
+ .mag-entry h2, .mag-entry .mag-parts { grid-column: 1; }
+ .mag-entry .mag-value { grid-row: 2; grid-column: 2; text-align:right; font-size: 13px; align-self:center; }
+ .mag-entry .mag-evidence-link { grid-row: 3; grid-column: 2; justify-self:end; align-self: center; }
+ .mag-entry h2 { font-size: 15px; }
+ .mag-related-links > a { padding: 7px 9px; }
+ .mag-top-inputs input, .mag-range input, .mag-top-inputs select { font-size: 16px; }
+ .mag-mini { gap: 7px; }
+ .mag-headline h2 { font-size: 16px; }
+}

@@ -73,7 +73,7 @@ function researchPage(){
  const ideas=list.filter(t=>!weeks.some(q=>q.key===t.key)).sort((a,b)=>b.checked.localeCompare(a.checked));
  return `<div class="researchShelf">
  ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　/　${esc(w.published)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
- ${workbench()}<div class="readColumns"><div>${group('行业与跨品牌',ideas.filter(t=>t.scope!=='主体'))}${group('往期专题',weeks.slice(1).map(q=>q.t))}
+ ${workbench()}${magazineResearchLinks()}<div class="readColumns"><div>${group('行业与跨品牌',ideas.filter(t=>t.scope!=='主体'))}${group('往期专题',weeks.slice(1).map(q=>q.t))}
  ${LIB&&window.localMagazine?'<a class="localMag" href="'+esc(window.localMagazine.url)+'">'+esc(window.localMagazine.title)+'　↗</a>':''}</div>${group('品牌与公司',ideas.filter(t=>t.scope==='主体'))}</div>
  </div>`
 }

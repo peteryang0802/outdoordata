@@ -20,7 +20,7 @@ for(const e of window.INTEL.events) for(const id of e.ids){if(!subjects.has(id))
 let maxVisible=8,dateMode='all',docTerm='',openDoc='',docPage='',studyFilter='',studyText='',oldScope='';
 const sectionNames={overview:'品牌与定位',history:'历史与股权',products:'产品',market:'市场与渠道',finance:'财务',view:'分析与预测'},
 evidenceLabel={report:'简报摘录',primary:'含一手来源',media:'媒体报道或整理',sponsored:'品牌赞助访谈',user:'用户讨论',uncertain:'原报缺外链'},
-studyRows=k=>LIB?.study[k]||[],directData=b=>({full:!b.lite,all:true,cohort:b.finance.some(i=>F[i]?.sample43),study:studyRows(b.id).length>0,events:subjects.has(b.id)})[flt.collection||'full'],
+studyRows=k=>LIB?.study[k]||[],directData=b=>({full:!b.lite,all:true,cohort:b.finance.some(i=>F[i]?.sample43),study:studyRows(b.id).length>0,events:subjects.has(b.id),goout:showMagazineBrand(b.id)})[flt.collection||'full'],
 uniqueChannels=b=>(b.channels||[]).filter(m=>!flt.channel||m.channel===flt.channel),
 marketOK=(b,c)=>uniqueChannels(b).some(m=>m.country===c),
 

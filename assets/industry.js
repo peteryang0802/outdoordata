@@ -3,7 +3,7 @@ const topicRoutes={trail:'越野跑',road:'路跑',snow:'冰雪运动',retail:'�
 let sectorFilters={},industryView='all';
 function readStatsHash(key){
  const [part,query]=(key||'').split('?'),params=new URLSearchParams(query||'');
- industryView=part;readObservationRoute(part,params);sectorFilters={topic:Object.hasOwn(topicRoutes,part)?topicRoutes[part]:'',region:'',year:'',word:'',type:''};
+ industryView=part;readObservationRoute(part,params);readMagazineRoute(part,params);sectorFilters={topic:Object.hasOwn(topicRoutes,part)?topicRoutes[part]:'',region:'',year:'',word:'',type:''};
  for(const x of ['region','year','word','type'])sectorFilters[x]=params.get(x)||''
 }
 function industryUrl(f){
@@ -58,6 +58,7 @@ function sectorResults(){
  return `<div class="sectorline"><b>${g.length} 组指标</b>　${rows.length} 条数据<span class="sp"></span><span>每张卡片单独比较，柱长只在卡内有效</span></div>`+(g.length?`<div class="statgrid">${g.map(statsCard).join('')}</div>`:'<div class="empty panel">没有符合条件的数据。<button class="text" data-sector-reset>清除筛选</button></div>');
 }
 function industryPage(){
+ if(industryView==='goout'&&magazineEnabled())return magazinePage();
  if(industryView==='prices')return pricePage();if(industryView==='actions')return actionsPage();
  const f=sectorFilters;
  const sel=(key,title,ls)=>opt('sector-'+key,title,[['',title],...ls],f[key]).replace('data-k=','data-sector=');

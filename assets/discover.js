@@ -25,6 +25,10 @@ function searchRecords(){
     const z=b.prices.find(p=>p.url===u);
     add('products',name,txt,...(b.features[u]||[]),z?.market,z?.price)
    }
+   for(const item of magazineItems(b.id)){
+    add('products',item.name,item.note,item.cat,item.line,item.kind);
+    rows.at(-1).magazineItem=item.id;
+   }
    for(const e of recent(b.id)){
      add('event',e.title,e.summary,e.region,e.by,e.kind,e.date,...Object.values(e.action||{}))
      rows.at(-1).event=e.id;rows.at(-1).when=e.date
@@ -69,13 +73,14 @@ const paneName={products:'产品',event:'动态',market:'渠道',history:'沿革
 function search(s){return rankedResults(s).sorted.map(z=>z.b)}
 function targetFor(b,r){
  if(r?.event)return '#story/'+r.event;
+ if(r?.magazineItem)return magazineBrandURL(b.id,{item:r.magazineItem});
  const pane=profilePane(b,r?.pane);
  return '#brand/'+b.id+(pane&&pane!=='overview'?'/'+pane:'')
 }
 function resultLine(r){
  if(!r)return '';
  const desc=r.pane==='overview'?r.info:r.pane==='market'||r.pane==='history'?r.title+' · '+r.info:r.title;
- return paneName[r.pane]+' · '+desc
+ return (r.magazineItem?'杂志选品':paneName[r.pane])+' · '+desc
 }
 function suggest(){
  const s=$('q').value.trim(),el=$('suggest');el.hidden=!s;if(!s)return;

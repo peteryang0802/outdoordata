@@ -41,7 +41,7 @@ function brandMonths(list){
  }).join('')}</div>${monthPick?rows.filter(e=>e.date.startsWith(monthPick)).map(e=>`<div>${e.date} ${btn(esc(e.title),'event',e.id,'text')}</div>`).join('')||'<p>本月暂无可定位的记录。</p>':''}</details>`
 }
 function sectionTabs(tab){
- return '<div class="chquick">'+[['industry','行业统计'],['actions','品牌动作'],['prices','价格带']].map(([id,t])=>`<a class="${tab===id?'solid':'soft'}" href="#industry/${id==='industry'?'all':id}">${t}</a>`).join('')+'</div>'
+ return '<div class="chquick">'+[['industry','行业统计'],['actions','品牌动作'],['prices','价格带'],...(magazineEnabled()?[['goout','杂志选品']]:[])].map(([id,t])=>`<a class="${tab===id?'solid':'soft'}" href="#industry/${id==='industry'?'all':id}">${t}</a>`).join('')+'</div>'
 }
 function actionsPage(){
  return heading('品牌动作','可搜品牌别名、材料、联名对象和渠道。')+sectionTabs('actions')+
