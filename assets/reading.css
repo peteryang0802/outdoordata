@@ -199,3 +199,104 @@
  .trackPair{font-size:14px}
  .trackFirm{grid-template-columns:minmax(0,1fr) 4.1em 4.1em 2.4em;font-size:12px}
 }
+
+/* 阅读优先。只有在需要细分数据时才展开工具。 */
+#suggest{max-height:min(65dvh,610px);overflow-y:auto;overscroll-behavior:contain}
+#suggest .eyebrow{font-size:12px;padding:8px 10px 4px;color:#506a6d}
+#suggest .answerHit{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:10px;padding:11px 10px;text-align:left}
+#suggest .answerHit>span,.event .roleLink small,.retailGuide>summary span{font-size:12px;border-radius:5px;padding:2px 5px;background:#e4f3ef;color:#086253}
+#suggest .answerHit b,#suggest .answerHit small{max-width:none;display:block;white-space:normal;line-height:1.5;text-align:left;overflow-wrap:anywhere}
+#suggest .answerHit small{font-size:13px;margin-top:3px;color:#526f70}
+#suggest summary,.retailGuide summary,.promise summary,.cohortNote summary,.statMore summary,.sectorExtra summary,.nextSteps summary,.favHead summary,#advanceFind summary{cursor:pointer;color:#006a5c;font-size:14px;line-height:1.5;min-height:44px;padding:11px 0;font-weight:600}
+.roleLink{display:inline-flex;align-items:center;gap:5px}
+.panel.filter.directoryFilter{position:relative;padding:12px 16px 3px;display:block}
+.quickPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.directoryFilter .quickPick select{margin:0;width:100%;max-width:100%;min-width:0;height:44px}
+#advanceFind>summary{width:fit-content;max-width:calc(100% - 56px)}
+.directoryFilter .clearFind{position:absolute;right:14px;top:56px;height:44px}
+.directoryFilter .picked:empty{margin:0}
+.extraFind{gap:8px;padding:4px 0 12px}
+.extraFind select{flex:1 0 135px;min-width:0;max-width:100%;min-height:44px}
+.extraFind .switch{min-width:0;max-width:100%;flex-wrap:wrap}
+.favHead{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.favHead h1{margin:0;font-size:22px}
+.favHead details[open]{width:100%;font-size:14px}
+.nextSteps{margin-bottom:12px}
+.nextSteps a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5;min-height:44px}
+.nextSteps time{font-size:13px;font-variant-numeric:tabular-nums;color:#8a5116;line-height:1.8}
+.nextSteps a:hover,.nextHint a,.retailGuide a,.cohortNote summary,.signalSource{color:#006e5e}
+.nextHint{display:block;font-size:13px;margin-top:5px}
+.promise,.cohortNote,.retailGuide,.statMore{border-top:1px solid var(--line);margin-top:12px}
+.retailGuide,.statMore{background:#fff;margin:12px 0 18px;border:1px solid var(--line);border-radius:12px;padding:0 18px}
+.retailGuide>summary{font-size:16px;padding:14px 0}
+.retailGuide>summary span{margin-left:5px}
+.retailGuide>div{padding:14px 0;border-top:1px solid var(--line);line-height:1.55}
+.retailGuide p,.promise p,.cohortNote p{margin:5px 0;font-size:15px}
+.retailGuide small,.cohortNote small{font-size:13px;color:#4c696b}
+.cohortNote{background:#eff7f4;border-radius:8px;padding:14px 16px}
+.cohortNote>div{display:flex;gap:8px 18px;flex-wrap:wrap;padding:5px 0;color:#006255;font-weight:600;font-size:15px}
+.signalSource{display:block;padding:10px 0;min-height:42px;font-size:14px;line-height:1.5;border-top:1px solid var(--line)}
+.dataJump{display:flex;gap:12px;align-items:center;font-size:14px;margin:8px 0 14px}
+.dataJump select{min-height:44px;flex:1;max-width:270px;font-size:15px;color:#006e5e;font-weight:600}
+.sectorExtra>div{gap:8px;flex-wrap:wrap;display:flex;align-items:center}
+.sectorExtra select{flex:1;min-height:44px;min-width:115px;max-width:100%}
+.statMore[open] .statgrid{margin-bottom:15px}
+@media(max-width:820px){
+ #suggest{max-height:min(56dvh,495px)}
+ .panel.filter.directoryFilter{padding:10px 10px 1px}
+ .directoryFilter .quickPick{gap:5px}
+ .directoryFilter .quickPick select{padding-left:6px;padding-right:2px;font-size:14px;letter-spacing:-.25px}
+ .directoryFilter .clearFind{top:54px;right:8px}
+ .directoryFilter .extraFind .switch{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+ .directoryFilter .extraFind .switch button{font-size:13px;white-space:normal;padding:5px 2px;min-height:42px}
+ .extraFind select{flex-basis:120px;font-size:14px}
+ .retailGuide,.statMore{padding:0 14px}
+ .retailGuide p{font-size:16px}
+ .cohortNote{padding:11px 12px}
+ .cohortNote>div{gap:6px 12px;font-size:14px}
+ .trackFig .trackFirm{grid-template-columns:minmax(0,1fr) 51px 51px 58px;gap:3px;font-size:13px}
+ .nextSteps a{grid-template-columns:minmax(0,1fr);gap:2px}
+ .dataJump select{max-width:none}
+}
+@media(max-width:365px){
+ .directoryFilter .quickPick select{font-size:13px;padding-left:3px}
+ .trackFig .trackFirm{font-size:12px;grid-template-columns:minmax(0,1fr) 46px 46px 50px}
+}
+
+
+.visuallyHidden{position:absolute!important;clip-path:inset(50%);width:1px;height:1px;margin:-1px;overflow:hidden}
+.sectorbar .sectorcontrols{display:flex;flex-wrap:wrap;gap:8px}
+.sectorbar .sectorcontrols select{flex:1 0 112px;font-size:14px;min-width:0;min-height:44px}
+.sectorbar .sectorcontrols input#sectorQ{flex:3 1 230px;min-width:0;width:100%;min-height:44px}
+@media(max-width:820px){.sectorbar .sectorcontrols select,.sectorbar .sectorcontrols input#sectorQ{flex-basis:100%}}
+
+
+/* 一份资料同时供研究、档案和检索使用。 */
+.favMain>.nextSteps{margin:0 16px 10px;padding-top:15px}
+.favMain .nextSteps h2{font-size:17px}
+.od-archive .od-archive-tabs:empty{display:none}
+.retailPerm{display:inline-flex;align-items:center;color:#006a5c;font-weight:600;min-height:44px}
+.retailFact{padding:6px 0}
+.retailGuide .retailFact p,.retailIssue .retailFact p{font-size:16px;line-height:1.58;margin:5px 0}
+.retailGuide .retailFact .retailLimit,.retailIssue .retailFact .retailLimit{font-size:14px;color:#436166}
+.retailFact small,.retailGuide .retailFact small,.retailIssue small{color:#4b6769;font-size:13px}
+.retailIndex .retailGuide{border:0;padding:0}
+.retailIndex .retailGuide>div{padding:18px 0}
+.retailIndex .retailGuide>div>b a{font-size:19px;font-weight:700}
+.retailIssue .retailFact details summary{color:#00695d;font-size:14px;cursor:pointer}
+.retailIndex h1{overflow-wrap:anywhere}
+@media(max-width:820px){
+ .od-profile-lead .retailIssue .retailFact p{font-size:16px;line-height:1.55}
+ .od-profile-lead .retailIssue .retailFact .retailLimit{font-size:14px}
+ .sectorbar .sectorcontrols select{width:100%;max-width:100%}
+ .shelves a{min-height:44px;display:flex;align-items:center}
+}
+
+
+.signalCount{font-size:13px;color:#496568;padding:0 0 10px}
+#app:has(.od-scope) .newsEntry small {visibility:hidden}
+#app:has(.od-scope) .od-scope{margin-bottom:0}
+#app:has(.od-scope) .newsEntry{padding-top:0}
+.od-archive .od-archive-tabs:empty{display:none!important}
+.od-archive .panel>.od-related{padding:0 14px}
+

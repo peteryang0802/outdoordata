@@ -55,7 +55,7 @@ function sectorResults(){
  const rows=sectorRows(),groups=new Map();
  for(const r of rows){if(!groups.has(r.series))groups.set(r.series,[]);groups.get(r.series).push(r)}
  const g=[...groups.values()];
- return `<div class="sectorline"><b>${g.length} 组指标</b>　${rows.length} 条数据<span class="sp"></span><span>每张卡片单独比较，柱长只在卡内有效</span></div>`+(g.length?`<div class="statgrid">${g.map(statsCard).join('')}</div>`:'<div class="empty panel">没有符合条件的数据。<button class="text" data-sector-reset>清除筛选</button></div>');
+ return `<div class="sectorline"><b>${g.length} 组指标</b>　${rows.length} 条数据<span class="sp"></span><span>每张卡片单独比较，柱长只在卡内有效</span></div>`+(g.length?`<div class="statgrid">${g.slice(0,6).map(statsCard).join('')}</div>${g.length>6?`<details class="statMore"><summary>其余 ${g.length-6} 组指标</summary><div class="statgrid">${g.slice(6).map(statsCard).join('')}</div></details>`:''}`:'<div class="empty panel">没有符合条件的数据。<button class="text" data-sector-reset>清除筛选</button></div>');
 }
 function industryPage(){
  if(industryView==='goout'&&magazineEnabled())return magazinePage();
@@ -63,9 +63,9 @@ function industryPage(){
  const f=sectorFilters;
  const sel=(key,title,ls)=>opt('sector-'+key,title,[['',title],...ls],f[key]).replace('data-k=','data-sector=');
  const topics=all(D.industry.map(d=>d.topic));
- return heading('行业数据','同一项指标按来源和统计范围分开列。点开原文，可以核对样本和年份。','<button class="soft" data-sector-export>'+icon('download')+' 导出筛选结果</button>')+sectionTabs('industry')+
- `<section class="sectorbar"><div class="switch">${['',...topics].map(t=>`<button data-topic="${esc(t)}" class="${t===f.topic?'on':''}">${esc(t||'全部主题')}</button>`).join('')}</div><div class="row wrap sectorcontrols"><input class="in" id="sectorQ" type="search" value="${esc(f.word)}" aria-label="搜索行业数据" placeholder="搜指标、来源或关键词，如 越野跑鞋、UTMB">
- ${sel('region','全部地区',all(D.industry.map(x=>x.region)))}${sel('year','全部年份',all(D.industry.map(x=>x.period.includes('–')?x.period.slice(-4):x.period.slice(0,4))).sort().reverse())}${sel('type','全部来源类型',all(D.industry.map(x=>x.type)))}<button class="text" data-sector-reset>清除筛选</button></div></section>
+ return heading('行业数据','同一指标按统计范围分开比较。')+sectionTabs('industry')+
+ `<section class="sectorbar"><div class="row wrap sectorcontrols">${sel('topic','全部主题',topics)}<input class="in" id="sectorQ" type="search" value="${esc(f.word)}" aria-label="搜索行业数据" placeholder="搜指标、来源或关键词，如 越野跑鞋、UTMB">
+ </div><details class="sectorExtra" ${f.region||f.type||f.year?'open':''}><summary>地区、年份与来源</summary><div>${sel('region','全部地区',all(D.industry.map(x=>x.region)))}${sel('year','全部年份',all(D.industry.map(x=>x.period.includes('–')?x.period.slice(-4):x.period.slice(0,4))).sort().reverse())}${sel('type','全部来源类型',all(D.industry.map(x=>x.type)))}<button class="text" data-sector-reset>清除筛选</button><button class="text" data-sector-export>${icon('download')} 导出结果</button></div></details></section>
  <div class="statnote">参赛人次可重复计算同一个人。单项赛事和平台样本各有范围，不能相加。跨年雪季按结束年份检索。</div>
  <div id="sectorList">${sectorResults()}</div>`
 }

@@ -158,3 +158,56 @@ function searchReadout(){
  ${a.partialIds?.length?'<details><summary>仅部分检索渠道可用 · '+a.partialIds.length+' 个对象</summary><p>'+esc(a.partialIds.map(i=>brand(i)||i).join('、'))+'</p></details>':''}
  </section>`
 }
+
+// Keep news, history and research addressable without turning every archive into a row of menus.
+function profileShortcuts(b,rows,hasHistory,papers){
+ const events=btn('看动态 '+rows.length+' →','detail','events','text');
+ const historyLink=hasHistory?btn(isRetailer(b)?'渠道沿革':isBrandGroup(b)?'集团沿革':'品牌沿革','detail','history','text'):'';
+ const researchLink=papers.length?btn('研究资料 '+papers.length,'detail','study','text'):'';
+ return `<div class="od-profile-lead">${latestShortcut(b)}<div class="od-profile-jumps">${events}${historyLink}${researchLink}</div></div>`
+}
+// Each source keeps its original market label. A joint announcement counts once, even when it names two markets.
+function marketDigest(rows){
+ const sample=rows.slice(1).filter(e=>days(e.date)>=0&&days(e.date)<30&&e.region);
+ const sets=new Map();
+ for(const row of sample){
+  const k=row.region.trim();if(!k)continue;
+  if(!sets.has(k))sets.set(k,[]);
+  sets.get(k).push(row)
+ }
+ if(sets.size<2)return '';
+ const items=[...sets].map(([region,a])=>{
+  const head=a[0];
+  const entry=x=>`<button data-act="event" data-v="${esc(x.id)}"><small>${esc(x.date.slice(5))}　${esc(x.kind)}</small>${esc(excerpt(x)[0])}</button>`;
+  return `<div class="od-market-line"><div><b>${esc(region)}</b><small>${a.length} 条</small></div><div>${entry(head)}${a.length>1?`<details><summary>另 ${a.length-1} 条</summary>${a.slice(1).map(entry).join('')}</details>`:''}</div></div>`
+ });
+ return `<section class="od-market-digest"><h2>近 30 天 · 各地其他动态</h2>${items.slice(0,5).join('')}${items.length>5?'<details><summary>再看 '+(items.length-5)+' 组</summary>'+items.slice(5).join('')+'</details>':''}</section>`
+}
+function profileEventFeed(b,rows){
+ const arr=rows.filter(a=>(!+period||days(a.date)>=0&&days(a.date)<+period)&&inGroup(a,subkind));
+ const controls=opt('periodInArchive','动态时间范围',[['30','近 30 天'],['90','90 天'],['all','全部时间']],period).replace('data-k="periodInArchive"','data-archive-period');
+ const filter=opt('subkind','档案动态类别',[['','所有类别'],...groupChoices,...allKinds],subkind);
+ const tools=rows.length?`<div class="od-news-opts">${controls}${filter}</div>`:'';
+ const head=`<div class="sec row wrap od-profile-events"><h2>动态 · ${arr.length} 条</h2>${tools}</div>`;
+ const calendar=brandMonths(rows);
+ const more=rows.length?`<details class="od-news-stats" ${monthYear||monthPick?'open':''}><summary>分类统计${calendar?'与品牌月历':''}</summary>${readerMix(rows)}${eventBreakdown(arr)}${calendar}</details>`:'';
+ const body=arr.length?arr.map(e=>eventCard(e)).join(''):none(rows.length?'当前时间或类别没有匹配动态':'本版暂未收录相关动态',rows.length?'可调整日期或类别。':'资料覆盖有限，不能据此判断近期没有活动。',rows.length?btn('查看全部历史','historyAll'):'');
+ return head+more+body+extraPanels(b)+groupContext(b.id)
+}
+document.addEventListener('change',ev=>{
+ if(ev.target.hasAttribute('data-archive-period')){period=ev.target.value;render(true)}
+});
+
+
+// Switching panes can replace a tall profile header with a shorter one.
+document.addEventListener('click',ev=>{
+ const hit=ev.target.closest('[data-act="detail"]');
+ if(!hit||cur!=='brand')return;
+ const currentId=loc;
+ requestAnimationFrame(()=>{
+  if(cur!=='brand'||loc!==currentId)return;
+  if(detail==='overview')scrollTo(0,0);
+  else if(document.querySelector('.od-archive-tabs')?.getBoundingClientRect().top<document.querySelector('#bar').getBoundingClientRect().bottom)
+    document.querySelector('.od-archive-tabs').scrollIntoView({block:'start'})
+ });
+});

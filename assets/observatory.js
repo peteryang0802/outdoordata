@@ -1,10 +1,10 @@
 'use strict';
-const signalOrder=['代理权','退出','开店','调价'];
+const signalOrder=['召回','代理权','经销争议','退出','开店','试销','调价','资本变动','新市场'];
 function signals(e){return e.signals||[]}
 function signalRank(e){const i=signalOrder.findIndex(k=>signals(e).includes(k));return i>=0?i:lensByEvent(e).length?signalOrder.length:-1}
 function signalList(rows){
  const a=rows.filter(e=>signalRank(e)>=0).sort((x,y)=>signalRank(x)-signalRank(y)||y.date.localeCompare(x.date));
- return '<div class="dailyhint">当前筛选 · 已公布的计划与实际发生的变化一并列出。按代理权、退出、开店、调价排序。</div>'+ (a.length?signalOrder.map((q,i)=>{
+ return '<div class="dailyhint">按经营动作归类，筹备与已落地分开标记。</div>'+ (a.length?signalOrder.map((q,i)=>{
  const group=a.filter(e=>signalRank(e)===i);
  return group.length?`<div class="sec row"><h2>${q==='代理权'?'代理权与分销':q}</h2><small>${group.length} 条</small></div>`+(compact?ledger(group):group.map(e=>eventCard(e)).join('')):''
  }).join(''):none('当前条件没有信号','可调整类别或市场筛选。'))
@@ -41,8 +41,10 @@ function brandMonths(list){
  }).join('')}</div>${monthPick?rows.filter(e=>e.date.startsWith(monthPick)).map(e=>`<div>${e.date} ${btn(esc(e.title),'event',e.id,'text')}</div>`).join('')||'<p>本月暂无可定位的记录。</p>':''}</details>`
 }
 function sectionTabs(tab){
- return '<div class="chquick">'+[['industry','行业统计'],['actions','品牌动作'],['prices','价格带'],...(magazineEnabled()?[['goout','杂志选品']]:[])].map(([id,t])=>`<a class="${tab===id?'solid':'soft'}" href="#industry/${id==='industry'?'all':id}">${t}</a>`).join('')+'</div>'
+ const choices=[['industry','行业统计'],['actions','品牌动作'],['prices','标价样本'],...(magazineEnabled()?[['goout','杂志选品']]:[])];
+ return `<label class="dataJump">查资料<select id="deskSection" aria-label="切换资料">${choices.map(([id,t])=>`<option value="${id}" ${tab===id?'selected':''}>${t}</option>`).join('')}</select></label>`
 }
+document.addEventListener('change',e=>{if(e.target.id==='deskSection')location.hash='#industry/'+(e.target.value==='industry'?'all':e.target.value)});
 function actionsPage(){
  return heading('品牌动作','可搜品牌别名、材料、联名对象和渠道。')+sectionTabs('actions')+
  `<div class="row wrap sectorcontrols"><input class="in" id="actionQ" type="search" value="${esc(actionTerm)}" placeholder="搜品牌、联名对象、材料或动作" aria-label="搜索品牌动作"><select id="actionK" aria-label="限定字段"><option value="">全部字段</option>${Object.entries(fieldsOfAction).map(([k,v])=>`<option value="${k}" ${k===actionField?"selected":""}>${v}</option>`).join('')}</select></div><div id="actionList">${actionResults(actionTerm,actionField)}</div>`

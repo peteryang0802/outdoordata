@@ -34,7 +34,7 @@ function dialog(title,body,cls=''){M.className=cls;M.innerHTML=`<div class="dlgH
 function eventCard(e,featured=false){
  let [head,body]=excerpt(e);let past=L.read.includes(e.id),urgent=e.kind==='召回';
  return `<article class="event ${featured?'lead':''} ${past?'read':''}">
- <div class="row meta"><span class="badge ${urgent?'warn':featured?'green':''}">${cur==='news'&&newsMode==='signals'&&signalRank(e)>=0?signalOrder[signalRank(e)]||esc(e.kind):esc(e.kind)}</span>${e.ids.map(i=>linkB(i,'ename')).join(' × ')}<span class="right">${e.stage==='update'?'<em>'+(e.steps>1?'进展 '+e.step:'后续报道')+'</em> ':range==='fresh'&&e.added>e.date?'<em>补录</em> ':''}${esc(e.region)}　${dateHint(e)} ${e.date.slice(5).replace('-',' / ')}</span></div>
+ <div class="row meta"><span class="badge ${urgent?'warn':featured?'green':''}">${cur==='news'&&newsMode==='signals'&&signalRank(e)>=0?signalOrder[signalRank(e)]||esc(e.kind):esc(e.kind)}</span>${e.ids.map(i=>linkB(i,'ename')).join(e.kind==='联名'?' × ':' · ')}<span class="right">${e.stage==='update'?'<em>'+(e.steps>1?'进展 '+e.step:'后续报道')+'</em> ':range==='fresh'&&e.added>e.date?'<em>补录</em> ':''}${e.actionStage?'<em>'+esc(e.actionStage)+'</em> ':''}${esc(e.region)}　${dateHint(e)} ${e.date.slice(5).replace('-',' / ')}</span></div>
  <h3>${btn(esc(head),'event',e.id,'titlelink')}</h3>
  <p>${esc(body)}</p>${originLine(e)}${eventReading(e.id)}<div class="row actions">${e.links.length?ext(e.links[0],e.by):'<small>原报未附链接</small>'}${e.refs?.length?btn('查简报 '+e.refs.length,'event',e.id,'text'):''}${e.links.length>1?btn('另 '+(e.links.length-1)+' 个来源','event',e.id,'text'):''}<span class="sp"></span>${qBtn(e)}${btn(icon('check',15)+(past?'已读':'标为已读'),'read',e.id,'text')}</div></article>`
 }
@@ -42,7 +42,7 @@ function eventPanel(id){
  let e=E.find(v=>v.id===id);if(!e)return;
  let chain=e.thread?E.filter(o=>o.thread===e.thread):[e];
  dialog(e.kind+' · '+e.ids.map(brand).join(' / '),`<div class="sub">${e.date} · ${esc(e.basis||'日期待核')}　　${esc(e.region)}</div><h2 class="et">${esc(excerpt(e)[0])}</h2><p>${esc(excerpt(e)[1])}</p>${originLine(e)}${eventReading(e.id,true)}${lensTeasers(lensByEvent(e))}
- <div class="row wrap">${e.ids.map(i=>linkB(i,'soft')).join('')}${!LIB?btn('复制链接','copyStory',e.id,'text'):''}${qBtn(e)}</div>
+ <div class="row wrap">${e.ids.map(i=>'<span class="roleLink">'+linkB(i,'soft')+(e.roles?.[i]?'<small>'+esc(e.roles[i])+'</small>':'')+'</span>').join('')}${!LIB?btn('复制链接','copyStory',e.id,'text'):''}${qBtn(e)}</div>
  <h3>原文与证据 · ${esc(evidenceLabel[e.confidence]||e.by)}</h3>${!e.links.length?"原报告未附外链，可核对下方简报。":""}${e.links.map((u,i)=>'<p>'+ext(u,e.linkNames?.[i]||new URL(u).hostname)+'</p>').join('')}
  ${actionNotes(e)}${journal(e)}${e.stage==='update'&&e.steps===1?'<p class="hint">原资料标为后续报道，前一阶段尚未关联。</p>':''}${chain.length>1?`<h3>${esc(track(e))} · ${chain.length} 条记录</h3>${chain.map(a=>`<div class="point"><time>${a.date}</time>${a===e?'<b>'+esc(a.title)+'</b>':btn(esc(a.title),'event',a.id,'text')}</div>`).join('')}`:''}<small>${e.refs?.length?'索引登记':'资料核对'} ${e.checked}${e.added>e.date?' · 补录于 '+e.added:''}${LIB?' · 简报日可晚于事件发生日。':''}</small>`)
 }
@@ -74,7 +74,7 @@ function applyNewsRoute(id){
  const backDate=entry==='updates'?'30':entry==='faces'?'all':['today','fresh'].includes(entry)?entry:!entry&&L.snapshot?'since':'7';
  const period=q.get('period');
  range=newsDates().some(([k])=>k===period)?period:backDate;
- kind=q.get('category')||'';area=q.get('market')||'';dateMode=LIB?q.get('basis')||'all':'all';
+ kind=q.get('category')||'';if(kind.startsWith('signal:')&&(newsMode!=='signals'||!signalOrder.includes(kind.slice(7))))kind='';area=q.get('market')||'';dateMode=LIB?q.get('basis')||'all':'all';
  kw='';nextN=15;newsFiltersOpen=false
 }
 function feed(){
@@ -96,19 +96,20 @@ function feed(){
 function newsControls(){
  const countries=all(E.flatMap(e=>newsRegions(e.region)));
  const filters=[kind,area,kw,newsState,dateMode!=='all'].filter(Boolean).length;
- const streams=[['all','动态'],['signals','机会信号'],['watched','关注']];
+ const streams=[['all','动态'],['signals','经营变化'],['watched','关注']];
+ const choices=newsMode==='signals'?[['','全部经营动作'],...signalOrder.map(label=>['signal:'+label,label==='代理权'?'代理权与分销':label]),...(kind&&!kind.startsWith('signal:')?[[kind,groupChoices.find(r=>r[0]===kind)?.[1]||kind]]:[])]:[['','所有类别'],...groupChoices,...allKinds];
  const menu=streams.map(([id,title])=>`<button data-act="newsMode" data-v="${id}" aria-pressed="${id===newsMode}">${title}</button>`).join('');
  const filterToggle=`<button class="filterNews" data-act="newsFilters" aria-controls="newsFilterBox" aria-expanded="${newsFiltersOpen}">筛选与时间<span id="activeNewsFilters">${filters?' · '+filters:''}</span> <span aria-hidden="true">${newsFiltersOpen?'⌃':'⌄'}</span></button>`;
  const tools=(LIB?btn(icon('book')+' 研究库','papers'):'')+(localPdfs.length?btn('历史简报','archive'):'')+btn(icon('download')+' 导出','exportNews')+btn(L.snapshot?'更新阅读起点':'记下阅读起点','readall','','soft','下次直接看新增，不改变已读状态。');
  return `<section class="newsControls" aria-label="动态筛选">
- <div class="newsEntry"><small>${newsMode==='faces'?'新面孔':esc(newsDates().find(x=>x[0]===range)?.[1])}</small>${filterToggle}</div>
+ <div class="newsEntry"><small>${newsMode==='faces'?'关注外的活跃品牌':esc(newsDates().find(x=>x[0]===range)?.[1])}</small>${filterToggle}</div>
  <div id="newsFilterBox" ${newsFiltersOpen?'':'hidden'}>
- <div class="newsTop"><div class="streams" role="group" aria-label="动态类型">${menu}</div><div class="newsOptions">${newsMode==='faces'?btn('新面孔 ×','newsMode','all','soft'):opt('range','时间范围',newsDates(),range)}</div></div>
- <div class="newsInputs">${opt('kind','消息类别',[['','所有类别'],...groupChoices,...allKinds],kind)}${opt('area','新闻市场',[['','全部市场'],...countries],area)}
+ <div class="newsTop"><div class="streams" role="group" aria-label="动态类型">${menu}</div><div class="newsOptions">${newsMode==='faces'?btn('关注外的活跃品牌 ×','newsMode','all','soft'):opt('range','时间范围',newsDates(),range)}</div></div>
+ <div class="newsInputs">${opt('kind','消息类别',choices,kind)}${opt('area','新闻市场',[['','全部市场'],...countries],area)}
  ${opt('newsState','阅读与事件状态',[['','全部状态'],['unread','仅看未读'],['updates','事件有进展']],newsState)}
  ${LIB?opt('dateMode','日期依据',[['all','全部日期依据'],['dated','排除仅有简报日'],['公开日期','仅公开日期'],['报告日期','仅简报日']],dateMode):''}
  <input id="kw" class="in" type="search" value="${esc(kw)}" placeholder="搜品牌或动态正文" aria-label="搜动态正文"></div>
- <div class="row wrap newsViews">${tabs('compact',[['cards','重点阅读'],['grid','简报列表']],compact?'grid':'cards')}${btn('新面孔','newsMode','faces',newsMode==='faces'?'solid':'soft')}${btn('清空筛选','clearNews','','text')}</div>
+ <div class="row wrap newsViews">${tabs('compact',[['cards','重点阅读'],['grid','简报列表']],compact?'grid':'cards')}${btn('关注外的活跃品牌','newsMode','faces',newsMode==='faces'?'solid':'soft')}${btn('清空筛选','clearNews','','text')}</div>
  <div class="row wrap newsTools">${tools}</div></div></section>`
 }
 
@@ -132,7 +133,7 @@ function news(){
 return `<div class="homeGrid newsHome ${compact?'listView':''}"><div><div id="newsIntro">${newsIntro()}</div>${newsBand()}${newsControls()}<div class="panel" id="feed">${cards()}</div>${editionInfo()}</div>
 <aside><div class="teaser"><div class="teaseTop"><h2>从地图发现品牌</h2><a href="#find">打开地图 ${icon('arrow')}</a></div><div id="glimpse"></div><div class="row teaseFoot"><span>${all(mapBrands.map(b=>b.origin)).length} 个起源地　·　${mapBrands.length} 个可定位品牌</span><button data-act="orb">3D 地球 ${icon('arrow',14)}</button></div></div>
 <div class="panel side myWatch"><div class="row"><h2>我的跟踪</h2><span class="sp"></span><a href="#fav">查看全部 →</a></div>
-${selectedLenses().slice(0,2).map(x=>lensLink(x)).join('')}${L.questions.slice(0,3).map(t=>btn(esc(t),'event',E.find(e=>track(e)===t)?.id,'watchRow')).join('')||'<p>点新闻下方的“跟踪此事”，在这里看后续。收藏品牌可集中看已收录的消息。</p>'}
+${attentionRows(2)}${selectedLenses().slice(0,2).map(x=>lensLink(x)).join('')}${L.questions.slice(0,3).map(t=>btn(esc(t),'event',E.find(e=>track(e)===t)?.id,'watchRow')).join('')}
 <div class="row wrap">${L.stars.slice(0,5).map(i=>linkB(i,'soft')).join('')||'<a href="#find" class="soft">＋ 选择关注品牌</a>'}</div></div>
 <a class="panel side extcard" href="./europeandata/index.html"><b>欧洲财务地图 ${icon('out')}</b><p>按国家查看五年收入和利润</p></a></aside></div>`}
 
@@ -150,6 +151,7 @@ function placeHome(){
  }else if(innerWidth>820&&more){
   aside.append(map,watch,eu);more.remove()
  }
+ if(innerWidth>820&&(L.stars.length||L.lenses.length||L.questions.length||Object.keys(L.researchReads).length))aside.prepend(watch);
  if(!map.closest('details:not([open])'))plot('glimpse',true)
 }
 function jumpToEvent(id){
@@ -182,7 +184,7 @@ const sceneLabel=s=>({'跑步越野':'跑步 / 越野跑','登山徒步':'登山
 function scenes(f=flt){return f.sport?f.sport.split('|').filter(t=>sports.includes(t)):[]}
 function sceneFilter(){
  const pick=scenes();
- return opt('sport','使用场景',[['',pick.length?'再选场景':'使用场景 · 可多选'],...sports.filter(t=>!pick.includes(t)).map(t=>[t,sceneLabel(t)])],'')
+ return opt('sport','使用场景',[['',pick.length?'再选场景':'使用场景'],...sports.filter(t=>!pick.includes(t)).map(t=>[t,sceneLabel(t)])],'')
 }
 function sceneChips(){
  const pick=scenes();
@@ -215,6 +217,7 @@ function matches(b,ignoreCountry=false){
 function totals(a,mode='origin'){
  return Object.fromEntries(countries.map(c=>[c,a.filter(b=>(b.type==='品牌'||(flt.cat==='多品牌集团'&&isBrandGroup(b)))&&(mode==='origin'?b.origin===c:mode==='filing'?subjectIDs(b,c).some(i=>!flt.fin||flt.fin==='clues'||predicate(flt.fin,{finance:[i]})):marketOK(b,c))).length]))
 }
+let keepExtra=false;
 function finder(){
  let partial=B.filter(b=>matches(b,true)),counts=totals(partial,flt.geo),res=B.filter(b=>matches(b));
  let items=res.filter(b=>b.type==='品牌'),groups=res.filter(b=>b.type!=='品牌');
@@ -226,22 +229,31 @@ function finder(){
   items.length>shops?(items.length-shops)+' 个品牌':'',shops?shops+' 家多品渠道店':'',holdings?holdings+' 家多品牌集团':'',groups.length>holdings?(groups.length-holdings)+' 个其他主体':''
  ].filter(Boolean).join('　/　');
  if(!res.length)title='没有匹配结果';
- return heading('找品牌','按主营品类找品牌，也可单独查看多品渠道店和多品牌集团。',btn('重置条件','reset')+btn(icon('book')+' 保存筛选','save','','solid'))+
- `<div class="panel filter"><div class="row wrap">${tabs('geo',[['origin','品牌起源地'],['market','经营市场'],['filing','报表所在地']],flt.geo)}
- ${(!flt.word||magazineEnabled())?opt('collection','资料范围',[['all','全部档案'],['full','完整专题'],['cohort','欧洲可比样本'],...(LIB?[['study','有研究报告']]:[]),['events','有动态'],...(magazineEnabled()?[['goout','有杂志记录']]:[])],flt.collection):''}
- ${flt.geo==='market'?opt('channel','渠道依据',[['','所有当地资料'],...all(D.relations.map(r=>r.channel))],flt.channel):''}
- ${opt('country','国家或地区',[['','全部地区'],...countries.filter(c=>counts[c]||flt.country===c).map(c=>[c,c+'　'+counts[c]])],flt.country)}
+ const extraCount=[flt.fin,flt.only,flt.type,flt.channel,flt.collection!=='all',flt.geo!=='origin'].filter(Boolean).length;
+ const hasSelection=!!(extraCount||flt.word||flt.country||flt.sport||flt.cat||flt.omit||flt.legacy);
+ const scopeName={origin:'起源地',market:'经营市场',filing:'报表地区'}[flt.geo];
+ const counter=flt.country||flt.cat||flt.word?title:res.length+' 份档案';
+ return `<div class="panel filter directoryFilter"><h1 class="visuallyHidden">找品牌</h1>
+ <div class="quickPick">${opt('country','国家或地区',[['',scopeName],...countries.filter(c=>counts[c]||flt.country===c).map(c=>[c,c+'　'+counts[c]])],flt.country)}
  ${opt('cat','主营品类',[['','全部品类'],...categories],flt.cat)}
  ${sceneFilter()}
+ </div>
+ <details id="advanceFind" ${keepExtra?'open':''}><summary>${flt.country?scopeName+' · ':''}更多筛选${extraCount?' ('+extraCount+')':''}</summary>
+ <div class="row wrap extraFind">${tabs('geo',[['origin','品牌起源地'],['market','经营市场'],['filing','报表所在地']],flt.geo)}
+ ${(!flt.word||magazineEnabled())?opt('collection','资料范围',[['all','全部档案'],['full','完整专题'],['cohort','欧洲可比样本'],...(LIB?[['study','有研究报告']]:[]),['events','有动态'],...(magazineEnabled()?[['goout','有杂志记录']]:[])],flt.collection):''}
+ ${flt.geo==='market'?opt('channel','渠道依据',[['','所有当地资料'],...all(D.relations.map(r=>r.channel))],flt.channel):''}
  ${opt('fin','财务条件',[['','财务条件'],['any','有可比报表'],['clues','有财务或经营补充资料'],['brand','有品牌收入 · 全库 '+B.filter(b=>predicate('brand',b)).length+' 家'],...(B.some(b=>predicate('net',b))?[['net','有品牌利润 · 全库 '+B.filter(b=>predicate('net',b)).length+' 家']]:[]),['company','有相关公司报表'],['down','收入下降'],['up','收入增长'],['loss','净亏损'],['profit','盈利'],['turn','刚转亏']],flt.fin)}
  ${opt('type','近期动态',[['','90 天动态'],...allKinds],flt.type)}
  ${opt('only','关注筛选',[['','全部关注状态'],['yes','已关注'],['no','未关注']],flt.only)}
- ${flt.omit?btn('不含 '+esc(brand(flt.omit))+' ×','clearOmit','','chip'):''}${flt.word?btn(esc(flt.word)+' ×','clearword','','chip'):''}
- </div>${sceneChips()}${magazineFinderPanel(flt)}${flt.fin==='clues'?'<p class="hint">包含公司披露、采访、行业样本和预测。仅统计当前资料范围中的档案。</p>':flt.fin?'<p class="hint">按原表 2025 栏筛选，结账月份可能不同。集团或经营公司表现不能直接归于单品牌。</p>':''}${flt.cat&&flt.geo==='market'?'<p class="hint">按品牌品类和当地渠道分别筛选。点开当地资料可核实具体在售商品。</p>':''}</div>
+ </div>${magazineFinderPanel(flt)}
+ <div class="row wrap">${btn('保存筛选','save','','soft')}${btn('导出结果','exportList','','text')}<a class="text" href="#news/faces">关注外的活跃品牌</a></div></details>
+ ${hasSelection?btn('重置','reset','','text clearFind'):''}
+ <div class="row wrap picked">${flt.omit?btn('不含 '+esc(brand(flt.omit))+' ×','clearOmit','','chip'):''}${flt.word?btn(esc(flt.word)+' ×','clearword','','chip'):''}
+${sceneChips()}</div>${flt.fin==='clues'?'<p class="hint">包含公司披露、采访、行业样本和预测。仅统计当前资料范围中的档案。</p>':flt.fin?'<p class="hint">按原表 2025 栏筛选，结账月份可能不同。集团或经营公司表现不能直接归于单品牌。</p>':''}${flt.cat&&flt.geo==='market'?'<p class="hint">按品牌品类和当地渠道分别筛选。点开当地资料可核实具体在售商品。</p>':''}</div>
  <div class="finder ${wide?'wide':''} ${mapMobile?'mopen':''}"><section class="panel mapbox"><div class="row sec">${tabs('mapmode',[['flat','2D 世界地图'],['globe','3D 地球'],['list','国家列表']],mode)}<span class="sp"></span>${btn('收起','togglemap','','text')}</div>
  <div id="regionMap"></div><div class="mapTags" ${mode!=="flat"||innerWidth>890?"hidden":""}>${Object.entries(counts).filter(z=>z[1]).sort((a,b)=>b[1]-a[1]).map(([v,n])=>btn(v+' '+n,'country',v,v===flt.country?'chip':'tag')).join('')||'<small>当前筛选下暂无可标记的品牌</small>'}</div>
  <div class="hint">${flt.geo==='market'?'当地资料可包括配送或商品页面。选“直营店”或“经销或代理”缩小范围。':flt.geo==='filing'?'按报表主体所在地区查关联品牌。多品牌集团只算一份报表。':'只标注已有起源依据的品牌。缺少起源信息的档案仍可用名称查找。'}　·　Natural Earth</div></section>
- <section class="panel listpanel"><div class="sec row wrap"><h2>${title}</h2><span class="sp"></span>${btn(icon('find',15)+' 地图','togglemap','','text '+(!wide?'onlyM':''))}${flt.word?'<small>按相关度</small>':opt('sort','品牌排序',[['name','按名称'],['date','最近动态'],['fav','关注优先'],...(magazineFinderEnabled(flt)?[['magdate','最近刊期']]:[])],flt.sort)}${btn('导出','exportList','','text')}</div>
+ <section class="panel listpanel"><div class="sec row wrap sampleHead"><h2 title="${esc(title)}">${esc(counter)}</h2><span class="sp"></span>${btn(icon('find',15)+' 地图','togglemap','','text '+(!wide?'onlyM':''))}${flt.word?'<small>按相关度</small>':opt('sort','品牌排序',[['name','按名称'],['date','最近动态'],['fav','关注优先'],...(magazineFinderEnabled(flt)?[['magdate','最近刊期']]:[])],flt.sort)}</div>
  <div class="brands">${!res.length?none('没有符合条件的品牌','可减少一个条件，或通过顶栏跨地区搜索。',btn('清空筛选','reset')):''}${results.slice(0,maxVisible).map(b=>brandRow(b)).join('')}${res.length>maxVisible?btn('查看全部 '+res.length+' 个结果','expand','','soft block'):''}</div>
  </section></div>`
 }
@@ -301,49 +313,53 @@ function issuerLinks(b){
 }
 function profile(b){
  detail=profilePane(b,detail);
- let e=recent(b.id),data=b.finance.map(k=>F[k]),aff=B.filter(v=>b.id!==v.id&&v.finance.length&&v.finance.some(k=>b.finance.includes(k)));
- let menu=[['overview','概览'],['products',isRetailer(b)?'商品资料':isBrandGroup(b)?'品牌与业务':'代表产品'],['history',isRetailer(b)?'渠道沿革':isBrandGroup(b)?'集团沿革':'品牌历史'],['market','五地合作'],['finance','财务'],['events','动态']],main='';
- if(!isProductBrand(b))menu=menu.filter(([k])=>k!=='market');
- const papers=studyRows(b.id);
- if(papers.length)menu.push(['study','研究资料 '+papers.length]);
- if(b.lite)menu=menu.filter(([k])=>k==='market'||k==='overview'||k==='study'||(k==='products'&&(showMagazineBrand(b.id)||outerwearFor(b.id).length))||(k==='finance'&&(b.finance.length||financeCount(b.id)||evidenceFor(b.id).routes.length||evidenceFor(b.id).issues.length))||(k==='events'&&(fullCount(b.id)||e.length||E.some(x=>x.related?.includes(b.id))))||papers.some(r=>r.cat===k));
- if(detail==='overview'||detail==='products')main+=outerwearProfile(b,detail==='overview')+magazineProfile(b,detail==='overview');
- if(detail==='overview')main+=observationsFor(b.id)+lensTeasers(lensItems().filter(x=>x.ids.includes(b.id)))+researchProfile(b.id)+issuerLinks(b)+brandStats(b)+closeLook(b)+associations(b)+retailNotes(b);
- if(detail==='events')main+=readerMix(e)+brandMonths(e);
+ const e=recent(b.id),data=b.finance.map(k=>F[k]),aff=B.filter(v=>b.id!==v.id&&v.finance.length&&v.finance.some(k=>b.finance.includes(k)));
+ const papers=studyRows(b.id),hasPaper=k=>papers.some(p=>p.cat===k);
+ const hasProducts=b.products.length||showMagazineBrand(b.id)||outerwearFor(b.id).length||hasPaper('products');
+ const hasHistory=b.history.length||hasPaper('history');
+ const hasFinance=!b.lite||data.length||financeCount(b.id)||evidenceFor(b.id).routes.length||evidenceFor(b.id).issues.length||hasPaper('finance');
+ const menu=[['overview','概览']];
+ if(hasProducts)menu.push(['products',isBrandGroup(b)?'业务':'产品']);
+ if(isProductBrand(b))menu.push(['market','市场']);
+ if(hasFinance)menu.push(['finance','财务']);
+ let main='';
+ if(detail==='overview'){
+  main+=observationsFor(b.id)+researchProfile(b.id)+marketDigest(e)+lensTeasers(lensItems().filter(x=>x.ids.includes(b.id)));
+  main+=issuerLinks(b)+retailNotes(b)+brandStats(b)+associations(b)+extraPanels(b);
+  main+=outerwearProfile(b,true)+magazineProfile(b,true);
+  if(!isProductBrand(b))main+=researchBox(b.id,'market',3);
+  if(LIB&&D.checks?.news?.partialIds?.includes(b.monitorAs||b.id))main+='<div class="modstatus">本轮检索覆盖有限</div>';
+ }
+ if(detail==='events')main+=profileEventFeed(b,e);
  if(detail==='study')main+=researchBox(b.id,'study',999);
- if(b.lite&&detail==='overview'){
- if(b.prices.length&&b.products.length)main+='<details class="liteQuotes"><summary>代表商品标价 · '+b.prices.length+' 条</summary>'+products(b)+'</details>';
- if(!isProductBrand(b))main+=researchBox(b.id,'market',3);
- if(data.length)main+=data.map(z=>financePanel(z)).join('');
- if(b.sources.length)main+='<div class="section row wrap">'+b.sources.map(q=>ext(q[1],q[0])).join('')+'</div>';
- main+=researchBox(b.id,'overview',3);
+ if(!b.lite&&['products','history','finance'].includes(detail))main+='<div class="modstatus">档案核对 '+esc(b.modules[detail].checkedAt)+'　·　'+({products:isBrandGroup(b)?'区分自有品牌与地区业务':'产品标签依据具体款式',history:'仅列已核对节点',finance:'按报表披露主体列示'})[detail]+'</div>';
+ if(detail==='products'){
+  if(b.products.length)main+=`<div class="sec row"><h2>${isRetailer(b)?'商品资料':isBrandGroup(b)?'品牌与业务':'代表产品'}</h2>${b.prices.length?'<small>当地标价，非成交价</small>':''}</div>`+products(b);
+  main+=outerwearProfile(b,false)+magazineProfile(b,false)+localProductRefs(b)
  }
- if(!b.lite&&['products','history','finance'].includes(detail))main+='<div class="modstatus">档案核对 '+esc(b.modules[detail].checkedAt)+'　·　'+({products:isBrandGroup(b)?'区分自有品牌与地区业务':'产品标签依据具体款式',history:'仅列已核对节点',market:'商品展示、配送、门店与经销分开标注',finance:'按报表披露主体列示'})[detail]+'</div>';
- if(!b.lite&&(detail==='overview'||detail==='products'))main+=`<div class="sec row"><h2>${isRetailer(b)?'商品资料':isBrandGroup(b)?'品牌与业务':'代表产品'}</h2><small>${b.prices.length?'标价按当地页面记录，非成交价':''}</small></div>`+products(b);
- if((detail==='overview'&&(!b.lite||e.length))||detail==='events'){
- let arr=e.filter(a=>detail==='overview'||(!+period||days(a.date)>=0&&days(a.date)<+period)&&inGroup(a,subkind));
- main+=`<div class="row wrap sec more"><h2>${detail==='overview'?'最近收录':'筛选结果 · '+arr.length+' 条'}</h2><span class="sp"></span>${detail==='overview'?btn('查看全部 '+icon('arrow'),'detail','events','text'):tabs('period',[['30','近 30 天'],['90','90 天'],['all','全部']],period)+opt('subkind','档案动态类别',[['','所有类别'],...groupChoices,...allKinds],subkind)}</div>`+
- (detail==='events'&&arr.length?eventBreakdown(arr):'')+(arr.length?arr.slice(0,detail==='overview'?3:999).map(e=>eventCard(e)).join(''):none(e.length?'当前时间或类别没有匹配动态':'本版还没有收录相关动态',e.length?'本版共收录 '+e.length+' 条，可调整日期或类别。':'资料覆盖有限，不能据此判断品牌近期没有活动。',detail==='events'&&(+period||subkind)?btn('查看全部历史','historyAll'):''))
- }
- if(detail==='events'||detail==='overview')main+=extraPanels(b);
- if(detail==='events')main+=groupContext(b.id);
- if(!b.lite&&(detail==='history'||detail==='overview'))main+=`<section class="section"><h2>重要节点</h2>${b.history.map(r=>`<div class="point"><time>${esc(r[0])}</time><p>${esc(r[1])}</p></div>`).join('')}</section>`;
+ if(detail==='history'&&b.history.length)main+=`<section class="section"><h2>重要节点</h2>${b.history.map(r=>`<div class="point"><time>${esc(r[0])}</time><p>${esc(r[1])}</p></div>`).join('')}</section>`;
  if(detail==='market'&&isProductBrand(b))main+=marketOverview(b);
  if(detail==='finance'){
- const extra=evidenceRows(b);main+=issuerLinks(b);
- if(data.length)main+=data.map(z=>financePanel(z)).join('');
- else main+='<div class="eventmix">暂未收录可比的年度报表。'+(financeCount(b.id)?'单年披露及补充资料另列。':'')+'</div>';
- main+=extra+observationsFor(b.id)+researchProfile(b.id);
+  const extra=evidenceRows(b);main+=issuerLinks(b);
+  if(data.length)main+=data.map(z=>financePanel(z)).join('');
+  else main+='<div class="eventmix">暂未收录可比的年度报表。'+(financeCount(b.id)?'单年披露及补充资料另列。':'')+'</div>';
+  main+=extra+observationsFor(b.id)+researchProfile(b.id)
  }
- if(detail==='products'||(b.lite&&detail==='overview'))main+=localProductRefs(b);
  main+=relatedNews(b,detail);
- if(detail!=='study'&&!(b.lite&&detail==='overview'))main+=researchBox(b.id,detail,detail==='overview'?2:8);
- if(b.lite&&!main)main='<p class="section">该栏目没有已核对的资料。</p>';
- return `<div class="row back">${btn('← 返回','back','','text')} <span class="sp"></span>${btn(icon('book',16,isStar(b.id))+(isStar(b.id)?'已关注':'关注'+(isRetailer(b)?'渠道店':isBrandGroup(b)?'集团':b.type)),'star',b.id,isStar(b.id)?'chip':'solid')}</div><div class="identity ${detail!=='overview'?'od-subhead':''}"><p>${esc([b.origin,b.place,b.year,isRetailer(b)?'渠道档案':isBrandGroup(b)?'集团档案':b.tier].filter(Boolean).join(' · '))}</p><h1>${esc(b.name)}</h1><p class="desc">${esc(b.intro)}</p><div class="row wrap"><span class="versionTag">${LIB?'本地工作台':'公开精选'}</span>${forReaders(b)}${[...b.cat,...b.sport.map(sceneLabel)].map(k=>'<span>'+esc(k)+'</span>').join('')}</div></div>
- ${detail==='overview'?profileContext(b)+latestShortcut(b):''}<div class="profgrid"><div class="panel"><div class="profiletabs">${tabs('detail',menu,detail)}<div class="edcount"><strong>${editionCount(b.id)}</strong>${btn('收录说明','scope','','text')}</div></div>${main}</div><aside>
- ${b.lite?'<section class="panel side"><h2>资料范围</h2><p>'+esc(isRetailer(b)?'渠道档案':isBrandGroup(b)?'集团档案':b.tier)+'。'+(b.finance.length?'按实际披露主体列示，报表所在地可能与品牌起源地不同。':'')+'</p>'+(LIB?btn('查所有报告','papers'):'')+'</section>':`<section class="panel side"><h2>关联主体</h2><h3>${esc(b.company||'暂未确认')}</h3><p>${esc(b.relation)}</p>${aff.length?'<h4>共用披露报表</h4><div class="row wrap">'+aff.map(v=>linkB(v.id,'tag')).join('')+'</div>':''}${data.map(z=>`<div class="summary"><small>${esc(z.label)} · ${esc(z.scope)}</small>${latestRevenue(z)}　${btn('查看财务','detail','finance','text')}</div>`).join('')}</section>
- <section class="panel side"><h2>核对资料</h2>${b.sources.map(s=>'<p>'+ext(s[1],s[0])+'</p>').join('')}<p>档案核查　${b.asof}</p><small>各项资料的原始出处放在对应栏目。单次核查不保证外部链接长期有效。</small></section>`}
- ${parallelBrands(b)}</aside></div>`
+ if(detail!=='study')main+=researchBox(b.id,detail,detail==='overview'?2:8);
+ if(!main&&detail!=='overview')main='<p class="section">该栏目没有已核对的资料。</p>';
+ const brief=detail==='overview';
+ const profileHead=`<div class="row back">${btn('← 返回','back','','text')}<span class="sp"></span>${btn(icon('book',16,isStar(b.id))+(isStar(b.id)?'已关注':'关注'+(isRetailer(b)?'渠道店':isBrandGroup(b)?'集团':b.type)),'star',b.id,isStar(b.id)?'chip':'solid')}</div>
+ <div class="identity od-identity ${brief?'':'od-subhead'}"><p>${esc([b.origin,b.place,b.year,isRetailer(b)?'渠道档案':isBrandGroup(b)?'集团档案':b.tier].filter(Boolean).join(' · '))}</p><h1>${esc(b.name)}</h1>${brief?'<p class="desc">'+esc(b.intro)+'</p>':''}</div>`;
+ const edition=`<div class="edcount"><strong>${editionCount(b.id)}</strong>${btn('收录说明','scope','','text')}</div>`;
+ const tabbar=`<div class="profiletabs od-archive-tabs">${menu.length>1||!brief?tabs('detail',menu,detail):''}${detail==='events'?edition:''}</div>`;
+ const tags=`<div class="od-subject-info"><span>${LIB?'本地工作台':'公开精选'}</span>${forReaders(b)}${[...b.cat,...b.sport.map(sceneLabel)].map(k=>'<span>'+esc(k)+'</span>').join('')}</div>`;
+ const sources=b.sources.map(s=>'<p>'+ext(s[1],s[0])+'</p>').join('');
+ const company=b.lite?
+  `<p>${esc(isRetailer(b)?'渠道档案':isBrandGroup(b)?'集团档案':b.tier)}。${data.length?'报表所在地可能与起源地不同。':''}</p>${LIB?btn('查所有报告','papers'):''}`:
+  `<h3>${esc(b.company||'暂未确认')}</h3><p>${esc(b.relation)}</p>${aff.length?'<h4>共用披露报表</h4><div class="row wrap">'+aff.map(v=>linkB(v.id,'tag')).join('')+'</div>':''}${data.map(z=>`<div class="summary"><small>${esc(z.label)} · ${esc(z.scope)}</small>${latestRevenue(z)}　${btn('查看财务','detail','finance','text')}</div>`).join('')}`;
+ const aside=`<aside>${parallelBrands(b)}<section class="panel side od-archive-info">${tags}${company}${sources?`<details><summary>档案来源 · ${b.sources.length}</summary>${sources}${b.asof?'<small>档案核查　'+esc(b.asof)+'</small>':''}</details>`:''}</section></aside>`;
+ return profileHead+(brief?profileShortcuts(b,e,hasHistory,papers)+profileContext(b):'')+`<div class="profgrid od-archive"><div class="panel">${tabbar}${main}${brief?edition:''}</div>${aside}</div>`
 }
 const years=[2021,2022,2023,2024,2025],metrics={rev:'营业收入',net:'净利润',yoy:'收入增速',margin:'净利率',inventory:'期末库存'},colors=['#007c6a','#3166a5','#bc552c','#8356a4'];
 function val(z,k,j){if(k==='margin')return z.id!=='blackdiamond'&&num(z.net[j])&&z.rev[j]>0?z.net[j]/z.rev[j]:null;return k==='yoy'?yoy(z.native?{rev:z.native.rev,skip:z.skip}:z,j):z[k]?.[j]??null}
@@ -616,7 +632,7 @@ function picker(word){
  return refs+Object.values(F).filter(z=>!q||hits.includes(z.id)||!exact.length&&[z.label,z.entity].some(s=>norm(s).includes(q))).sort((a,b)=>a.label.localeCompare(b.label,'en')).map(z=>`<button data-act="fin" data-v="${z.id}" class="optrow ${L.cmp.includes(z.id)?'picked':''}" aria-pressed="${L.cmp.includes(z.id)}"><div><b>${esc(z.label)}</b><small>${esc(z.scope)} · ${esc(B.filter(b=>b.finance.includes(z.id)).map(b=>b.name).join(' / '))}</small></div><span>${L.cmp.includes(z.id)?'✓':'＋'}</span></button>`).join('')||none('暂无相应报表','试试别名，或查欧洲财务地图。')}
 
 
-function favorites(){return heading('我的关注','只保存在当前浏览器。关注品牌、追踪事件或保存一组筛选条件。',btn('导出偏好','exportFav')+btn('导入偏好','importFav')+'<input type="file" accept="application/json" id="file" hidden>')+`<div class="homeGrid"><section class="panel">${researchUpdates()}${followedChecks(true)}<div class="sec row"><h2>关注动态</h2><small>${E.filter(hit).length} 条记录</small></div>${E.filter(hit).map(e=>eventCard(e)).join('')||none('暂无匹配动态','点击品牌旁的收藏图标，或在新闻下追踪后续。','<a class="solid" href="#find">选择品牌 →</a>')}</section><aside>
+function favorites(){return `<div class="favHead"><h1>我的关注</h1><details><summary>管理偏好</summary><div>仅保存在当前浏览器。${btn('导出偏好','exportFav')}${btn('导入偏好','importFav')}<input type="file" accept="application/json" id="file" hidden></div></details></div>`+`<div class="homeGrid"><section class="panel favMain">${attentionRows(5)}${researchUpdates()}${followedChecks(true)}<div class="sec row"><h2>关注动态</h2><small>${E.filter(hit).length} 条记录</small></div>${E.filter(hit).map(e=>eventCard(e)).join('')||none('暂无匹配动态','点击品牌旁的收藏图标，或在新闻下追踪后续。','<a class="solid" href="#find">选择品牌 →</a>')}</section><aside>
 <section class="side panel"><h2>关注品牌与集团 · ${L.stars.length}</h2>${L.stars.map(i=>'<div class="row watchRow">'+linkB(i)+'<span class="sp"></span>'+star(i)+'</div>').join('')||'<p>当前没有关注。</p>'}<a class="text" href="#find">＋ 添加关注</a></section>
 <section class="side panel"><h2>跟踪问题</h2>${L.questions.map(t=>{let a=E.filter(e=>track(e)===t);return `<div class="row watchRow">${btn(esc(t)+' · '+a.length,'event',a[0]?.id,'text')}<span class="sp"></span>${btn('取消','unwatch',t,'text')}</div>`}).join('')||'<p>追踪同一事件的后续。没有专门事件名时，按首个品牌和消息类别跟踪。</p>'}</section><section class="side panel"><h2>保存的筛选</h2>
 ${L.saved.map((z,i)=>`<div class="row watchRow">${btn(esc(z.label),'restore',i,'text')}<span class="sp"></span>${btn('删除','delete',i,'text')}</div>`).join('')||'<p>在“找品牌”中设置条件后保存。</p>'}</section></aside></div>`}
@@ -681,6 +697,7 @@ case 'newsFilters':{
  $('newsFilterBox').hidden=!newsFiltersOpen;return
 }
 case 'newsMode':
+ if(v!=='signals'&&kind.startsWith('signal:'))kind='';
  if(v==='faces'){range='all';newsState='';newsFiltersOpen=false}
  else if(newsMode==='faces')range='7';
  newsMode=v;nextN=15;syncNewsRoute();break;
@@ -700,7 +717,7 @@ case 'orb':flt=defaults();mode='globe';mapMobile=true;wide=false;AtlasMap.center
 case 'country':flt.country=flt.country===v?'':v;break;
 case 'mapmode':mode=v;if(v==='globe')AtlasMap.center(flt.country);break;
 case 'togglemap':if(innerWidth<=820)mapMobile=!mapMobile;else wide=!wide;break;
-case 'reset':flt=defaults();wide=false;AtlasMap.center();break;
+case 'reset':keepExtra=false;if($('advanceFind'))$('advanceFind').open=false;flt=defaults();wide=false;AtlasMap.center();break;
 case 'result':flt={...defaults(),word:$('q').value.trim()};$('suggest').hidden=true;$('q').blur();if(cur!=='find'){location.hash='find';return}break;
 case 'peers':return choosePeer(v);
 case 'clearOmit':flt.omit='';break;
@@ -728,7 +745,9 @@ case 'importFav':$('file').click();return
 }
 persist();render(true)
 }
+doc.addEventListener('toggle',e=>{if(e.target.id==='advanceFind'&&e.target.isConnected)keepExtra=e.target.open},true);
 function render(keep=false){
+ if(keep&&cur==='find'&&$('advanceFind'))keepExtra=$('advanceFind').open;
  let y=keep?scrollY:0,box=$('finQ'),s=box?.value||'',yy=$('picker')?.scrollTop||0,bb=doc.querySelector('.brands')?.scrollTop||0;
  const top=keep&&cur==='news'&&newsFiltersOpen?doc.querySelector('.newsControls')?.getBoundingClientRect().top:null;
  const openLeads=keep&&cur==='news'?new Map([...doc.querySelectorAll('.leadRow')].map(r=>[r.dataset.idea,[r.open,r.querySelector('.leadProof').open]])):null;
@@ -751,8 +770,9 @@ M.addEventListener('close',()=>{if(!M.open&&location.hash.startsWith('#story/'))
 doc.addEventListener('click',e=>{
  if(e.target===M){let r=M.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)M.close()}
  if(!e.target.closest('#search')||e.target.closest('a'))$('suggest').hidden=true;
+ if(e.target.closest('#suggest a'))$('q').blur();
  let b=e.target.closest('[data-act]');
- if(b?.dataset.act==='goEvent'){
+ if(b?.dataset.act==='goEvent'||b?.matches('a.signalSource')){
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   e.preventDefault()
  }
@@ -786,7 +806,16 @@ doc.addEventListener('change',async e=>{
 });
 doc.addEventListener('keydown',e=>{if(e.key==='Escape')$('suggest').hidden=true;if(M.open)return;
  if(e.key==='/'&&!e.target.matches('input,select,textarea')){e.preventDefault();$('q').focus()}
- if(e.target===$('q')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();let a=search(e.target.value);if(a.length>1&&a.some(b=>b.monitorAs===norm(e.target.value))){suggest();$('suggest').querySelector('a')?.focus();return}if(a.length===1||rankedResults(e.target.value).sorted[0]?.score===0){
+ if(e.target===$('q')&&e.key==='ArrowDown'&&!$('suggest').hidden){e.preventDefault();$('suggest').querySelector('a')?.focus();return}
+ if(e.target.closest('#suggest')&&['ArrowDown','ArrowUp','Escape'].includes(e.key)){
+  e.preventDefault();const rows=[...$('suggest').querySelectorAll('a')].filter(n=>n.getClientRects().length);
+  (e.key==='Escape'?null:rows[rows.indexOf(e.target)+(e.key==='ArrowUp'?-1:1)])?.focus();
+  if(e.key==='Escape'||(e.key==='ArrowUp'&&e.target===rows[0]))$('q').focus();
+  return
+ }
+ if(e.target===$('q')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();let a=search(e.target.value);const hits=deskResults(e.target.value);
+ if(answersFirst(rankedResults(e.target.value).sorted,hits)){suggest();$('suggest').querySelector('a')?.click();$('q').blur();return}
+ if(a.length>1&&a.some(b=>b.monitorAs===norm(e.target.value))){suggest();$('suggest').querySelector('a')?.focus();return}if(a.length===1||rankedResults(e.target.value).sorted[0]?.score===0){
  const dest=targetFor(a[0],rankedResults(e.target.value).hits.get(a[0].id)?.record);$('suggest').hidden=true;$('q').value='';if(location.hash===dest)route();else location.hash=dest
  }else if(a.length)act('result')}
 });
@@ -799,7 +828,8 @@ function route(){
  if(cur==='brand'&&pane==='market'&&!isProductBrand(byId[id])){
   pane='overview';history.replaceState(history.state,'','#brand/'+id)
  }
- if(cur==='brand'){if(last!=='brand')previous=last;loc=id;studyFilter=studyText=productMarket='';detail=(pane==='market'||((pane==='products'&&(showMagazineBrand(id)||outerwearFor(id).length))||(['products','history'].includes(pane)&&!byId[id].lite)))?pane:pane==='finance'?'finance':pane==='study'&&studyRows(id).length?'study':pane==='events'?'events':'overview';period='30';subkind='';if(last!=='brand'&&Object.keys(pageScroll).length)history.replaceState({local:true},'')}
+ if(cur==='brand'){if(last!=='brand')previous=last;loc=id;studyFilter=studyText=productMarket='';detail=(pane==='market'||(pane==='products'&&(byId[id].products.length||showMagazineBrand(id)||outerwearFor(id).length||studyRows(id).some(p=>p.cat==='products')))||(pane==='history'&&(byId[id].history.length||studyRows(id).some(p=>p.cat==='history'))))?pane:pane==='finance'?'finance':pane==='study'&&studyRows(id).length?'study':pane==='events'?'events':'overview';period='30';subkind='';if(last!=='brand'&&Object.keys(pageScroll).length)history.replaceState({local:true},'')}
+ if(cur==='find'&&last!=='brand'&&last!=='find')keepExtra=false;
  if(cur==='compare')restoreCompare(id);if(cur==='industry')readStatsHash(id);if(cur==='channels'){
   routeChannel(id);
   // Keep former company/retail bookmarks useful, including saved filter URLs.

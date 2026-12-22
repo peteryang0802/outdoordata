@@ -105,9 +105,10 @@ function lensLink(x,style=''){
  return `<a href="${caseHref(x)}" class="od-case-link ${style}"><span><small>${esc(x.kind)}　·　${esc(x.markets.join(' / '))}${x.due?'　·　'+esc(checkpointText(x)):''}</small>
  <b>${esc(x.title)}</b></span><span aria-hidden="true">→</span></a>`
 }
-function lensSummary(x){
+function lensSummary(x,related=[]){
+ const links=related.map(e=>`<a class="signalSource" data-act="event" data-v="${e.id}" href="#story/${e.id}">${esc(e.region)} · ${esc(e.actionStage||e.kind)}　${esc(excerpt(e)[0])} →</a>`).join('');
  return `<details class="od-idea" data-decision="${esc(x.decision)}"><summary><span class="od-caption"><b>${esc(x.decision)}</b>${esc(x.kind)} · ${esc(x.markets.join(' / '))}</span><strong>${esc(x.title)}</strong><span class="od-nudge">⌄</span></summary>
- <div class="od-short"><p>${esc(x.fact)}</p><p><b>下一步　</b>${esc(x.next)}</p>
+ <div class="od-short">${links}<p>${esc(x.fact)}</p><p><b>下一步　</b>${esc(x.next)}</p>
  <div class="od-sourceline">${ext(x.sources[0].url,'查看原文')}<a class="text" href="${caseHref(x)}">验证办法 →</a>${followLens(x)}</div></div></details>`
 }
 function lensTeasers(list,title='值得查的事'){
@@ -122,11 +123,12 @@ function followedChecks(full=false){
  const allRows=lensItems().filter(x=>x.due&&days(x.due)>=-7&&!['已结束'].includes(x.status)).sort((a,b)=>a.due.localeCompare(b.due));
  const changed=sel.filter(x=>L.lensRead?.[x.key]&&L.lensRead[x.key]!==versionsKey(x));
  if(full){
-  const sub=lensItems().filter(follow).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const sub=lensItems().filter(follow).sort((a,b)=>Number(changed.includes(b))-Number(changed.includes(a))||(a.due||'9999').localeCompare(b.due||'9999'));
   if(!sub.length)return '';
   return `<div class="od-checks"><h2>跟踪中的判断 <small>${sub.length}</small></h2>${sub.map(x=>`<div class="od-check"><a href="${caseHref(x)}"><small>${changed.includes(x)?'有更新 · ':''}${esc(checkpointText(x))}${!sel.includes(x)?' · 关注关联':''}</small><b>${esc(x.title)}</b></a>${followLens(x)}</div>`).join('')}</div>`
  }
- const shortlist=all([...changed,...allRows]);
+ const picked=new Set(issueItems().filter(p=>p.event).map(p=>p.event.id));
+ const shortlist=all([...changed,...allRows.filter(x=>!x.events.some(id=>picked.has(id)))]);
  const newNotes=changedResearch();
  if(newNotes.length)return `<a href="#fav" class="od-notify">${newNotes.length} 条关注的研究已修订　查看变化 →</a>`;
  if(!shortlist.length)return '';
@@ -147,7 +149,7 @@ function casePage(x){
  <h1>${esc(x.title)}</h1>
  <div class="od-verdict"><b>${x.decision==='立即核对'?'安全提醒':'建议'}　${esc(x.decision)}</b><p>${esc(x.next)}</p></div>
  ${active?`<div class="od-update"><b>${esc(checkpointText(x))}</b> ${esc(x.delta||x.dueText||'')}${x.delta&&x.dueText?'<p>'+esc(x.dueText)+'</p>':''}</div>`:''}
- ${slot('已确认的事实',x.fact)}
+ ${milestonesForCase(x)}${slot('已确认的事实',x.fact)}
  <div class="od-reason">事实依据 · ${esc(x.level)}　${esc(x.reason)}<div class="od-sourceline">${lensRefs(x)}</div></div>
  ${x.key==='trail-first'?'<p><a class="text" href="#industry/prices?market=中国&word=越野跑鞋">核对中国越野跑鞋标价和活动价 →</a></p>':''}
  ${slot('需要具备什么条件',x.condition)}${slot('要算哪些成本',x.cost)}${slot('怎么判断有效',x.metric)}${slot('什么情况要改判断',x.stop)}
@@ -177,7 +179,7 @@ document.addEventListener('input',caseFilter);
 document.addEventListener('change',caseFilter);
 function newsIntro(){
  if(area||newsState||kind||kw||dateMode!=='all'||newsMode!=='all'||!['7','since'].includes(range)){
-   const title=[area,newsMode==='signals'?'机会信号':newsMode==='watched'?'我的关注':newsMode==='faces'?'新面孔':'动态',newsDates().find(t=>t[0]===range)?.[1]].filter(Boolean).join(' · ');
+   const title=[area,newsMode==='signals'?'经营变化':newsMode==='watched'?'我的关注':newsMode==='faces'?'关注外的活跃品牌':'动态',newsDates().find(t=>t[0]===range)?.[1]].filter(Boolean).join(' · ');
    return `<div class="od-scope"><h1>${esc(title)}</h1><a data-act="homeEdition" href="#news">回到今日</a></div>`
  }
  return todayPanel()+followedChecks()
@@ -186,12 +188,12 @@ function opportunityFeed(rows){
  const lookups=new Set(rows.map(e=>e.id)), allTopics=lensItems();
  const ideas=allTopics.filter(x=>x.events.some(i=>lookups.has(i)));
  const matching=rows.filter(e=>!ideas.some(x=>x.events.includes(e.id)));
- const topics=ideas.sort((a,b)=>Number(b.decision==='立即核对')-Number(a.decision==='立即核对')).map(x=>lensSummary(x)).join('');
+ const topics=ideas.sort((a,b)=>Number(b.decision==='立即核对')-Number(a.decision==='立即核对')).map(x=>lensSummary(x,rows.filter(e=>x.events.includes(e.id)))).join('');
  const manual=allTopics.filter(x=>!x.events.length&&(!area||x.markets.includes(area)));
  const open=manual.length&&!kw&&!kind&&!newsState?`<div class="od-topics"><small>专题 · 不限发布时间</small>${manual.map(x=>lensLink(x)).join('')}</div>`:'';
- return `<div class="od-deckhead"><b>${rows.length} 条动态</b><a href="#research/cases">全部经营案例 →</a></div>`+
- (topics?'<section class="od-ideas">'+topics+'</section>':'')+(matching.length?signalList(matching):'')+
- (!rows.length?none('这组条件下暂无机会信号','只统计已收录、已分类的动态。可以扩大日期范围。'):'')+open
+ return `<div class="od-deckhead"><b>${kind.startsWith('signal:')?esc(kind.slice(7))+' · ':''}${rows.length} 条动态</b><a href="#research/cases">全部经营案例 →</a></div>`+
+ (topics?`<div class="signalCount">${rows.length-matching.length} 条收进 ${ideas.length} 个案例${matching.length?'，另有 '+matching.length+' 条独立动态':''}</div><section class="od-ideas">${topics}</section>`:'')+(matching.length?signalList(matching):'')+
+ (!rows.length?none('这组条件下暂无经营变化','只统计已收录、已分类的动态。可以扩大日期范围。'):'')+open
 }
 function trackLensAction(v){
  const x=lensByKey(v);if(!x)return;

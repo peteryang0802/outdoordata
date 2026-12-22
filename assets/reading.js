@@ -10,6 +10,7 @@ function primaryNav(k){
  `<a href="#${id}" ${topRoute(k)===id?'class="active" aria-current="page"':''}>${icon(id==='research'?'industry':id)}${label}</a>`).join('')
 }
 function innerNav(k){
+ if(k==='research'&&location.hash.split('/')[1])return '';
  const links=topRoute(k)==='research'?[['research','研究判断'],['industry','行业数据'],['compare','财务对比']]:
  ['find','channels'].includes(k)?[['find','品牌与地图'],['channels','渠道关系']]:[];
  return !links.length?'':`<nav class="shelves" aria-label="栏目">${links.map(([id,title])=>`<a href="#${id}" ${k===id?'aria-current="page"':''}>${title}</a>`).join('')}</nav>`
@@ -43,24 +44,27 @@ function editionChanges(){
  '<p class="hint">只计公开后发生实质变化的判断。首次发布和复核未变均不计入。</p><a class="text" href="#research">查看全部研究 →</a>')
 }
 function dailyOverview(stamp,today){
- const fresh=E.filter(e=>e.added===stamp).length,changed=editionRevisions(stamp).length;
+ const entries=E.filter(e=>e.added===stamp),fresh=entries.length;
+ const sameDay=entries.filter(e=>e.date===stamp&&e.basis==='公开日期').length;
+ const changed=editionRevisions(stamp).length;
  const opportunities=E.filter(e=>signalRank(e)>=0&&days(e.date)>=0&&days(e.date)<7).length;
  return `<div class="morningStats" role="group" aria-label="${today?'今日':'本期'}速览">
-  <a href="#news/all?period=${today?'fresh':'edition'}"><span>${today?'今日':'本期'}收录</span><b>${fresh}</b></a>
+  <a href="#news/all?period=${today?'fresh':'edition'}"><span>${today?'今日':'本期'}收录</span><b>${fresh}<small>当日发布 ${sameDay}</small></b></a>
   ${changed?`<button data-act="editionChanges"><span>判断修订</span><b>${changed}</b></button>`:''}
-  <a href="#news/signals?period=7"><span>机会信号</span><b>${opportunities}<small>近7天</small></b></a>
-  <a href="#news/faces" title="近 90 天的活跃或新市场线索，以及近 180 天的资本变动，排除已关注品牌"><span>近期新面孔</span><b>${faceRows(E).length}</b></a>
+  <a href="#news/signals?period=7"><span>经营变化</span><b>${opportunities}<small>近7天</small></b></a>
+  ${changed?'':`<a href="#news/faces" title="不含已关注品牌，按近 90 天活动或近 180 天资本变化"><span>关注外活跃</span><b>${faceRows(E).length}<small>品牌</small></b></a>`}
  </div>`
 }
 function todayPanel(){
  const stamp=D.reading?.date||D.time.slice(0,10),today=stamp===date;
- const items=issueItems(),w=weeklyList()[0],clock=D.time.slice(11,16);
+ const items=issueItems(),w=weeklyList()[0],cutoff=D.checks?.news?.until,clock=cutoff?.startsWith(stamp)?cutoff.slice(11,16):D.time.slice(11,16);
  const entry=({t,event},i)=>{
-  const label=event?(event.date===stamp&&today?'今日发布':event.date.slice(5))+' · '+t.tag:(t.checked===stamp?(t.tag.includes('季度')?t.tag:'专题解读'):'持续跟踪');
+  const label=event?(event.date===stamp&&today&&event.basis==='公开日期'?'今日发布':event.date.slice(5))+' · '+t.tag:(t.checked===stamp?(t.tag.includes('季度')?t.tag:'专题解读'):'持续跟踪');
+  const related=event&&lensByEvent(event).find(x=>x.due&&days(x.due)>=-7&&x.status!=='已结束');
   const ref=event?`<a class="leadEvent" data-act="goEvent" data-v="${esc(event.id)}" href="#story/${esc(event.id)}">对应事件 ↓</a>`:'';
   return `<details class="leadRow" data-idea="${esc(t.key)}" ${i===0?'open':''}><summary>
     <span class="leadIndex">0${i+1}</span><span><span class="leadMeta">${esc(label)} <span>可信度${trust(t)}</span>${ref}</span>
-    <strong>${esc(t.title)}</strong></span><span class="turn" aria-hidden="true">⌄</span>
+    <strong>${esc(t.title)}</strong>${related?'<small class="nextHint"><a href="'+caseHref(related)+'">'+esc(checkpointText(related))+'</a></small>':''}</span><span class="turn"  aria-hidden="true">⌄</span>
    </summary><div class="leadBrief">
    <div class="leadFact">${proofMoney(t.proof[0]?.text||t.why||t.reason)}</div>
    <details class="leadProof"><summary>查看依据 · ${t.proof.length} 条</summary>${noteDetail(t)}</details>
@@ -68,7 +72,7 @@ function todayPanel(){
  };
  const prev=items.length&&items.every(i=>i.t.checked!==stamp&&i.event?.date!==stamp);
  return `<section class="morning" aria-label="本期重点">
- <div class="briefHead"><h1>${today?'今日重点':'最近一期'}</h1><time datetime="${esc(stamp)}">${esc(stamp)} · ${esc(clock)} 北京时间</time></div>
+ <div class="briefHead"><h1>${today?'今日重点':'最近一期'}</h1><time datetime="${esc(stamp)}">${esc(stamp)} · ${cutoff?.startsWith(stamp)?'检索至 ':''}${esc(clock)} 北京时间</time></div>
  ${dailyOverview(stamp,today)}
  ${prev||!items.length?'<p class="oldBrief">本期暂无足以改变判断的新证据。'+(items.length?'以下事项仍在跟踪。':'')+'</p>':''}
  ${items.map(entry).join('')}
@@ -78,7 +82,7 @@ function todayPanel(){
 function latestShortcut(b){
  const e=recent(b.id)[0],prod=isProductBrand(b);
  return `<section class="fastInfo">${e?`<button class="lastChange" data-act="event" data-v="${esc(e.id)}"><span>最近动态 · ${esc(e.date)}</span><strong>${esc(e.title)} →</strong></button>`:`<span>${E.some(q=>q.impactIds?.includes(b.id))?'暂无品牌单独动态':'本版暂未收录相关动态'}</span>`}
- ${prod?`<div><a href="#brand/${esc(b.id)}/market/中国">中国市场 →</a></div>`:''}</section>`
+ ${prod?`<div><a href="#brand/${esc(b.id)}/market/中国">中国市场 →</a></div>`:''}</section>${retailIssue(b)}`
 }
 function weeklyFigure(w){
  if(!w.chart)return '';
@@ -101,6 +105,7 @@ function researchLink(t){
 }
 function researchPage(){
  const slug=location.hash.split('/')[1]||'',list=readerNotes(),weeks=weeklyList(),w=weeks[0];
+ if(slug==='retail')return `<article class="deepRead retailIndex"><div class="deepBar"><a href="#research">← 全部研究</a></div><h1>六家海外零售商，生意怎么样？</h1><p>美国看销售和利润能否一起增长，日本看新店、老店和客单价，欧洲看服务量能否转成收入。各家公司披露的范围和时间不同。</p>${retailMonitor(true)}</article>`;
  if(slug.split('?')[0]==='cases')return caseShelf();
  if(slug==='case')return casePage(lensByKey(location.hash.split('/')[2]));
  if(slug){
@@ -120,7 +125,7 @@ function researchPage(){
    <div>${entries.map(researchLink).join('')}</div></details>`:'';
  }).join('');
  return `<div class="researchShelf">
- ${trackShelf()}
+ ${weekReview()}${trackShelf()}${retailMonitor()}
  ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　·　${esc(w.t.period||w.t.basis)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
  ${highlights.length?`<section class="readGroup research-highlights"><h2>近期专题</h2>${highlights.map(researchLink).join('')}</section>`:''}
  <section class="research-catalog" aria-label="研究目录"><h2>按议题查研究</h2><div class="readColumns">${groups}</div></section>
@@ -251,19 +256,19 @@ function trackFigure(t){
   const pctText=n=>(n>0?'+':'')+n.toFixed(1)+'%';
   return `<figure class="trackFig"><figcaption>库存下降的公司里，有多少家亏损？</figcaption>
   <div class="trackKey"><span>其中亏损</span><span>库存下降</span><small>固定样本 ${n} 家</small></div>
-  ${rows.map(line).join('')}
+  ${rows.map(line).join('')}${lossBreakdown(members,last)}
   <details><summary>查 ${last} 年每家公司的账目</summary>
   <p>按公司原币同比。点公司名可看来源。存货按年末账面金额计算。</p>
   <div class="trackFirm"><span>经营公司</span><span>收入</span><span>存货</span><span>净利</span></div>
-  ${[...members].sort((a,b)=>a.stock-b.stock).map(m=>`<div class="trackFirm">${ext(D.fin[m.id].online,m.name)}<span>${pctText(m.rev)}</span><span>${pctText(m.stock)}</span><span class="${m.loss?'isLoss':''}">${m.loss?'亏损':'非负'}</span></div>`).join('')}</details></figure>`
+  ${[...members].sort((a,b)=>a.stock-b.stock).map(m=>`<div class="trackFirm">${ext(D.fin[m.id].online,m.name)}<span>${pctText(m.rev)}</span><span>${pctText(m.stock)}</span><span class="${m.loss?'isLoss':''}">${m.loss?profitDirection(m,last)||'亏损':'非负'}</span></div>`).join('')}</details></figure>`
  }
- return `<figure class="trackFig"><figcaption>${esc(item.caption)}</figcaption>${item.rows.map(x=>`<div class="trackPair"><span>${esc(x.label)}</span><strong>${esc(x.value)}</strong></div>`).join('')}</figure>`
+ return `<figure class="trackFig"><figcaption>${esc(item.caption)}</figcaption>${item.rows.map(x=>`<div class="trackPair"><span>${esc(x.label)}</span><strong>${esc(x.value)}</strong></div>`).join('')}${contributionReadout(item)}</figure>`
 }
 function trackDetails(t){
  const item=D.tracks?.find(x=>x.key===t.key);
  if(!item)return '';
  const open=item.milestones.filter(m=>!m.result),closed=item.milestones.filter(m=>m.result);
- const next=[...open.map(m=>m.due),item.due].sort()[0];
+ const next=item.due;
  const byDate=m=>{
   const src=D.research.sources[m.ref],prior=m.result;
   const link=prior?ext(m.resultUrl,m.resultBy):m.case?`<a href="#research/case/${esc(m.case)}">看原始依据 →</a>`:ext(src.url,src.by);
@@ -272,10 +277,94 @@ function trackDetails(t){
   <p>${esc(prior||m.task)}</p>${prior?'<small>核对日 '+esc(m.checked)+' </small>':''}${link}</div>`
  };
  const related=item.related.map(key=>readerNotes().find(x=>x.key===key&&x.change!=='推翻')).filter(Boolean);
- return `<section class="trackingMore">
- <h2>跟踪进度</h2><p>${item.blocked?'资料待补核。':next<=date?'已到复核日。':'下次复核 '+esc(next)+'。'}每 ${item.days} 天复查，重要变化随时更新。</p>
- ${open.length||closed.length?`<details><summary>${open.length?'先看 '+esc(open[0].title):'回访记录'} · 共 ${item.milestones.length} 项</summary>
+ return `${t.key==='global-channel-mix'?retailMonitor():''}<section class="trackingMore">
+ <h2>跟踪进度</h2><p>${item.blocked?'资料待补核。':next<=date?'已到复核日。':'专题下次复核 '+esc(next)+'。'}每 ${item.days} 天复查，重要变化随时更新。</p>
+ ${open.length||closed.length?`<details><summary>${open.length?esc(open[0].due)+' · '+esc(open[0].title):'回访记录'} · 共 ${item.milestones.length} 项</summary>
  <p>以下是本站核查日期。到期后须有原文才能确认结果。</p>${closed.map(byDate).join('')}${open.map(byDate).join('')}</details>`:''}
  ${related.length?'<h2>对照阅读</h2>'+related.map(researchLink).join(''):''}
  <a class="text" href="#research">返回海外跟踪 ↑</a></section>`
 }
+
+// Specific promises have independent dates. A calendar reminder never confirms an outcome.
+function caseSteps(key){
+ return (D.tracks||[]).flatMap(t=>t.milestones).filter(m=>m.case===key).sort((a,b)=>a.due.localeCompare(b.due))
+}
+function milestonesForCase(x){
+ const steps=caseSteps(x.key),open=steps.filter(m=>!m.result),next=open[0];
+ if(!steps.length)return '';
+ const caption=next?(next.due<=date?'到期待核':'下次核对')+' · '+next.due:'已回查 '+steps.length+' 次';
+ return `<details class="promise"><summary>${caption}</summary>${steps.map(m=>`<p><strong>${esc(m.due)}</strong> ${esc(m.result||m.task)} ${m.result&&m.resultUrl?ext(m.resultUrl,m.resultBy||'核对原文'):''}</p>`).join('')}</details>`
+}
+function attentionRows(limit){
+ const tasks=new Map();
+ function add(due,title,href){
+  if(!due||!title)return;
+  const prev=tasks.get(href);
+  if(!prev||prev.due>due)tasks.set(href,{due,title,href})
+ }
+ const isPicked=key=>Object.hasOwn(L.researchReads,key);
+ const cases=new Set(lensItems().filter(x=>L.lenses.includes(x.key)||x.ids.some(isStar)||x.events.some(i=>E.some(e=>e.id===i&&L.questions.includes(track(e))))).map(x=>x.key));
+ for(const key of cases){
+  const item=lensByKey(key);
+  if(item.status!=='已结束')add(item.due,item.title,caseHref(item))
+ }
+ for(const t of D.tracks||[]){
+  const picked=isPicked(t.key);
+  if(picked)add(t.due,t.label+' · 专题复核','#research/'+t.key);
+  for(const m of t.milestones){
+   if(m.result||!(picked||cases.has(m.case)))continue;
+   const c=m.case&&lensByKey(m.case);
+   add(m.due,m.title,c?caseHref(c):'#research/'+t.key)
+  }
+  for(const r of t.retail||[])if(isStar(r.id))add(r.due,brand(r.id)+' · 经营复核','#brand/'+r.id)
+ }
+ const due=[...tasks.values()].sort((a,b)=>a.due.localeCompare(b.due));
+ if(!due.length)return '';
+ const row=r=>`<a href="${esc(r.href)}"><time>${r.due<=date?'待核 · ':''}${esc(r.due)}</time><span>${esc(r.title)}</span></a>`;
+ return `<section class="nextSteps">${limit>2?'<h2>核对日程</h2>':''}${due.slice(0,limit).map(row).join('')}${limit>2&&due.length>limit?'<details><summary>其余 '+(due.length-limit)+' 项</summary>'+due.slice(limit).map(row).join('')+'</details>':''}</section>`
+}
+function retailFact(r){
+ const notes=r.notes,now=notes?.at(-1);
+ if(!now)return '';
+ const card=n=>`<div class="retailFact"><small>${esc(n.period)}　${ext(n.url,'核对原文')}</small><p>${esc(n.fact)}</p><p class="retailLimit">${esc(n.limit)}</p></div>`;
+ const history=(notes.length>1?`<details><summary>上次怎么看</summary>${notes.slice(0,-1).reverse().map(card).join('')}</details>`:'');
+ return card(now)+history
+}
+function retailMonitor(full=false){
+ const rows=(D.tracks||[]).flatMap(t=>t.retail||[]);
+ if(!rows.length)return '';
+ const head=full?'':`<a class="retailPerm" href="#research/retail">打开完整对照 →</a>`;
+ const line=r=>`<div><b>${linkB(r.id)}</b>${retailFact(r)}<p><b>下次看</b>　${esc(r.question)}</p><small>${esc(r.checked)} 已核 · ${r.due?esc(r.due)+(r.due<=date?' 待核':' 复核'):''}</small></div>`;
+ const body=rows.map(line).join('');
+ return full?`<section class="retailGuide">${body}</section>`:`<details class="retailGuide"><summary>海外零售跟踪 <span>${rows.length} 家</span></summary>${head}${body}</details>`
+}
+function retailIssue(b){
+ const item=(D.tracks||[]).flatMap(t=>t.retail||[]).find(r=>r.id===b.id);
+ return item?`<section class="retailIssue"><b>经营跟踪</b>${retailFact(item)}<p><b>下次看</b>　${esc(item.question)}</p><small>${item.due?esc(item.due)+(item.due<=date?' 待核':' 复核')+'　':''}<a href="#research/retail">看六家零售商 →</a></small></section>`:''
+}
+function weekReview(){
+ const changed=readerNotes().filter(t=>days(t.checked)>=0&&days(t.checked)<7&&editionRevisions(t.checked,[t]).length);
+ if(!changed.length)return '';
+ return '<details class="retailGuide"><summary>近 7 天有 '+changed.length+' 项判断改变</summary>'+changed.map(t=>'<div>'+researchLink(t)+'<p>'+esc(t.delta||t.reason)+'</p></div>').join('')+'</details>'
+}
+function profitDirection(m,year){
+ const f=D.fin[m.id],j=f?.ends?.findIndex(d=>d?.startsWith(String(year)+'-'));
+ if(!(j>0)||!f.native?.net)return '';
+ const [prev,now]=f.native.net.slice(j-1,j+1);
+ if(!num(prev)||!num(now)||now>=0)return '';
+ return prev>=0?'转亏':now>prev?'减亏':now<prev?'亏损扩大':'持平'
+}
+function lossBreakdown(members,last){
+ const losses=members.filter(m=>m.stock<0&&m.loss);
+ const grouped=['减亏','亏损扩大','转亏','持平'].map(label=>({label,firms:losses.filter(m=>profitDirection(m,last)===label)})).filter(g=>g.firms.length);
+ if(!losses.length||grouped.reduce((sum,g)=>sum+g.firms.length,0)!==losses.length)return '';
+ return `<div class="cohortNote"><b>${last} 年降库存又亏损的 ${losses.length} 家</b><div>${grouped.map(g=>`<span>${g.firms.length} 家${g.label}</span>`).join('')}</div><small>按原币净利润与上年比较。下方可逐家核对。</small></div>`
+}
+function contributionReadout(item){
+ const items=item.rows?.filter(r=>num(r.contribution))||[];
+ if(!items.length)return '';
+ const above=items.filter(r=>r.contribution>100).map(x=>esc(x.label));
+ const lead=above.length?above.join('、')+' 的批发增量抵消了其他渠道的下滑，还带动总销售额增长。':'对照批发与公司整体增长。';
+ return `<div class="cohortNote"><b>${lead}</b><details><summary>批发贡献了多少销售增量？</summary>${items.map(r=>`<div class="trackPair"><span>${esc(r.label)}</span><strong>${r.contribution}%</strong></div>`).join('')}<p>批发销售增量 ÷ 公司销售净增量，只算整体增加且口径可比的期间。超过 100% 表示其他渠道合计减少。批发出货量不能代替门店实际售出量。</p></details></div>`
+}
+

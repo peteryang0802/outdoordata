@@ -93,38 +93,83 @@ function matrixRows(){
   return {b,zones,rel}
  }).filter(({b,rel,zones})=>(!q||productNameMatch(b,q)||rel.some(r=>norm([r.operator,r.mode,r.note].join(' ')).includes(q)))&&(!f.focus||f.focus==='core'&&zones[0].some(businessOperator)||f.focus==='fivecore'&&zones.every(z=>z.some(businessOperator))||f.focus==='five'&&zones.every(z=>z.some(opCandidate))||f.focus==='china'&&zones[0].some(opCandidate)||f.focus==='missing'&&!zones[0].some(opCandidate)||f.focus==='exclusive'&&zones[0].some(r=>opCandidate(r)&&r.exclusive==='独家')))
 }
+
+function matrixCell(k,z,b){
+ const r=z[0],level=z.some(opCandidate)?Math.max(...z.map(relLevel)):relLevel(r);
+ const name=!r?'暂无可核实记录':level===1?r.status:r.operator||(r.channel==='经销'?'分地区经销':relBadge(r));
+ const second=!r?'':(r.market===k?'':r.market+' · ')+(level===1?[r.operator,partnerMode(r)].filter(Boolean).join(' · '):level===2&&r.channel==='零售商'?'零售记录':name===publicMode(r)?'经营方待查':publicMode(r));
+ return `<a class="mcell tier${level}" data-country="${k}" href="#brand/${b.id}/market/${k}" aria-label="${esc(b.name+' · '+k+' · '+name+' '+second+'，查看依据')}" title="${esc(k+' · '+name+' '+second)}"><b>${esc(name)}</b>${second?'<small>'+esc(second)+'</small>':''}</a>`
+}
+const defaultChLimit=()=>matchMedia('(max-width: 820px)').matches?6:15;
+let chLimit=defaultChLimit(),chMoreOpen=false;
+const nextCh=n=>n>chLimit?`<button class="soft morech" data-morech>继续查看 · 还剩 ${n-chLimit} 条</button>`:'';
+function pinnedBrands(){return all(chFilter.pin.split(',').filter(id=>isProductBrand(byId[id]))).slice(0,3)}
+function pinnedMatrix(ids,shown){
+ if(!ids.length)return '';
+ const items=ids.map(id=>byId[id]);
+ const tags=items.map(b=>`<button class="od-pin-clear" aria-label="取消对比 ${esc(b.name)}" data-pin="${esc(b.id)}">${esc(b.name)} ×</button>`).join('');
+ const lines=shown.map(k=>`<div class="od-compare-market"><strong>${k}</strong>${items.map(b=>matrixCell(k,inZone(brandRelations(b.id),k),b)).join('')}</div>`).join('');
+ return `<section class="od-pinned panel"><div class="od-pins-top"><b>${ids.length===1?'再选一个品牌':'已选品牌对照'}</b><button class="text" data-pin="">清空</button></div><div class="od-mxcompare" style="--pinned:${ids.length}"><div class="od-pins">${tags}</div>${ids.length>1?lines:'<small>可换关键词继续添加，最多比较 3 家。</small>'}</div></section>`
+}
 function matrixPanel(){
- const arr=matrixRows();
+ const arr=matrixRows(),ids=pinnedBrands(),shown=chFilter.zone==='all'?mainMarkets:[chFilter.zone];
  if(chFilter.sort==='name')arr.sort((x,y)=>x.b.name.localeCompare(y.b.name,'en'));
  else if(chFilter.sort!=='original'){
-  const score=entry=>entry.zones.reduce((t,z)=>t+(z.some(opCandidate)?15:z.length?1:0),0);
+  const score=entry=>entry.zones.reduce((t,z,j)=>t+((shown.length===1&&shown[0]===mainMarkets[j])?100:1)*(z.some(opCandidate)?15:z.length?1:0),0);
   arr.sort((x,y)=>score(y)-score(x))
  }
- function cell(k,z,b){
-  const r=z[0],level=z.some(opCandidate)?Math.max(...z.map(relLevel)):relLevel(r);
-  const name=!r?'暂缺资料':level===1?r.status:r.operator||(r.channel==='经销'?'分地区经销':relBadge(r));
-  const second=!r?'':(r.market===k?'':r.market+' · ')+(level===1?[r.operator,partnerMode(r)].filter(Boolean).join(' · '):level===2&&r.channel==='零售商'?'零售记录':name===publicMode(r)?'经营方待查':publicMode(r));
-  return `<a class="mcell tier${level}" data-country="${k}" href="#brand/${b.id}/market/${k}" title="${esc(k+' · '+name+' '+second)}"><b>${esc(name)}</b><small>${esc(second)}</small></a>`
- }
- const headers=mainMarkets.map((k,j)=>`<div>${k}<small>${arr.filter(v=>v.zones[j].some(opCandidate)).length} 个有经营方</small><small>其中 ${arr.filter(v=>v.zones[j].some(businessOperator)).length} 个有经营或分销依据</small></div>`).join('');
- const rows=arr.slice(0,chLimit).map(({b,zones})=>`<article class="mxrow"><a class="mxname" href="#brand/${b.id}/market">${esc(b.name)}<small>${esc([b.origin,b.category].filter(Boolean).join(' · '))}</small></a>${zones.map((z,j)=>cell(mainMarkets[j],z,b)).join('')}</article>`).join('');
- return `<div class="mxsum"><b>${arr.length} 个品牌</b><small>至少一地查到经营方 ${arr.filter(v=>v.zones.some(z=>z.some(opCandidate))).length} 个　五地均查到 ${arr.filter(v=>v.zones.every(z=>z.some(opCandidate))).length} 个</small>${[4,3,2,1,0].map(l=>`<span class="tier${l}">${matrixKeys[l]}</span>`).join('')}</div><p class="mxhint">每格先列一条主要记录。点开可查其他合作方、产品线、授权期限和原文。经营方含网店运营方，单有网店不算取得当地经销权。欧洲查到其中一国即计入。</p>${arr.length?`<div class="matrix panel"><div class="mxrow mxhead"><div>品牌 / 起源地</div>${headers}</div>${rows}</div>`:none('没有符合条件的品牌','试试其他品牌名或合作方。')}${nextCh(arr.length)}`
+ const headers=shown.map(k=>`<div>${k}<small>${arr.filter(v=>v.zones[mainMarkets.indexOf(k)].some(opCandidate)).length} 个有经营方</small></div>`).join('');
+ const rows=arr.slice(0,chLimit).map(({b,zones})=>`<article class="mxrow"><div class="od-mxname"><a class="mxname" href="#brand/${b.id}/market">${esc(b.name)}<small>${esc([b.origin,b.category].filter(Boolean).join(' · '))}</small></a><label><input type="checkbox" data-compare-brand="${esc(b.id)}" aria-label="对比 ${esc(b.name)}" ${ids.includes(b.id)?'checked':''}>对比</label></div>${shown.map(k=>matrixCell(k,zones[mainMarkets.indexOf(k)],b)).join('')}</article>`).join('');
+ const n=arr.filter(v=>shown.some(k=>v.zones[mainMarkets.indexOf(k)].some(opCandidate))).length;
+ const summ=`<div class="mxsum"><b>${arr.length} 个品牌</b><small>${shown.length===1?shown[0]:'至少一地'}查到经营方 ${n} 个</small><details><summary>统计口径</summary><div>${[4,3,2,1,0].map(l=>`<span class="tier${l}">${matrixKeys[l]}</span>`).join('')}</div><p>五地均查到经营方 ${arr.filter(v=>v.zones.every(z=>z.some(opCandidate))).length} 个。经营方含网店运营方，有网店不代表取得经销权。欧洲查到其中一国即计入。每格先列主要记录，点开查其他合作方与原文。</p></details></div>`;
+ return pinnedMatrix(ids,shown)+summ+(arr.length?`<div class="matrix od-matrix panel ${shown.length===1?'od-single':''}"><div class="mxrow mxhead"><div>品牌 / 起源地</div>${headers}</div>${rows}</div>`:none('没有符合条件的品牌','试试其他品牌名或合作方。'))+nextCh(arr.length)
 }
-let chLimit=42;
-const nextCh=n=>n>chLimit?`<button class="soft morech" data-morech>继续查看 · 还剩 ${n-chLimit} 条</button>`:'';
+function chSelect(k,label,ls){
+ return opt('ch-'+k,label,[['',label],...ls],chFilter[k]).replace('data-k=','data-ch=')
+}
+function channelHeader(records,options,filters){
+ const f=chFilter,filtered=filters.filter(key=>f[key]).length;
+ const actions=records?'<button class="text" data-chexport>导出结果</button>':'<button class="text" data-mxexport>导出五地对照</button>';
+ const current=records?'逐条查证':'品牌对照';
+ const alt=records?'<a class="text" href="#channels">品牌对照 →</a>':'<a class="text" href="#channels/view=records">逐条查证 →</a>';
+ const primary=records?chSelect('market','经营市场',all([...mainMarkets,...productRelations().map(r=>r.market)])):opt('ch-zone','对照市场',[['all','五地对照'],...mainMarkets],f.zone).replace('data-k=','data-ch=');
+ return `<div class="od-ch-tools"><div class="chquick"><h1>${current}</h1>${alt}</div>
+ <div class="od-ch-main">${primary}<input id="chQ" type="search" class="in" value="${esc(f.q)}" placeholder="搜品牌或合作方" aria-label="查品牌或合作方"></div>
+ <details class="od-ch-more" ${chMoreOpen?'open':''}><summary>更多筛选${filtered?' · '+filtered:''}</summary>
+ <div class="row wrap sectorcontrols">${options}</div>
+ <div class="od-ch-shortcuts"><a href="#channels/market=中国&channel=distribution&op=known">中国代理与经销</a><a href="#channels/geo=日本&market=中国&op=unknown">日本品牌 · 中国运营方待查</a><a href="#channels/market=中国&rights=独家&op=known">中国独家合作（含指定品类）</a></div>
+ <div class="od-ch-shortcuts"><a href="#channels${records?'/view=records':''}">清除筛选</a>${actions}</div></details>
+ ${f.only?linkB(f.only,'chip'):''}<p class="mxhint">${records?'查看经营方、合作范围和核查时间。':'勾选 2–3 个品牌查看对照，点经营方查依据。'}缺少记录不代表代理权空缺。</p></div>`;
+}
 function channelMatrix(){
- const f=chFilter;
- const s=(k,label,ls)=>opt('ch-'+k,label,[['',label],...ls],f[k]).replace('data-k=','data-ch=');
- return heading('五地合作对照','只比较鞋服、装备和包袋品牌。搜公司或渠道商，可反查相关品牌。','<button class="soft" data-mxexport>'+icon('download')+' 导出对照</button>')+
- `<div class="chquick"><a class="solid" href="#channels">五地对照</a><a class="soft" href="#channels/view=records">逐条查证</a><a class="soft" href="#channels/market=中国&channel=distribution&op=known">中国代理与经销</a><a class="soft" href="#channels/geo=日本&market=中国&op=unknown">日本品牌 · 中国运营方待查</a><a class="text" href="#channels">清除筛选</a></div>
- <div class="row wrap sectorcontrols"><input id="chQ" type="search" class="in" value="${esc(f.q)}" placeholder="查品牌或合作方，如三夫户外" aria-label="查品牌或合作方">${s('geo','品牌起源地',all(B.filter(isProductBrand).map(b=>b.origin).filter(Boolean)).sort())}${s('cat','全部品类',productCategories)}${s('focus','按合作关系筛选',[['core','中国有经营或分销方（不含仅有网店）'],['china','中国有经营方（含网店）'],['exclusive','中国有独家安排（含单一品类）'],['missing','中国运营方待查'],['five','五地均查到经营方（含网店）'],['fivecore','五地均有经营或分销方（不含仅有网店）']])}${s('sort','资料多的在前',[['name','按品牌名称'],['original','按收录顺序']])}</div><div id="channelResult">${matrixPanel()}</div>`
+ const options=chSelect('geo','品牌起源地',all(B.filter(isProductBrand).map(b=>b.origin).filter(Boolean)).sort())+chSelect('cat','全部品类',productCategories)+chSelect('focus','按合作关系筛选',[['core','中国有经营或分销方（不含仅有网店）'],['china','中国有经营方（含网店）'],['exclusive','中国有独家安排（含单一品类）'],['missing','中国运营方待查'],['five','五地均查到经营方（含网店）'],['fivecore','五地均有经营或分销方（不含仅有网店）']])+chSelect('sort','资料多的在前',[['name','按品牌名称'],['original','按收录顺序']]);
+ return channelHeader(false,options,['geo','cat','focus','sort'])+`<div id="channelResult">${matrixPanel()}</div>`
+}
+function setPinned(id){
+ const ids=pinnedBrands();
+ if(id&&ids.length===3&&!ids.includes(id)){notice('最多比较 3 个品牌，请先取消一个');return false}
+ chFilter.pin=id?toggle(ids,id).join(','):'';
+ updateChannel(false,true);
+ if(pinnedBrands().length>=2)document.querySelector('.od-pinned')?.scrollIntoView({block:'center'});
+ return true
 }
 document.addEventListener('click',e=>{
+ const pin=e.target.closest('[data-pin]');
+ if(pin){setPinned(pin.dataset.pin);return}
  if(e.target.closest('[data-morech]')){
-  chLimit+=60;$('channelResult').innerHTML=chFilter.view==='matrix'?matrixPanel():channelList()
+  chLimit+=defaultChLimit();$('channelResult').innerHTML=chFilter.view==='matrix'?matrixPanel():channelList()
  }
- if(e.target.closest('[data-mxexport]'))csv('五地合作_'+date,[['品牌','品类','品牌起源地',...mainMarkets],...matrixRows().map(({b,zones})=>[b.name,b.category,b.origin,...zones.map(z=>z.length?z.map(r=>[r.market,r.operator||'运营方未明',publicMode(r),r.status,r.term,r.url].filter(Boolean).join(' · ')).join('\n'):'暂无资料')])])
+ if(e.target.closest('[data-mxexport]')){
+  const ids=pinnedBrands();
+  const rows=ids.length?ids.map(id=>({b:byId[id],zones:mainMarkets.map(k=>inZone(brandRelations(id),k))})):matrixRows();
+  csv('五地合作_'+date,[['品牌','品类','品牌起源地',...mainMarkets],...rows.map(({b,zones})=>[b.name,b.category,b.origin,...zones.map(z=>z.length?z.map(r=>[r.market,r.operator||'运营方未明',publicMode(r),r.status,r.term,r.url].filter(Boolean).join(' · ')).join('\n'):'暂无资料')])])
+ }
 });
+document.addEventListener('change',e=>{
+ const key=e.target.dataset.compareBrand;
+ if(key&&!setPinned(key))e.target.checked=false
+});
+
 function brandStats(b){
  if(!isProductBrand(b))return '';
  const rows=brandRelations(b.id),countries=all(rows.filter(r=>!['历史合作','招募信息','配送','市场联络','官网主体'].includes(r.channel)&&['有合作记录','仅零售或配送'].includes(r.status)&&!['国际站','欧洲','欧洲站'].includes(r.market)).map(r=>r.market)),stores=rows.filter(r=>r.storeSample);
@@ -139,8 +184,10 @@ function brandStats(b){
 let chFilter;
 function routeChannel(s){
  const params=new URLSearchParams(s?.includes('=')?s:'');
- chLimit=42;chFilter={cat:'',focus:'',sort:'',view:s&&(s.includes('=')&&!params.get('view')&&!['market','channel','op','state','rights','only'].some(k=>params.has(k)))?'matrix':s?'records':'matrix',geo:'',market:'',channel:'',op:'',q:'',state:'',rights:'',only:''};
+ chLimit=defaultChLimit();chMoreOpen=false;chFilter={zone:'',pin:'',cat:'',focus:'',sort:'',view:s&&(s.includes('=')&&!params.get('view')&&!['market','channel','op','state','rights','only'].some(k=>params.has(k)))?'matrix':s?'records':'matrix',geo:'',market:'',channel:'',op:'',q:'',state:'',rights:'',only:''};
  for(const key in chFilter)chFilter[key]=params.get(key)||chFilter[key];
+ if(chFilter.view==='matrix'&&!['all',...mainMarkets].includes(chFilter.zone))chFilter.zone=matchMedia('(max-width: 820px)').matches?'中国':'all';
+ chFilter.pin=pinnedBrands().join(',');
  if(s&&Object.hasOwn(byId,s))chFilter.only=s; if(!['matrix','records'].includes(chFilter.view))chFilter.view='records';if(chFilter.op==='unknown'&&!chFilter.market)chFilter.market='中国'
 }
 function chMatches(){
@@ -163,20 +210,18 @@ function channelList(){
 }
 function channelsPage(){
  if(chFilter.view==='matrix')return channelMatrix();
- const f=chFilter;
- const sel=(key,label,choices)=>opt('ch-'+key,label,[['',label],...choices],f[key]).replace('data-k=','data-ch=');
- const rows=productRelations(),allGeo=all(B.filter(isProductBrand).map(b=>b.origin).filter(Boolean)).sort(),geo=all([...mainMarkets,...rows.map(r=>r.market)]);
- return heading('渠道关系','按市场查询产品品牌的经营方、分销商和授权范围。','<button class="soft" data-chexport>'+icon('download')+' 导出结果</button>')+
- `<div class="chquick"><a class="soft" href="#channels">五地对照</a><a class="solid" href="#channels/view=records">逐条查证</a><a class="soft" href="#channels/market=中国&channel=distribution&op=known">中国代理与经销</a><a class="soft" href="#channels/geo=日本&market=中国&op=unknown">日本品牌 · 中国运营方待查</a><a class="soft" href="#channels/market=中国&rights=独家&op=known">中国独家合作（含指定品类）</a><a class="text" href="#channels/view=records">清除筛选</a></div>
- <div class="row wrap sectorcontrols">${f.only?linkB(f.only,'chip'):''}<input id="chQ" type="search" class="in" value="${esc(f.q)}" placeholder="查品牌或合作方，如三夫户外" aria-label="查品牌或合作方">${sel('geo','品牌起源地',allGeo)}${sel('market','经营市场',geo)}${sel('op','不限运营方',[['known','有具名运营或分销方'],['unknown','运营方待查']])}${f.op==='unknown'?'':sel('channel','合作方式',[['distribution','代理或经销'],...all(rows.map(r=>r.channel))])+sel('rights','独家性',['独家','非独家','未披露','不适用'])+sel('state','关系状态',all(rows.map(r=>r.status)))}</div><div id="channelResult">${channelList()}</div>`
+ const rows=productRelations(),geo=all(B.filter(isProductBrand).map(b=>b.origin).filter(Boolean)).sort();
+ const options=chSelect('geo','品牌起源地',geo)+chSelect('op','不限运营方',[['known','有具名运营或分销方'],['unknown','运营方待查']])+(chFilter.op==='unknown'?'':chSelect('channel','合作方式',[['distribution','代理或经销'],...all(rows.map(r=>r.channel))])+chSelect('rights','独家性',['独家','非独家','未披露','不适用'])+chSelect('state','关系状态',all(rows.map(r=>r.status))));
+ return channelHeader(true,options,['geo','op','channel','rights','state'])+`<div id="channelResult">${channelList()}</div>`
 }
-function updateChannel(rerender=false){
- chLimit=42;
+function updateChannel(rerender=false,keepLimit=false){
+ if(!keepLimit)chLimit=defaultChLimit();
+ chMoreOpen=!!document.querySelector('.od-ch-more[open]');
  const vals=new URLSearchParams(Object.entries(chFilter).filter(([k,v])=>v));
  history.replaceState(history.state,'','#channels/'+vals);
  if(rerender)render(true);else $('channelResult').innerHTML=chFilter.view==='matrix'?matrixPanel():channelList()
 }
-document.addEventListener('input',e=>{if(e.target.id==='chQ'){chFilter.q=e.target.value;if(chFilter.only){chFilter.only='';document.querySelector('.sectorcontrols .chip')?.remove()}updateChannel()}});
+document.addEventListener('input',e=>{if(e.target.id==='chQ'){chFilter.q=e.target.value;if(chFilter.only){chFilter.only='';document.querySelector('.od-ch-tools .chip')?.remove()}updateChannel()}});
 document.addEventListener('change',e=>{let k=e.target.dataset.ch;if(!k)return;k=k.slice(3);chFilter[k]=e.target.value;if(k==='op'&&chFilter.op==='unknown'){chFilter.channel=chFilter.rights=chFilter.state='';if(!chFilter.market)chFilter.market='中国'}if(k==='market'&&!chFilter.market&&chFilter.op==='unknown')chFilter.op='';updateChannel(true)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-chexport]'))csv('渠道关系_'+date,[['品牌','起源地','经营市场','合作方','合作类型','独家性','期限','状态','说明','核查日','来源','其他依据'],...chMatches().map(r=>[brand(r.id),byId[r.id].origin,r.market,r.operator||'未查明',partnerMode(r),r.exclusive,r.term,r.status,r.note,r.checkedAt,r.url,r.supplement?.map(t=>t.url).join(' ')])])});
 

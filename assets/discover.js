@@ -82,13 +82,62 @@ function resultLine(r){
  const desc=r.pane==='overview'?r.info:r.pane==='market'||r.pane==='history'?r.title+' · '+r.info:r.title;
  return (r.magazineItem?'杂志选品':paneName[r.pane])+' · '+desc
 }
+// Index research separately. Index one record per article/case/event, never one per participating brand.
+let deskIndex;
+function deskResults(query){
+ const terms=tokens(query); if(!terms.length)return [];
+ if(!deskIndex){
+  deskIndex=[];
+  function add(kind,href,title,meta,ids,fields,when=''){
+   const owners=(ids||[]).flatMap(id=>[brand(id),byId[id]?.alias]).filter(Boolean);
+   const values=[title,meta,...owners,...fields].filter(v=>typeof v==='string'&&v);
+   deskIndex.push({kind,href,title,meta,when,label:norm(title),keys:values.map(norm),short:new Set(values.flatMap(tokens))})
+  }
+  for(const x of readerNotes())add('研究',perm(x),x.title,[x.period||x.basis,noteStatus(x)||'可信度'+trust(x)].filter(Boolean).join(' · '),x.ids,
+    [x.topic,x.tag,x.impact,x.why,x.limit,x.revisit,x.delta,...(x.proof||[]).map(p=>p.text)],x.checked);
+  for(const row of (D.tracks||[]).flatMap(t=>t.retail||[])){
+   const latest=row.notes?.at(-1);
+   if(latest)add('研究','#brand/'+row.id,brand(row.id)+' · 经营跟踪',latest.period,[row.id],[row.question,latest.fact,latest.limit],latest.checked)
+  }
+  for(const x of lensItems())add('案例',caseHref(x),x.title,[x.kind,x.markets.join(' / '),x.status].filter(Boolean).join(' · '),x.ids,
+    [x.fact,x.next,x.metric,x.stop,x.condition,x.kind,...x.roles],x.date);
+  for(const e of E)add('动态','#story/'+e.id,e.title,[e.region,e.actionStage,e.date].filter(Boolean).join(' · '),e.ids,[e.summary,e.kind,...signals(e)],e.date);
+  const seen=new Set();
+  for(const r of D.industry){
+   const id=r.topic+' '+r.metric+' '+r.region;
+   if(seen.has(id))continue;
+   seen.add(id);add('指标',industryUrl({word:r.metric,region:r.region,topic:r.topic}),r.metric,r.region+' · '+r.topic,[],[r.metric,r.topic,r.region])
+  }
+ }
+ const tiny=t=>/^[a-z0-9]{1,3}$/.test(t);
+ const scored=[];
+ for(const row of deskIndex){
+  if(!terms.every(t=>tiny(t)?row.short.has(t):row.keys.some(k=>k.includes(t))))continue;
+  const words=terms.filter(t=>row.label.includes(t)).length;
+  scored.push({...row,score:words===terms.length?0:words?1:2})
+ }
+ const priority={'研究':0,'案例':1,'指标':2,'动态':3};
+ return scored.sort((a,b)=>a.score-b.score||priority[a.kind]-priority[b.kind]||String(b.when).localeCompare(String(a.when)))
+}
 function suggest(){
  const s=$('q').value.trim(),el=$('suggest');el.hidden=!s;if(!s)return;
- const {sorted:res}=rankedResults(s);
- el.innerHTML='<div class="eyebrow">匹配 '+res.length+' 份档案</div>'+
- res.slice(0,7).map(({b,record:r})=>`<a href="${targetFor(b,r)}"><b>${esc(b.name)}</b><small>${esc(resultLine(r)||[b.origin,b.category||b.type].filter(Boolean).join(' · '))}</small></a>`).join('')+
- (res.length?btn('全部结果与筛选 '+icon('arrow'),'result','','text'):'<p>没有匹配的资料。试试品牌别名、型号或更短的词。</p>')
+ const {sorted:res}=rankedResults(s),notes=deskResults(s);
+ const brands=res.length?'<div class="eyebrow">相关档案 · '+res.length+'</div>'+
+ res.slice(0,notes.length?3:7).map(({b,record:r})=>`<a href="${targetFor(b,r)}"><b>${esc(b.name)}</b><small>${esc(resultLine(r)||[b.origin,b.category||b.type].filter(Boolean).join(' · '))}</small></a>`).join('')+
+ btn('档案列表与筛选 '+icon('arrow'),'result','','text'):'';
+ const link=r=>`<a class="answerHit" href="${esc(r.href)}"><span>${r.kind}</span><div><b>${esc(r.title)}</b><small>${esc(r.meta)}</small></div></a>`;
+ const answers=notes.length?'<div class="eyebrow">相关内容 · '+notes.length+'</div>'+notes.slice(0,4).map(link).join('')+
+ (notes.length>4?'<details><summary>另外 '+(notes.length-4)+' 条</summary>'+notes.slice(4).map(link).join('')+'</details>':''):'';
+ const first=answersFirst(res,notes);
+ el.innerHTML=(first?answers+brands:brands+answers)||'<p>未找到匹配内容。可用品牌别名，或用空格分开品牌和市场。</p>';
+ el.scrollTop=0
 }
+function answersFirst(res,notes){
+ if(!notes.length||res[0]?.score<=2)return false;
+ if(res[0]?.record?.pane==='products'&&res[0].score===4)return false;
+ return !res.length||notes[0].score===0||notes[0].kind==='研究'&&notes[0].score===1;
+}
+
 function resultSource(b){
  if(!flt.word)return '';
  const r=rankedResults(flt.word).hits.get(b.id)?.record;
@@ -130,6 +179,7 @@ function relatedNews(b,pane){
 const commercialKinds=['经营','财务','渠道','股权','管理层','法务'];
 const groupChoices=[['operations','经营类合计'],['gear','产品和联名']];
 function inGroup(e,key){
+ if(key?.startsWith('signal:'))return signals(e).includes(key.slice(7));
  return !key||(key==='operations'?commercialKinds.includes(e.kind):key==='gear'?['产品','联名'].includes(e.kind):e.kind===key)
 }
 const publicCounts=new Map();
