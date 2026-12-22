@@ -7,7 +7,7 @@ function isRetailer(b){return b?.category==='多品渠道店'}
 function profilePane(b,pane){return pane==='market'&&!isProductBrand(b)?'overview':pane}
 function productRelations(){return D.relations.filter(r=>isProductBrand(byId[r.id]))}
 function productNameMatch(b,q){
- return [b.id,b.name,b.alias,b.company].some(t=>t&&norm(t).includes(q))
+ return [b.id,b.name,b.alias,b.company,...kinTerms(b.id)].some(t=>t&&norm(t).includes(q))
 }
 function retailNotes(b){
  if(!isRetailer(b))return '';
@@ -134,7 +134,7 @@ function brandStats(b){
  if(!b.prices.length&&!b.products.length&&!f)return '<div class="cnpartner">'+(current?'中国　<b>'+esc(current.operator)+'</b> · '+esc(publicMode(current)):'按地区查看运营方和渠道资料')+' '+btn('看五地合作 →','detail','market','text')+'</div>';
  const tile=(label,top,sub)=>`<div><small>${esc(label)}</small><b>${esc(top)}</b><small>${esc(sub)}</small></div>`
  const min=Math.min(...p),max=Math.max(...p),pp=x=>Math.round(x).toLocaleString('zh-CN');
- return `<section class="briefStats"><div class="stattiles">${tile('渠道记录',countries.length?countries.length+' 个国家或地区':'待核查',stores.length?'可定位门店 '+stores.length+' 家（样本）':rows.length+' 条依据，未统计店数')}${tile('标价样本 · 人民币',p.length?(min===max?pp(min):pp(min)+'–'+pp(max))+' 元':'暂无标价',p.length?p.length+' 条 · 2025 年末汇率':'尚无公开价格记录')}${tile('代表产品',b.products.length?b.products.length+' 款':'暂无样本','仅计已收录款式')}${tile('单品牌收入',f?money(f.rev[last]):single?single.value.split('（')[0]:'暂无单列数据',f?fiscalStamp(f,last):single?single.period:b.finance.length?'另有公司或集团报表':'可参考渠道和产品')}</div>${current?`<div class="cnpartner">中国　<b>${esc(current.operator)}</b> · ${esc(publicMode(current))} ${btn('看五地合作 →','detail','market','text')}</div>`:''}</section>`
+ return `<section class="briefStats"><div class="stattiles">${tile('渠道记录',countries.length?countries.length+' 个国家或地区':'待核查',stores.length?'可定位门店 '+stores.length+' 家（样本）':rows.length+' 条依据，未统计店数')}${tile('标价样本 · 人民币',p.length?(min===max?pp(min):pp(min)+'–'+pp(max))+' 元':'暂无标价',p.length?p.length+' 条 · '+priceDateLabel(b):'尚无公开价格记录')}${tile('代表产品',b.products.length?b.products.length+' 款':'暂无样本','仅计已收录款式')}${tile('单品牌收入',f?money(f.rev[last]):single?single.value.split('（')[0]:'暂无单列数据',f?fiscalStamp(f,last):single?single.period:b.finance.length?'另有公司或集团报表':'可参考渠道和产品')}</div>${current?`<div class="cnpartner">中国　<b>${esc(current.operator)}</b> · ${esc(publicMode(current))} ${btn('看五地合作 →','detail','market','text')}</div>`:''}</section>`
 }
 let chFilter;
 function routeChannel(s){
@@ -159,7 +159,7 @@ function chMatches(){
 }
 function channelList(){
  const rows=chMatches().sort((a,b)=>orderRel(b)-orderRel(a)||brand(a.id).localeCompare(brand(b.id),'en')),f=chFilter;
- return `<div class="sectorline"><b>${all(rows.map(x=>x.id)).length} 个品牌</b>　${rows.length} 条结果<span class="sp"></span>${f.op==='unknown'?'未查明经营方，不等于可以取得代理权':'独家与有效期按来源分别核实'}</div>`+(rows.length?`<div class="chgrid panel"><div class="chrow chhead"><div>品牌 / 市场</div><div>运营方或合作方</div><div>合作方式及期限</div><div>范围、来源与核查日</div></div>${rows.slice(0,chLimit).map(r=>`<article class="chrow"><div>${linkB(r.id,'cname')}<small>${esc(r.market)}</small></div><div><strong>${esc(r.operator||'当地运营方未查明')}</strong><small>${esc(r.status)}</small></div><div><b>${esc(publicMode(r))}</b><small>${esc(ownershipDetails(r))}</small></div><div>${esc(r.note)}${r.url?relationSource(r):''}<a class="text" href="#brand/${r.id}/market">五地合作 →</a></div></article>`).join('')}</div>`+nextCh(rows.length):none('没有符合条件的记录','可以放宽地区或合作方式。'))
+ return channelGap(rows,f)+`<div class="sectorline"><b>${all(rows.map(x=>x.id)).length} 个品牌</b>　${rows.length} 条结果<span class="sp"></span>${f.op==='unknown'?'未查明经营方，不等于可以取得代理权':'独家与有效期按来源分别核实'}</div>`+(rows.length?`<div class="chgrid panel"><div class="chrow chhead"><div>品牌 / 市场</div><div>运营方或合作方</div><div>合作方式及期限</div><div>范围、来源与核查日</div></div>${rows.slice(0,chLimit).map(r=>`<article class="chrow"><div>${linkB(r.id,'cname')}<small>${esc(r.market)}</small></div><div><strong>${esc(r.operator||'当地运营方未查明')}</strong><small>${esc(r.status)}</small></div><div><b>${esc(publicMode(r))}</b><small>${esc(ownershipDetails(r))}</small></div><div>${esc(r.note)}${r.url?relationSource(r):''}<a class="text" href="#brand/${r.id}/market">五地合作 →</a></div></article>`).join('')}</div>`+nextCh(rows.length):none('没有符合条件的记录','可以放宽地区或合作方式。'))
 }
 function channelsPage(){
  if(chFilter.view==='matrix')return channelMatrix();

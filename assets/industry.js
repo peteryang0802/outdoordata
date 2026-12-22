@@ -3,7 +3,7 @@ const topicRoutes={trail:'越野跑',road:'路跑',snow:'冰雪运动',retail:'�
 let sectorFilters={},industryView='all';
 function readStatsHash(key){
  const [part,query]=(key||'').split('?'),params=new URLSearchParams(query||'');
- industryView=part;sectorFilters={topic:Object.hasOwn(topicRoutes,part)?topicRoutes[part]:'',region:'',year:'',word:'',type:''};
+ industryView=part;readObservationRoute(part,params);sectorFilters={topic:Object.hasOwn(topicRoutes,part)?topicRoutes[part]:'',region:'',year:'',word:'',type:''};
  for(const x of ['region','year','word','type'])sectorFilters[x]=params.get(x)||''
 }
 function industryUrl(f){

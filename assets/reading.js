@@ -24,7 +24,7 @@ function weeklyList(){
 }
 function todayPanel(){
  const stamp=D.reading?.date||D.time.slice(0,10),today=stamp===date;
- const items=issueItems(),w=weeklyList()[0],clock=D.checks.news.at.slice(11,16);
+ const items=issueItems(),w=weeklyList()[0],clock=D.time.slice(11,16);
  const entry=({t,event},i)=>{
   const label=event?(event.date===stamp&&today?'今日发布':event.date.slice(5))+' · '+t.tag:(t.checked===stamp?(t.tag.includes('季度')?t.tag:'专题解读'):'持续跟踪');
   return `<details class="leadRow" data-idea="${esc(t.key)}"><summary>
@@ -43,7 +43,7 @@ function todayPanel(){
 }
 function latestShortcut(b){
  const e=recent(b.id)[0],prod=isProductBrand(b);
- return `<section class="fastInfo">${e?`<button class="lastChange" data-act="event" data-v="${esc(e.id)}"><span>最近动态 · ${esc(e.date)}</span><strong>${esc(e.title)} →</strong></button>`:'<span>本版暂未收录相关动态</span>'}
+ return `<section class="fastInfo">${e?`<button class="lastChange" data-act="event" data-v="${esc(e.id)}"><span>最近动态 · ${esc(e.date)}</span><strong>${esc(e.title)} →</strong></button>`:`<span>${E.some(q=>q.impactIds?.includes(b.id))?'暂无品牌单独动态':'本版暂未收录相关动态'}</span>`}
  ${prod?`<div><a href="#brand/${esc(b.id)}/market/中国">中国市场 →</a></div>`:''}</section>`
 }
 function weeklyFigure(w){
@@ -58,19 +58,22 @@ function weeklyFigure(w){
 }
 function researchPage(){
  const slug=location.hash.split('/')[1]||'',list=readerNotes(),weeks=weeklyList(),w=weeks[0];
+ if(slug.split('?')[0]==='cases')return caseShelf();
+ if(slug==='case')return casePage(lensByKey(location.hash.split('/')[2]));
  if(slug){
   const t=list.find(x=>encodeURIComponent(x.key)===slug),sw=weeks.find(q=>q.key===t?.key);
   if(!t)return '<p class="section">本版未收录这条研究。<a href="#research">查看全部研究 →</a></p>';
-  return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a>${btn('复制链接','copyNote',t.key,'text')}</div>
-  <div class="byline">${esc(t.tag)}　·　${t.checked} 核查　·　<span class="trustLevel">可信度${trust(t)}</span></div>
-  <h1>${esc(t.title)}</h1>${sw?weeklyFigure(sw):''}${noteDetail(t)}</article>`
+  if(Object.hasOwn(L.researchReads,t.key)&&L.researchReads[t.key]!==t.checked){L.researchReads[t.key]=t.checked;persist()}
+  return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a><div class="od-share">${researchButton(t)}${btn('复制链接','copyNote',t.key,'text')}</div></div>
+  <div class="byline">${esc(t.author)}　·　${esc(t.tag)}　·　${t.checked} 核查　·　<span class="trustLevel">可信度${trust(t)}</span></div>
+  <h1>${esc(t.title)}</h1>${sw?weeklyFigure(sw):''}${noteDetail(t)}${researchCases(t)}</article>`
  }
  const story=t=>`<a class="paperLink" href="${perm(t)}"><div><span>${esc(t.tag)}　·　可信度${trust(t)}　·　${esc(t.checked.slice(5))}</span><strong>${esc(t.title)}</strong></div><b>→</b></a>`;
  const group=(head,items)=>items.length?`<section class="readGroup"><h2>${head}</h2>${items.map(story).join('')}</section>`:'';
  const ideas=list.filter(t=>!weeks.some(q=>q.key===t.key)).sort((a,b)=>b.checked.localeCompare(a.checked));
  return `<div class="researchShelf">
  ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　/　${esc(w.published)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
- <div class="readColumns"><div>${group('行业与跨品牌',ideas.filter(t=>t.scope!=='主体'))}${group('往期专题',weeks.slice(1).map(q=>q.t))}
+ ${workbench()}<div class="readColumns"><div>${group('行业与跨品牌',ideas.filter(t=>t.scope!=='主体'))}${group('往期专题',weeks.slice(1).map(q=>q.t))}
  ${LIB&&window.localMagazine?'<a class="localMag" href="'+esc(window.localMagazine.url)+'">'+esc(window.localMagazine.title)+'　↗</a>':''}</div>${group('品牌与公司',ideas.filter(t=>t.scope==='主体'))}</div>
  </div>`
 }

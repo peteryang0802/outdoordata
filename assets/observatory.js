@@ -1,7 +1,7 @@
 'use strict';
 const signalOrder=['代理权','退出','开店','调价'];
 function signals(e){return e.signals||[]}
-function signalRank(e){return signalOrder.findIndex(k=>signals(e).includes(k))}
+function signalRank(e){const i=signalOrder.findIndex(k=>signals(e).includes(k));return i>=0?i:lensByEvent(e).length?signalOrder.length:-1}
 function signalList(rows){
  const a=rows.filter(e=>signalRank(e)>=0).sort((x,y)=>signalRank(x)-signalRank(y)||y.date.localeCompare(x.date));
  return '<div class="dailyhint">当前筛选 · 已公布的计划与实际发生的变化一并列出。按代理权、退出、开店、调价排序。</div>'+ (a.length?signalOrder.map((q,i)=>{
@@ -44,38 +44,113 @@ function sectionTabs(tab){
  return '<div class="chquick">'+[['industry','行业统计'],['actions','品牌动作'],['prices','价格带']].map(([id,t])=>`<a class="${tab===id?'solid':'soft'}" href="#industry/${id==='industry'?'all':id}">${t}</a>`).join('')+'</div>'
 }
 function actionsPage(){
- return heading('品牌动作','按材料、联名对象、渠道或推广方式反查原始事件。未披露的字段留空。')+sectionTabs('actions')+
- `<div class="row wrap sectorcontrols"><input class="in" id="actionQ" type="search" placeholder="搜品牌、联名对象、材料或动作" aria-label="搜索品牌动作"><select id="actionK" aria-label="限定字段"><option value="">全部字段</option>${Object.entries(fieldsOfAction).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div><div id="actionList">${actionResults('','')}</div>`
+ return heading('品牌动作','可搜品牌别名、材料、联名对象和渠道。')+sectionTabs('actions')+
+ `<div class="row wrap sectorcontrols"><input class="in" id="actionQ" type="search" value="${esc(actionTerm)}" placeholder="搜品牌、联名对象、材料或动作" aria-label="搜索品牌动作"><select id="actionK" aria-label="限定字段"><option value="">全部字段</option>${Object.entries(fieldsOfAction).map(([k,v])=>`<option value="${k}" ${k===actionField?"selected":""}>${v}</option>`).join('')}</select></div><div id="actionList">${actionResults(actionTerm,actionField)}</div>`
 }
 function actionResults(q,key){
- const a=E.filter(e=>e.action&&(key?e.action[key]&&norm(e.action[key]).includes(norm(q)):norm([e.title,e.ids.map(brand).join(' '),...Object.values(e.action)].join(' ')).includes(norm(q))));
- return `<div class="sectorline"><b>匹配 ${a.length} 条</b>仅列已逐项整理的公开资料</div><div class="actgrid">${a.map(e=>`<article class="panel statcard"><small>${e.date} · ${esc(e.region)} · ${esc(e.kind)}</small><h2>${btn(esc(e.title),'event',e.id,'titlelink')}</h2>${actionNotes(e)}<div class="row wrap">${e.ids.map(i=>linkB(i)).join('')}<span class="sp"></span>${ext(e.links[0],e.by)}</div></article>`).join('')}</div>`
+ const words=q.trim().split(/\s+/).map(norm).filter(Boolean);
+ const a=E.filter(e=>{
+  if(!e.action||key&&!e.action[key])return false;
+  const body=norm(key?e.action[key]:[e.title,e.summary,e.region,...e.ids.map(i=>[brand(i),byId[i]?.alias||'',i].join(' ')),...Object.values(e.action)].join(' '));
+  return words.every(w=>body.includes(w))
+ });
+ return `<div class="sectorline"><b>匹配 ${a.length} 条</b>只列有公开依据的做法，实际效果另核</div><div class="actgrid">${a.map(e=>`<article class="panel statcard"><small>${esc(e.date)} · ${esc(e.region)} · ${esc(e.kind)}</small><h2>${btn(esc(e.title),'event',e.id,'titlelink')}</h2>${actionNotes(e)}<div class="row wrap">${e.ids.map(i=>linkB(i)).join('')}<span class="sp"></span>${e.links.map((u,i)=>ext(u,i?'来源 '+(i+1):e.by)).join(' ')}</div></article>`).join('')}</div>`
 }
 const cutoffs=[0,500,1000,1500,2000,3000,5000,Infinity];
-let priceCat='',priceGeo='',priceMarket='',priceGeoType='market',priceHit=[];
+let priceCat='',priceGeo='',priceMarket='',priceGeoType='market',priceHit=[],priceWord='',actionTerm='',actionField='';
+function readObservationRoute(v,params){
+ if(v==='prices'){
+  priceWord=params.get('word')||'';priceGeoType=params.get('origin')?'origin':'market';
+  priceGeo=params.get(priceGeoType)||'';priceCat=params.get('cat')||'';
+  if(!productCategories.includes(priceCat))priceCat=''
+ }
+ if(v==='actions'){
+  actionTerm=params.get('word')||'';actionField=Object.hasOwn(fieldsOfAction,params.get('key'))?params.get('key'):''
+ }
+}
+function observationHash(){
+ const tags=industryView==='prices'?{[priceGeoType]:priceGeo,cat:priceCat,word:priceWord}:{word:actionTerm,key:actionField};
+ const qs=new URLSearchParams(Object.entries(tags).filter(([,v])=>v));
+ history.replaceState(history.state,'','#industry/'+industryView+(qs.size?'?'+qs:''))
+}
+function priceDateLabel(b){
+ const dates=all(b.prices.map(s=>s.priceDay).filter(Boolean));
+ return dates.length>1?'分币种汇率见详情':dates.length?dates[0]+' 汇率':'人民币原价'
+}
+function quoteRate(p){
+ const old=p.priceDay!==D.financeFx?.date;
+ const origin=esc(p.priceOrigin||'商品页')+' · '+esc(p.date);
+ const ccy=esc(p.currency);
+ if(!p.priceDay||!num(p.priceRate))return origin;
+ return `${origin}　1 ${ccy} ≈ ${p.priceRate.toFixed(6)} 元 · ${ext(old?D.fx:D.financeFx.source,p.priceDay+(old?' 备用汇率':' 汇率'))}`
+}
+function sampleQuote(p){
+ if(!num(p.rmb))return `<div class="price">${esc(p.price)}</div><small>${esc(p.market)} · ${esc(p.date)}</small>`;
+ const approx=p.currency==='CNY'?'':'约 ';
+ const other=p.currency==='CNY'?'':' · '+esc(p.price);
+ const promotion=num(p.campaign)?`<span class="observedOffer">${esc(p.campaignLabel||'活动展示价')} ${Math.round(p.campaign*p.priceRate).toLocaleString('zh-CN')} 元${approx?'（'+esc(p.campaign+' '+p.currency)+'）':''}</span>`:'';
+ return `<div class="quoteMain">标价 ${approx}<b>${p.rmb.toLocaleString('zh-CN')} 元</b>${other} ${promotion}</div>`
+}
 function priceSamples(){
- return B.flatMap(b=>b.prices.filter(p=>num(p.rmb)).map(p=>({p,b,place:priceGeoType==='market'?p.market:b.origin||'起源待核',name:b.products.find(x=>x[2]===p.url)?.[0]||b.name})))
+ return B.flatMap(b=>b.prices.filter(p=>num(p.rmb)).map(p=>({p,b,place:priceGeoType==='market'?p.market:b.origin||'起源待核',name:p.name||b.products.find(x=>x[2]===p.url)?.[0]||b.name})))
+}
+function quoteList(rows){
+ return rows.map(({p,b,name})=>`<article class="sample quoteRow"><div class="quoteTop">${linkB(b.id)}<span>${esc(p.market)} · ${esc(p.date)}</span></div><h3>${esc(name)}</h3>${sampleQuote(p)}${p.note?'<p>'+esc(p.note)+'</p>':''}<small>${quoteRate(p)}　${ext(p.url,'查原文')}</small></article>`).join('')
 }
 function pricePage(){
- let list=priceSamples(),places=all(list.map(x=>x.place)).sort(),sample=list.filter(x=>(!priceCat||x.b.category===priceCat)&&(!priceGeo||priceGeo===x.place));
+ const places=all(priceSamples().map(x=>x.place)).sort();
  const options=(key,label,ls,v)=>opt(key,label,[['',label],...ls],v).replace('data-k','data-price');
+ return heading('价格带','标价、活动价都不能当成实际成交价。')+sectionTabs('prices')+
+ `<div class="row wrap sectorcontrols quoteControls">${tabs('pricePlace',[['market','标价市场'],['origin','品牌起源地']],priceGeoType)}${options('cat','所有主类',productCategories,priceCat)}${options('geo','全部地区',places,priceGeo)}
+ <input class="in" id="quoteQ" placeholder="搜品牌、款号或品类" aria-label="搜索价格样本" type="search" value="${esc(priceWord)}"></div>
+ <div id="pricesView">${quoteResults()}</div>`
+}
+function quoteResults(){
+ const terms=priceWord.trim().split(/\s+/).map(norm).filter(Boolean);
+ const sample=priceSamples().filter(({b,p,place,name})=>{
+  if(priceCat&&b.category!==priceCat||priceGeo&&priceGeo!==place)return false;
+  const body=norm([b.id,b.name,b.alias,p.market,p.price,name].join(' '));
+  return terms.every(t=>body.includes(t))
+ }).sort((a,b)=>b.p.date.localeCompare(a.p.date)||a.p.rmb-b.p.rmb);
  const data=new Map();priceHit=[];
- for(let row of sample){
+ for(const row of sample){
   const k=row.place,i=cutoffs.findIndex(n=>n>row.p.rmb)-1;
   if(!data.has(k))data.set(k,Array.from({length:cutoffs.length-1},()=>[]));data.get(k)[i].push(row)
  }
  const band=i=>i===0?'低于 500':i===cutoffs.length-2?'≥ 5,000':cutoffs[i]+'–'+(cutoffs[i+1]-1);
- return heading('价格带','只统计有原始标价的商品。每格为样本数，点数字可查产品、市场、原币价格和链接。')+sectionTabs('prices')+
- `<div class="row wrap sectorcontrols">${tabs('pricePlace',[['market','标价市场'],['origin','品牌起源地']],priceGeoType)}${options('cat','所有主类',productCategories,priceCat)}${options('geo','全部地区',places,priceGeo)}</div>
- <div class="statnote">横轴为人民币元，按 ${ext(D.fx,'2025 年末汇率')}折算后取整。优先用原标价，起售价和税费见明细。空格仅表示暂无样本，不能据此判断当地没有竞争。</div>
- <div class="sectorline"><b>${sample.length} 条样本 · ${all(sample.map(x=>x.b.id)).length} 个品牌或主体</b></div>
- <div class="scroll panel"><table class="pricing"><thead><tr><th>${priceGeoType==='market'?'标价市场':'起源地'}</th>${cutoffs.slice(0,-1).map((_,i)=>'<th>'+band(i)+'</th>').join('')}</tr></thead>
- <tbody>${[...data].sort((a,b)=>b[1].flat().length-a[1].flat().length).map(([k,groups])=>`<tr><td>${esc(k)}</td>${groups.map((a,i)=>`<td>${a.length?btn(a.length,'priceHit',priceHit.push({title:k+' · '+band(i)+' 元',a})-1,'chip'):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${!sample.length?none('本组合暂无价格样本','请选择其他市场或品类。'):''}`
+ if(!sample.length)return none('没有符合条件的标价','可放宽地区、品类或搜索词。','<button class="soft" data-quote-clear>重置筛选</button>');
+ const count=sample.length,unique=all(sample.map(x=>x.b.id)).length;
+ const info=`<div class="sectorline quoteCount"><b>${count} 个标价样本 · ${unique} 个主体</b>　${(priceWord||priceGeo||priceCat)?'<button class="text" data-quote-clear>重置筛选</button>':''}</div>`;
+ const bins=`<details class="quoteBins" ${!finCompact()&&!priceWord&&count>8?'open':''}><summary>按人民币标价看分布 · 点数字看款式</summary><div class="scroll panel"><table class="pricing"><thead><tr><th>${priceGeoType==='market'?'标价市场':'起源地'}</th>${cutoffs.slice(0,-1).map((_,i)=>'<th>'+band(i)+'</th>').join('')}</tr></thead>
+ <tbody>${[...data].sort((a,b)=>b[1].flat().length-a[1].flat().length).map(([k,groups])=>`<tr><td>${esc(k)}</td>${groups.map((a,i)=>`<td>${a.length?btn(a.length,'priceHit',priceHit.push({title:k+' · '+band(i)+' 元',a})-1,'chip'):'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+ const fallback=sample.some(x=>x.p.priceDay&&x.p.priceDay!==D.financeFx?.date);
+ const converted=sample.some(x=>x.p.currency!=='CNY');
+ const scope=`<div class="quoteScope">按款式和配色计数，仅代表已收录样本。${converted?'外币按 '+ext(D.financeFx.source,D.financeFx.date+' 汇率')+' 折算后取整。':''}${fallback?'加元和韩元沿用 '+ext(D.fx,'2025 年末汇率')+'。':''}</div>`;
+ const cap=finCompact()?8:12;
+ const items=(rows)=>`<div class="quoteGrid">${quoteList(rows)}</div>`;
+ return info+(finCompact()?'':scope+bins)+items(sample.slice(0,cap))+(count>cap?`<details class="quoteMore"><summary>其余 ${count-cap} 个标价</summary>${items(sample.slice(cap))}</details>`:'')+(finCompact()?bins+scope:'')
 }
 function priceDetails(i){
  const {title,a}=priceHit[i];
- dialog(title,a.slice().sort((a,b)=>a.p.rmb-b.p.rmb).map(({p,b,name})=>`<div class="sample"><h3>${linkB(b.id)}　${esc(name)}</h3><p>约 ${p.rmb.toLocaleString('zh-CN')} 元　·　${esc(p.market)}　·　${esc(p.price)}</p><small>${esc(p.date)}　${esc(p.note)}</small>　${ext(p.url,'商品原页')}</div>`).join(''))
+ dialog(title,quoteList(a.slice().sort((a,b)=>a.p.rmb-b.p.rmb)))
 }
-document.addEventListener('input',e=>{if(e.target.id==='actionQ')$('actionList').innerHTML=actionResults(e.target.value,$('actionK').value)});
-document.addEventListener('change',e=>{if(e.target.id==='actionK')$('actionList').innerHTML=actionResults($('actionQ').value,e.target.value);if(e.target.dataset.price){if(e.target.dataset.price==='cat')priceCat=e.target.value;else priceGeo=e.target.value;render(true)}});
+function updateActionList(){
+ actionTerm=$('actionQ').value; actionField=$('actionK').value;
+ $('actionList').innerHTML=actionResults(actionTerm,actionField);observationHash()
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='actionQ')updateActionList();
+ if(e.target.id==='quoteQ'){priceWord=e.target.value;$('pricesView').innerHTML=quoteResults();observationHash()}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='actionK')updateActionList();
+ if(e.target.dataset.price){
+  if(e.target.dataset.price==='cat')priceCat=e.target.value;else priceGeo=e.target.value;
+  observationHash();$('pricesView').innerHTML=quoteResults()
+ }
+});
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-quote-clear]')){priceGeoType='market';priceCat=priceGeo=priceWord='';observationHash();render(true)}
+ if(e.target.closest('[data-act="pricePlace"]'))queueMicrotask(observationHash)
+});
 

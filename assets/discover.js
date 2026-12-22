@@ -14,12 +14,19 @@ function searchRecords(){
     const keys=[title,info,...values].filter(Boolean);
     rows.push({pane,title,info,keys:keys.map(norm),short:new Set(keys.flatMap(tokens))})
    }
+   const g=relationsIndex();
+   for(const k of kinKeys(b.id)){
+     const peer=byId[k]||g.nodes.get(k);
+     const edge=g.by.get(b.id)?.find(z=>z.from===k||z.to===k);
+     const rel=edge?[edge.market,edge.kind,edge.state==='现行'?'':edge.state].filter(Boolean).join(' · '):'集团关系';
+     add('overview',g.name(k),g.name(k)+' · '+rel,peer?.alias)
+   }
    for(const [name,txt,u] of b.products){
     const z=b.prices.find(p=>p.url===u);
     add('products',name,txt,...(b.features[u]||[]),z?.market,z?.price)
    }
    for(const e of recent(b.id)){
-     add('event',e.title,e.summary,e.region,e.by,e.kind,e.date)
+     add('event',e.title,e.summary,e.region,e.by,e.kind,e.date,...Object.values(e.action||{}))
      rows.at(-1).event=e.id;rows.at(-1).when=e.date
    }
    for(const label of b.privateLabels||[])add('overview',label.name,label.name+' · '+label.text);

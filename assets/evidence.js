@@ -51,7 +51,7 @@ function evidenceRows(b){
  let routes=z.routes.map(r=>`<div class="froute"><b>${esc(r.name)} · ${esc(r.channel)}</b><p>${esc(r.scope)}</p><div class="row wrap">${r.links.map(([l,u])=>ext(u,l)).join('')}</div></div>`).join('');
  if(!present&&!routes&&!issues)return '';
  return `<section class="evidences">${issues}
- ${present?'<h2>财务与经营补充资料 <small>'+present+' 条</small></h2><p class="fsmall">补充金额保留原币。公告、访谈和报道单独列示，不并入年度对比。</p>'+rows:''}
+ ${present?'<h2>财务与经营补充资料 <small>'+present+' 条</small></h2><p class="fsmall">季度与年度分开看。集团和分部不能相加。</p>'+rows:''}
  ${routes?'<details '+(!present&&!b.finance.length?'open':'')+'><summary>可查的报表与来源</summary>'+routes+'</details>':''}</section>`
 }
 function eventBreakdown(events){
@@ -100,6 +100,7 @@ function noteDetail(t){
  <h4>下一步看什么</h4><p>${esc(t.revisit)}</p>
  <div class="argRefs">${cur!=='research'?`<a class="soft" href="${perm(t)}">查看完整研究 →</a>`:''}${t.ids.filter(i=>cur!=='brand'||loc!==i).map(i=>linkB(i,'soft')).join('')}
  ${seriesLink&&cur!=='industry'?'<a class="soft" href="'+esc(seriesLink)+'">查看行业数据 →</a>':''}</div>
+ <div class="od-next">${lensItems().filter(x=>x.research.includes(t.key)).map(x=>`<div><a class="text" href="${caseHref(x)}">${esc(x.due?checkpointText(x):'看验证办法')} →</a>${followLens(x)}</div>`).join('')}</div>
  ${t.prior?.length?'<details class="oldIdea"><summary>历次判断 · '+t.prior.length+'</summary>'+[...t.prior].reverse().map(q=>'<h4>'+esc(q.checked+'　'+q.title)+'</h4><p>'+esc(q.reason)+'</p>'+proofList(q)+'<p>改判条件　'+esc(q.revisit)+'</p>').join('')+'</details>':''}
  <details class="rankRule"><summary>怎样评可信程度</summary><p>高，原文直接支持、能复算，或经独立来源交叉验证。中，证据支持方向，样本、市场或时段有限。待验证，证据间接或存在冲突。转载同一消息只算一个来源。等级只适用于本条判断。</p></details>
  <small>${esc(t.author)} · ${esc(t.checked)}${t.state==='试读'?' · 试读稿，未经人工审定':''}</small>
