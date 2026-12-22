@@ -189,7 +189,7 @@ function opportunityFeed(rows){
  const ideas=allTopics.filter(x=>x.events.some(i=>lookups.has(i)));
  const matching=rows.filter(e=>!ideas.some(x=>x.events.includes(e.id)));
  const topics=ideas.sort((a,b)=>Number(b.decision==='立即核对')-Number(a.decision==='立即核对')).map(x=>lensSummary(x,rows.filter(e=>x.events.includes(e.id)))).join('');
- const manual=allTopics.filter(x=>!x.events.length&&(!area||x.markets.includes(area)));
+ const manual=allTopics.filter(x=>!x.events.length&&(!area||x.markets.some(m=>marketTest(m,area))));
  const open=manual.length&&!kw&&!kind&&!newsState?`<div class="od-topics"><small>专题 · 不限发布时间</small>${manual.map(x=>lensLink(x)).join('')}</div>`:'';
  return `<div class="od-deckhead"><b>${kind.startsWith('signal:')?esc(kind.slice(7))+' · ':''}${rows.length} 条动态</b><a href="#research/cases">全部经营案例 →</a></div>`+
  (topics?`<div class="signalCount">${rows.length-matching.length} 条收进 ${ideas.length} 个案例${matching.length?'，另有 '+matching.length+' 条独立动态':''}</div><section class="od-ideas">${topics}</section>`:'')+(matching.length?signalList(matching):'')+
@@ -213,7 +213,7 @@ function changedResearch(){
 function researchUpdates(){
  const items=readerNotes().filter(x=>Object.hasOwn(L.researchReads,x.key)),changed=changedResearch();
  if(!items.length)return '';
- return `<section class="od-checks"><h2>关注的研究 <small>${items.length} 篇</small></h2>${all([...changed,...items]).map(x=>`<div class="od-check"><a href="${perm(x)}"><small>${changed.includes(x)?'新进展 · ':''}${esc(x.checked)} · ${esc(x.change)}</small><b>${esc(x.title)}</b>${changed.includes(x)?'<p>'+esc(x.delta||x.reason)+'</p>':''}</a>${researchButton(x)}</div>`).join('')}</section>`
+ return `<section class="od-checks"><h2>关注的研究 <small>${items.length} 篇</small></h2>${all([...changed,...items]).map(x=>`<div class="od-check"><a href="${perm(x)}"><small>${changed.includes(x)?'新进展 · ':''}${esc(x.checked)} · ${esc(opSchedule(x)||x.change)}</small><b>${esc(x.title)}</b>${changed.includes(x)?'<p>'+esc(x.delta||x.reason)+'</p>':''}</a>${researchButton(x)}</div>`).join('')}</section>`
 }
 function watchResearch(k){
  const t=readerNotes().find(x=>x.key===k);if(!t)return;

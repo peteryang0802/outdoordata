@@ -81,9 +81,10 @@ function researchStamp(t){
  return (x.reviewedAt||x.checked)+(update?'|'+update:'')
 }
 function readerNotes(){return (D.research?.items||[]).filter(t=>t.state==='定稿')}
-function noteCheckDate(t){return t.key==='jp-outerwear-prices'&&D.outerwear?D.outerwear.checked:(D.tracks||[]).find(x=>x.key===t.key)?.checked||t.checked}
+function noteCheckDate(t){const c=opChecks(t);if(c.length)return c.map(v=>v.checked).sort()[0];return t.key==='jp-outerwear-prices'&&D.outerwear?D.outerwear.checked:(D.tracks||[]).find(x=>x.key===t.key)?.checked||t.checked}
 function noteStatus(t){
  if(t.change==='推翻')return '已撤回';
+ if(opChecks(t).some(x=>x.blocked||x.due<=date))return '待复核';
  const track=D.tracks?.find(x=>x.key===t.key);
  if(track&&(track.blocked||track.due<=date||track.milestones.some(m=>!m.result&&m.due<=date)))return '待复核';
  if(t.pending?.length||days(noteCheckDate(t))>30)return '待复核';

@@ -128,7 +128,7 @@ function magazineProfile(b, overview) {
   '</h2>' + (rows.length ? '<a href="' + magazineBrandURL(b.id) + '">查看 ' + rows.length + ' 款 →</a>' : '') +
   '</div>' + visible + (archive||prices?'<div class="mag-profile-links">'+archive+prices+'</div>':'') +
   (overview && brandQuote ? '' : selected.map(x => magazineMini(x,{brand:b.id})).join('')) +
-  (!overview ? magazinePriceNote() : '') + '</section>';
+  (!overview ? magazinePriceNote()+opDiscovery(b.id) : '') + '</section>';
 }
 function magazineMatches(item, f) {
  const partners = item.parties.filter(p => p.id);

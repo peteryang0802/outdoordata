@@ -30,11 +30,11 @@ function searchRecords(){
     rows.at(-1).magazineItem=item.id;
    }
    for(const e of recent(b.id)){
-     add('event',e.title,e.summary,e.region,e.by,e.kind,e.date,...Object.values(e.action||{}))
+     add('event',e.title,e.summary,e.region,...newsRegions(e.region),e.by,e.kind,e.date,...Object.values(e.action||{}))
      rows.at(-1).event=e.id;rows.at(-1).when=e.date
    }
    for(const label of b.privateLabels||[])add('overview',label.name,label.name+' · '+label.text);
-   for(const r of brandRelations(b.id))add(profilePane(b,'market'),r.market,[r.operator,publicMode(r),r.note].filter(Boolean).join(' · '),r.channel,r.status,r.term)
+   for(const r of brandRelations(b.id))add(profilePane(b,'market'),r.market,[r.operator,publicMode(r),r.note].filter(Boolean).join(' · '),r.channel,r.status,r.term,...newsRegions(r.market))
    for(const [date,txt] of b.history)add('history',date,txt);
    for(const k of b.finance){const f=F[k];add('finance',f.entity,f.headline||f.sco,f.label,f.readout,f.scope)}
    for(const f of evidenceFor(b.id).facts)add('finance',f.entity,f.metric+' '+f.value,f.note,f.period);
@@ -44,9 +44,18 @@ function searchRecords(){
    return {b,names,shortTokens,identity:identity.map(norm),rows}
  })
 }
+// Strip only common question scaffolding. Keep product names, models,
+// markets and concrete verbs intact. Results are links, not inferred facts.
+function searchIntent(value){
+ const input=String(value||'').trim();
+ const q=input.replace(/^(?:请问|我想知道|帮我查一下)\s*/,'')
+   .replace(/(?:谁|有哪些|哪[些个家]|有什么)(?:户外)?(?:品牌|企业|公司|商家|门店|零售商|经销商)?(?:最近|目前|已经)?(?:正在|还在|又在|在|有|会)?/g,' ')
+   .replace(/[了呢吗？?！!。]+$/,'').trim();
+ return norm(q)?q:input
+}
 function rankedResults(s){
  if(resultCache?.input===s)return resultCache;
- const groups=splitQuery(s).map(g=>({raw:norm(g),parts:tokens(g)}));
+ const groups=splitQuery(searchIntent(s)).map(g=>({raw:norm(g),parts:tokens(g)}));
  const hits=new Map(),tiny=t=>/^[a-z0-9]{1,3}$/.test(t);
  for(const {b,names,shortTokens,identity,rows} of searchRecords()){
   let best=Infinity,record=null;
@@ -85,7 +94,7 @@ function resultLine(r){
 // Index research separately. Index one record per article/case/event, never one per participating brand.
 let deskIndex;
 function deskResults(query){
- const terms=tokens(query); if(!terms.length)return [];
+ const terms=tokens(searchIntent(query)); if(!terms.length)return [];
  if(!deskIndex){
   deskIndex=[];
   function add(kind,href,title,meta,ids,fields,when=''){
@@ -94,14 +103,15 @@ function deskResults(query){
    deskIndex.push({kind,href,title,meta,when,label:norm(title),keys:values.map(norm),short:new Set(values.flatMap(tokens))})
   }
   for(const x of readerNotes())add('研究',perm(x),x.title,[x.period||x.basis,noteStatus(x)||'可信度'+trust(x)].filter(Boolean).join(' · '),x.ids,
-    [x.topic,x.tag,x.impact,x.why,x.limit,x.revisit,x.delta,...(x.proof||[]).map(p=>p.text)],x.checked);
+    [x.topic,x.tag,x.impact,x.why,x.limit,x.revisit,x.delta,...(x.proof||[]).map(p=>p.text),...opChecks(x).flatMap(r=>[r.question,r.probe,r.checkpoint])],x.checked);
+  for(const pair of D.operatorStudies?.retail||[])add('研究','#research/retail',pair.title,'海外零售对照',pair.members,[pair.finding,pair.limit,pair.next],pair.checked);
   for(const row of (D.tracks||[]).flatMap(t=>t.retail||[])){
    const latest=row.notes?.at(-1);
    if(latest)add('研究','#brand/'+row.id,brand(row.id)+' · 经营跟踪',latest.period,[row.id],[row.question,latest.fact,latest.limit],latest.checked)
   }
   for(const x of lensItems())add('案例',caseHref(x),x.title,[x.kind,x.markets.join(' / '),x.status].filter(Boolean).join(' · '),x.ids,
-    [x.fact,x.next,x.metric,x.stop,x.condition,x.kind,...x.roles],x.date);
-  for(const e of E)add('动态','#story/'+e.id,e.title,[e.region,e.actionStage,e.date].filter(Boolean).join(' · '),e.ids,[e.summary,e.kind,...signals(e)],e.date);
+    [x.fact,x.next,x.metric,x.stop,x.condition,x.kind,...x.roles,...x.markets.flatMap(newsRegions)],x.date);
+  for(const e of E)add('动态','#story/'+e.id,e.title,[e.region,e.actionStage,e.date].filter(Boolean).join(' · '),e.ids,[e.summary,e.kind,...newsRegions(e.region),...signals(e)],e.date);
   const seen=new Set();
   for(const r of D.industry){
    const id=r.topic+' '+r.metric+' '+r.region;
@@ -121,14 +131,24 @@ function deskResults(query){
 }
 function suggest(){
  const s=$('q').value.trim(),el=$('suggest');el.hidden=!s;if(!s)return;
- const {sorted:res}=rankedResults(s),notes=deskResults(s);
+ const {sorted}=rankedResults(s),raw=deskResults(s);
+ // A joint event can match both brands and the article. Offer one link
+ // to the event. An exact brand match takes precedence over its desk card.
+ const newsLinks=new Set(raw.filter(r=>r.kind==='动态').map(r=>r.href));
+ const targets=new Set();
+ const unique=href=>{if(targets.has(href))return false;targets.add(href);return true};
+ const res=sorted.filter(({b,record})=>{
+  const href=targetFor(b,record);
+  return !newsLinks.has(href)&&unique(href)
+ });
+ const notes=raw.filter(r=>unique(r.href));
  const brands=res.length?'<div class="eyebrow">相关档案 · '+res.length+'</div>'+
  res.slice(0,notes.length?3:7).map(({b,record:r})=>`<a href="${targetFor(b,r)}"><b>${esc(b.name)}</b><small>${esc(resultLine(r)||[b.origin,b.category||b.type].filter(Boolean).join(' · '))}</small></a>`).join('')+
  btn('档案列表与筛选 '+icon('arrow'),'result','','text'):'';
  const link=r=>`<a class="answerHit" href="${esc(r.href)}"><span>${r.kind}</span><div><b>${esc(r.title)}</b><small>${esc(r.meta)}</small></div></a>`;
  const answers=notes.length?'<div class="eyebrow">相关内容 · '+notes.length+'</div>'+notes.slice(0,4).map(link).join('')+
  (notes.length>4?'<details><summary>另外 '+(notes.length-4)+' 条</summary>'+notes.slice(4).map(link).join('')+'</details>':''):'';
- const first=answersFirst(res,notes);
+ const first=answersFirst(sorted,raw);
  el.innerHTML=(first?answers+brands:brands+answers)||'<p>未找到匹配内容。可用品牌别名，或用空格分开品牌和市场。</p>';
  el.scrollTop=0
 }

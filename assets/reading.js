@@ -18,7 +18,7 @@ function innerNav(k){
 function trust(t){return noteStatus(t)||({A:'高',B:'中',C:'待验证'})[t.level]}
 function perm(t){return '#research/'+encodeURIComponent(t.key)}
 function issueItems(){
- return (D.reading?.picks||[]).map(p=>({t:readerNotes().find(r=>r.key===p.key),event:E.find(e=>e.id===p.event)})).filter(i=>i.t&&i.t.state==='定稿'&&i.t.change!=='推翻')
+ return (D.reading?.picks||[]).map(p=>({t:readerNotes().find(r=>r.key===p.key),event:E.find(e=>e.id===p.event),brief:p.brief})).filter(i=>i.t&&i.t.state==='定稿'&&i.t.change!=='推翻')
 }
 function weeklyList(){
  return (D.reading?.weekly||[]).map(w=>({...w,t:readerNotes().find(r=>r.key===w.key)})).filter(i=>i.t)
@@ -58,7 +58,7 @@ function dailyOverview(stamp,today){
 function todayPanel(){
  const stamp=D.reading?.date||D.time.slice(0,10),today=stamp===date;
  const items=issueItems(),w=weeklyList()[0],cutoff=D.checks?.news?.until,clock=cutoff?.startsWith(stamp)?cutoff.slice(11,16):D.time.slice(11,16);
- const entry=({t,event},i)=>{
+ const entry=({t,event,brief},i)=>{
   const label=event?(event.date===stamp&&today&&event.basis==='公开日期'?'今日发布':event.date.slice(5))+' · '+t.tag:(t.checked===stamp?(t.tag.includes('季度')?t.tag:'专题解读'):'持续跟踪');
   const related=event&&lensByEvent(event).find(x=>x.due&&days(x.due)>=-7&&x.status!=='已结束');
   const ref=event?`<a class="leadEvent" data-act="goEvent" data-v="${esc(event.id)}" href="#story/${esc(event.id)}">对应事件 ↓</a>`:'';
@@ -66,7 +66,7 @@ function todayPanel(){
     <span class="leadIndex">0${i+1}</span><span><span class="leadMeta">${esc(label)} <span>可信度${trust(t)}</span>${ref}</span>
     <strong>${esc(t.title)}</strong>${related?'<small class="nextHint"><a href="'+caseHref(related)+'">'+esc(checkpointText(related))+'</a></small>':''}</span><span class="turn"  aria-hidden="true">⌄</span>
    </summary><div class="leadBrief">
-   <div class="leadFact">${proofMoney(t.proof[0]?.text||t.why||t.reason)}</div>
+   <div class="leadFact">${proofMoney(brief||t.proof[0]?.text||t.why||t.reason)}</div>
    <details class="leadProof"><summary>查看依据 · ${t.proof.length} 条</summary>${noteDetail(t)}</details>
    <a class="leadRead" href="${perm(t)}">完整研究 →</a></div></details>`
  };
@@ -105,7 +105,7 @@ function researchLink(t){
 }
 function researchPage(){
  const slug=location.hash.split('/')[1]||'',list=readerNotes(),weeks=weeklyList(),w=weeks[0];
- if(slug==='retail')return `<article class="deepRead retailIndex"><div class="deepBar"><a href="#research">← 全部研究</a></div><h1>六家海外零售商，生意怎么样？</h1><p>美国看销售和利润能否一起增长，日本看新店、老店和客单价，欧洲看服务量能否转成收入。各家公司披露的范围和时间不同。</p>${retailMonitor(true)}</article>`;
+ if(slug==='retail')return `<article class="deepRead retailIndex"><div class="deepBar"><a href="#research">← 全部研究</a></div><h1>六家海外零售商，三道经营题</h1><p>同一个问题，换两家店看。各家报告期不同，先看做法和结果。</p>${opRetail()}<h2>逐家查经营数据</h2>${retailMonitor(true)}</article>`;
  if(slug.split('?')[0]==='cases')return caseShelf();
  if(slug==='case')return casePage(lensByKey(location.hash.split('/')[2]));
  if(slug){
@@ -115,7 +115,7 @@ function researchPage(){
   return `<article class="deepRead"><div class="deepBar"><a href="#research">← 全部研究</a><div class="od-share">${researchButton(t)}${btn('复制链接','copyNote',t.key,'text')}</div></div>
   <div class="byline">${esc(researchTopic(t))}　·　<span class="trustLevel">可信度${trust(t)}</span></div>
   <h1>${esc(t.title)}</h1><p class="research-period"><span>证据期　${esc(t.period||t.basis)}</span><span>最近核查　${esc(noteCheckDate(t))}</span></p>
-  ${sw?weeklyFigure(sw):''}${t.key==='jp-outerwear-prices'&&D.outerwear?outerwearStudy(t):''}${trackFigure(t)}${noteDetail(t)}${trackDetails(t)}${researchCases(t)}</article>`
+  ${sw?weeklyFigure(sw):''}${t.key==='jp-outerwear-prices'&&D.outerwear?outerwearStudy(t):''}${opGraphic(t)}${trackFigure(t)}${noteDetail(t)}${opMore(t)}${t.key==='danner-repeat'?opDiscovery():''}${trackDetails(t)}${researchCases(t)}</article>`
  }
  const articles=list.filter(t=>t.change!=='推翻').sort((a,b)=>b.checked.localeCompare(a.checked));
  const highlights=(D.reading?.highlights||[]).map(key=>articles.find(t=>t.key===key)).filter(t=>t&&t.key!==w?.key);
@@ -125,12 +125,16 @@ function researchPage(){
    <div>${entries.map(researchLink).join('')}</div></details>`:'';
  }).join('');
  return `<div class="researchShelf">
- ${weekReview()}${trackShelf()}${retailMonitor()}
- ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">每周一题　·　${esc(w.t.period||w.t.basis)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
- ${highlights.length?`<section class="readGroup research-highlights"><h2>近期专题</h2>${highlights.map(researchLink).join('')}</section>`:''}
+ 
+ ${w?`<a class="weekly" href="${perm(w.t)}"><div class="byline">${days(w.published)<7?'每周一题':'最近专题'}　·　${esc(w.published)}</div><h1>${esc(w.t.title)}</h1><p>${esc(w.brief||w.t.why||w.t.reason)}</p><b>查看证据与图表　→</b></a>`:''}
+ ${opRevisions()}
+ ${highlights.length?`<section class="readGroup research-highlights"><h2>经营观察</h2>${highlights.map(t=>researchLink({...t,period:t.tag})).join('')}</section>`:''}
+ ${opCatalog()}
+ <details class="opFold"><summary>长期跟踪 <span>五个课题</span></summary>${trackShelf()}</details>
  <section class="research-catalog" aria-label="研究目录"><h2>按议题查研究</h2><div class="readColumns">${groups}</div></section>
- ${workbench()}
+ <div class="opLibrary"><a href="#research/cases">经营案例与机会 →</a>
  ${magazineEnabled()?' <p class="research-backup"><a href="'+magazineURL({mode:'studies'})+'">《GO OUT》历史选品案例 →</a></p>':''}
+ </div>
  ${LIB&&window.localMagazine?'<a class="localMag" href="'+esc(window.localMagazine.url)+'">'+esc(window.localMagazine.title)+'　↗</a>':''}
  </div>`
 }
@@ -245,7 +249,7 @@ function trackShelf(){
   const changed=['加强','削弱','修正'].includes(t.change)&&days(t.checked)<7;
   return `<a href="${perm(t)}"><span>${esc(r.label)}${noteStatus(t)?'<small>待复核</small>':changed?'<small>已修订</small>':''}</span><strong>${esc(t.title)}</strong><i aria-hidden="true">→</i></a>`
  }).join('');
- return links?`<section class="tracking" aria-label="海外跟踪"><h1>海外跟踪</h1>${links}</section>`:''
+ return links?`<section class="tracking" aria-label="海外跟踪"><h1>跟踪中的五个问题</h1>${links}</section>`:''
 }
 function trackFigure(t){
  const item=D.tracks?.find(x=>x.key===t.key);
@@ -282,7 +286,7 @@ function trackDetails(t){
  ${open.length||closed.length?`<details><summary>${open.length?esc(open[0].due)+' · '+esc(open[0].title):'回访记录'} · 共 ${item.milestones.length} 项</summary>
  <p>以下是本站核查日期。到期后须有原文才能确认结果。</p>${closed.map(byDate).join('')}${open.map(byDate).join('')}</details>`:''}
  ${related.length?'<h2>对照阅读</h2>'+related.map(researchLink).join(''):''}
- <a class="text" href="#research">返回海外跟踪 ↑</a></section>`
+ <a class="text" href="#research">返回研究 ↑</a></section>`
 }
 
 // Specific promises have independent dates. A calendar reminder never confirms an outcome.

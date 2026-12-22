@@ -300,3 +300,62 @@
 .od-archive .od-archive-tabs:empty{display:none!important}
 .od-archive .panel>.od-related{padding:0 14px}
 
+
+/* Operator research: one feature, compact reading list, progressive disclosure. */
+.researchShelf{max-width:950px;margin-inline:auto}
+.opVisual,.opRetail,.opMore,.opPairs{margin:19px 0;min-width:0;font-size:16px;line-height:1.65;overflow-wrap:anywhere}
+.opVisual{background:#f1f6f5;padding:18px 20px;border:1px solid #cfdfdb;border-radius:12px}
+.opVisual figcaption{font-size:19px;font-weight:720;color:#0a413e;margin:0 0 10px}
+.opVisual small,.opRetail small,.opMore small{display:block;color:#486669;line-height:1.55;font-size:14px;font-weight:400;margin-top:8px}
+.opVisual table{width:100%;table-layout:fixed;text-align:center;border-collapse:collapse;background:transparent;font:inherit;font-variant-numeric:tabular-nums}
+.opVisual td,.opVisual th{text-align:center;white-space:normal;background:transparent;font-size:16px;border:0;border-bottom:1px solid #d0e0dc;padding:8px 1px;position:static}
+.opVisual thead th{color:#415e61;font-size:14px;font-weight:500}
+.opVisual td:last-child{color:#007460;font-weight:700}
+.opVisual tbody tr:last-child td,.opVisual tbody tr:last-child th{border-bottom:0}
+.opChoice{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:15px;margin:10px 0}
+.opChoice select{flex:1;min-width:130px;max-width:100%;font-size:16px;height:45px;border-radius:7px;color:#07564c;background-color:#fff}
+.opMatrix>a,.opMatrix>div{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,2.6em);gap:3px;align-items:center;font-size:14px;padding:10px 0;border-top:1px solid #d2e3de}
+.opMatrix>a span:not(:first-child),.opMatrix>div span:not(:first-child){text-align:center}
+.opMinus{color:#a13921}
+.opDots{display:grid;grid-template-columns:repeat(23,1fr);gap:4px;margin:15px 0}
+.opDots i{height:15px;background:#d4dfdd;border-radius:2px}
+.opDots i:nth-child(-n+21){background:#51a895}
+.opDots i:nth-child(-n+8){background:#0a4548}
+.opVisual p,.opRetail p{margin:9px 0}
+.opItem{display:flex;align-items:baseline;gap:9px;padding:12px 0;border-top:1px solid #d5e1de;font-size:16px}
+.opItem span{font-size:14px;flex:none;color:#416562}
+.opItem b{flex:1;min-width:0}
+.opMore{padding-top:20px;border-top:1px solid #d0dfdb}
+.opMore h2,.retailIndex>h2{font-size:21px;margin:0 0 6px}.opMore b{display:block;margin:3px 0}
+.opMore p{margin:12px 0}
+.opEvidence summary,.opRetail summary,.opFold summary{cursor:pointer;min-height:44px;padding:12px 0;color:#075f54;font-weight:650}
+.opRetail>details,.opEvidence{border-top:1px solid #cfdedb}
+.opRetail>details{padding:5px 0}.opRetail>details>summary{font-size:19px;line-height:1.45}
+.opRetail summary small{margin-top:2px}.opRetail .opLimit{color:#4c6063}
+.opRetail>details[open]>summary{padding-bottom:0}
+.opReading,.opFold,.opRevisions,.opLibrary{display:block;border:1px solid #d0e0db;background:white;border-radius:11px;margin:10px 0;line-height:1.5}
+.opReading,.opRevisions a,.opLibrary a{display:flex;align-items:baseline;gap:10px;padding:15px 20px}
+.opReading{justify-content:space-between;color:#07373a}.opReading span,.opFold>summary span{font-size:14px;color:#0b6b5e}
+.opFold>summary{padding:15px 20px;color:#113c40}.opFold>summary span{float:right}
+.opFold .tracking{margin:0 12px 12px}.opFold .tracking h1{display:none}
+.opRevisions a span{font-size:14px;color:#994327;flex:none}.opRevisions a b{font-weight:600}
+.opLibrary{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.opLibrary p.research-backup{margin:0}.opLibrary a{font-size:15px;color:#0a645a}
+.researchShelf .research-highlights .paperLink{padding-block:12px}
+.researchShelf .research-highlights .paperLink span{margin-top:4px}
+@media(max-width:650px){
+ .opVisual{padding:14px 10px;margin:15px 0}.opVisual td,.opVisual th{font-size:15px}.opVisual thead th{font-size:13px}
+ .opVisual figcaption,.opRetail>details>summary{font-size:18px}
+ .opItem,.opEvidence summary{font-size:15px}.opDots{gap:2px}
+ .opMatrix>a,.opMatrix>div{font-size:12px}
+ .opReading,.opFold>summary,.opRevisions a,.opLibrary a{padding:13px 14px}
+ .opRevisions a{display:block}.opRevisions a span{display:block;margin-bottom:3px}
+ .opReading{gap:3px;flex-wrap:wrap}.opLibrary p{width:100%;border-top:1px solid #deebe8}
+ .researchShelf .weekly h1{font-size:21px;text-wrap:pretty;line-height:1.4}
+ .researchShelf .weekly p{font-size:15px;line-height:1.6}
+ .researchShelf .research-highlights .paperLink strong{line-height:1.48;font-size:16px}
+ .researchShelf .research-highlights h2{font-size:18px}
+ .researchShelf .research-highlights .paperLink span{font-size:13px}
+ .researchShelf .weekly .byline{font-size:13px}
+}
+
