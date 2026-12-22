@@ -16,7 +16,7 @@
 .mag-headline { justify-content: space-between; }
 .mag-headline h2 { font-size: 17px; margin: 0; }
 .mag-headline a, .mag-more, .mag-links a, .mag-backlink { font-size: 13px; }
-.mag-more { display: inline-block; padding-top: 9px; }
+.mag-more { display: inline-block; padding: 9px 14px 3px 0; }
 .mag-overview-note { margin: 5px 0; font-size: 13px; color: #496360; }
 .mag-quote summary, .mag-method summary, .mag-filter summary, .mag-proof summary { cursor: pointer; }
 .mag-quote summary { padding: 8px 0; font-size: 14px; }
@@ -104,6 +104,38 @@
 .mag-proof .mag-links { padding-top: 6px; }
 .mag-study-links { margin: 12px 0; }
 .mag-study-links .paperLink { background: #f3f7f0; padding-inline: 12px; }
+.mag-view-tabs { display: inline-flex; gap: 3px; padding: 3px; margin: 8px 0 2px; border-radius: 10px; background: #e8efeb; }
+.mag-view-tabs a { padding: 8px 11px; border-radius: 8px; color: #385651; font-size: 14px; }
+.mag-view-tabs a[aria-current] { background: #fff; color: #06614f; font-weight: 700; }
+.mag-partner { border: 1px solid #d5e1dc; background: white; border-radius: 12px; margin: 8px 0; }
+.mag-partner > summary { cursor: pointer; padding: 10px 12px; font-size: 16px; overflow-wrap: anywhere; }
+.mag-partner > summary > span { display: block; font-size: 12px; color: #496360; margin: 3px 0 0 17px; }
+.mag-partner-body { padding: 0 12px 10px; }
+.mag-partner-links { padding: 6px 0; }
+.mag-continuity { padding: 7px 10px; margin: 5px 0; border-radius: 8px; background: #f0f5eb; font-size: 13px; }
+.mag-continuity p, .mag-history-item p { margin: 3px 0; }
+.mag-history-item .mag-mini { padding-bottom: 3px; }
+.mag-history-item p { font-size: 13px; color: #36524e; line-height: 1.55; margin-bottom: 6px; }
+.mag-history-item .mag-links { margin: 2px 0 8px; color: #496360; }
+.mag-pair { border: 1px solid #d5e1dc; border-radius: 12px; padding: 10px 12px; margin: 8px 0; background: #f5f8f3; }
+.mag-pair-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; justify-content: space-between; }
+.mag-pair-top span, .mag-compare-side small, .mag-compare-note { color: #496360; font-size: 12px; }
+.mag-pair-top strong { color: #15564a; font-size: 16px; }
+.mag-compare-sides { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 8px 0; }
+.mag-compare-side { padding: 8px; border: 1px solid #dce4de; background: #fff; border-radius: 8px; overflow-wrap: anywhere; }
+.mag-compare-side a { display: block; font-weight: 650; font-size: 13px; line-height: 1.4; margin: 2px 0 4px; }
+.mag-compare-side .mag-value { font-size: 14px; }
+.mag-pair p { margin: 5px 0 0; font-size: 13px; color: #36524e; }
+.mag-profile-links { display: flex; flex-wrap: wrap; gap: 0 4px; margin-bottom: 6px; }
+.mag-price-groups { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,250px),1fr)); }
+.mag-category-price { display: block; }
+.mag-range-plot { margin: 10px 1px 5px; position: relative; height: 7px; border-radius: 6px; background: #e6eee7; }
+.mag-range-plot i, .mag-range-plot b { position: absolute; top: 0; border-radius: 6px; height: 7px; }
+.mag-range-plot i { background: #71aa93; }
+.mag-range-plot b { background: #15564a; width: 4px; height: 11px; top: -2px; margin-left: -2px; }
+.mag-range-values { font-size: 12px; color: #395854; font-variant-numeric: tabular-nums; }
+.mag-range-values strong { display: block; }
+:where(.mag-view-tabs,.mag-partner) :focus-visible { outline: 2px solid #007b65; outline-offset: 2px; border-radius: 7px; }
 :where(.mag-detail,.mag-form,.mag-profile,.mag-grid,.mag-finder) :focus-visible { outline: 2px solid #007b65; outline-offset: 2px; }
 @media (max-width:600px) {
  .mag-profile { margin: 9px 8px; padding: 10px; }

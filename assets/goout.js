@@ -4,6 +4,8 @@ let gooutIndex;
 let gooutFilters = {};
 let gooutLimit = 16;
 const gooutKinds = ['联名', '渠道别注', 'IP 合作', '常规'];
+const magazinePartyName = party => party.id ? brand(party.id) : party.label;
+const magazineGroupKey = item => item.parties.map(p=>p.id||p.label).sort().join('\x1f');
 
 function magazineData() {
  return D.goout || {};
@@ -23,7 +25,16 @@ function magazineIndex() {
  const issues = new Map((bundle.issues || []).map(issue => [issue.id, issue]));
  const latest = item => item.refs.reduce((a,b) => a.issue > b.issue ? a : b);
  for (const row of byBrand.values()) row.sort((a,b) => latest(b).issue.localeCompare(latest(a).issue));
- gooutIndex = {items, byBrand, issues, latest, byId: new Map(items.map(item => [item.id,item]))};
+ const byId = new Map(items.map(item => [item.id,item]));
+ const partnerships = new Map((bundle.partnerships || []).map(row=>[magazineGroupKey(byId.get(row.items[0])),row]));
+ const comparisons = new Map();
+ for (const pair of bundle.comparisons || []) {
+  for (const id of [pair.special,pair.standard]) {
+   if (!comparisons.has(id)) comparisons.set(id,[]);
+   comparisons.get(id).push(pair);
+  }
+ }
+ gooutIndex = {items, byBrand, issues, latest, byId, partnerships, comparisons};
  return gooutIndex;
 }
 function magazineItems(id) {
@@ -109,11 +120,14 @@ function magazineProfile(b, overview) {
   (q.ja ? '<p lang="ja">' + esc(q.ja) + '</p>' : '') + magazineRef(q.ref) + '</details>';
  const visible = brandQuote ? quotesView(brandQuote) :
   overview && selected.length ? '<p class="mag-overview-note">可查日本刊载款式、合作方和当期标价。</p>' : '';
+ const archive = rows.some(item=>item.kind!=='常规') ? '<a class="mag-more mag-archive-link" href="' +
+  magazineBrandURL(b.id,{mode:'partners'}) + '">查合作历程 →</a>' : '';
+ const prices = rows.some(item=>item.kind==='常规') && !overview ? '<a class="mag-more" href="' +
+  magazineBrandURL(b.id,{mode:'prices'}) + '">看常规刊价 →</a>' : '';
  return '<section class="mag-profile"><div class="mag-headline"><h2>' + (overview && !brandQuote ? '《GO OUT》刊载' : heading) +
   '</h2>' + (rows.length ? '<a href="' + magazineBrandURL(b.id) + '">查看 ' + rows.length + ' 款 →</a>' : '') +
-  '</div>' + visible + (overview && brandQuote ? '' : selected.map(x => magazineMini(x,{brand:b.id})).join('')) +
-  (!overview && rows.some(x => x.kind !== '常规') ? '<a class="mag-more" href="' + magazineBrandURL(b.id,{kind:'合作'}) +
-  '">' + (isRetailer(b) ? '查看定制合作' : '查看联名与别注') + ' →</a>' : '') +
+  '</div>' + visible + (archive||prices?'<div class="mag-profile-links">'+archive+prices+'</div>':'') +
+  (overview && brandQuote ? '' : selected.map(x => magazineMini(x,{brand:b.id})).join('')) +
   (!overview ? magazinePriceNote() : '') + '</section>';
 }
 function magazineMatches(item, f) {
@@ -137,7 +151,7 @@ function magazineRefs(item, f) {
 function magazineRows(f) {
  return magazineIndex().items.filter(item => magazineMatches(item, f || {}));
 }
-const magazineFilterKeys = ['brand','partner','cat','kind','year','min','max','q','issue','page','sort','item','study'];
+const magazineFilterKeys = ['brand','partner','cat','kind','year','min','max','q','issue','page','sort','item','study','mode'];
 function readMagazineRoute(part, params) {
  gooutFilters = {};
  gooutLimit = 16;
@@ -160,14 +174,16 @@ function magazineFields(f) {
   .flatMap(x => x.parties.map(p => p.id).filter(Boolean)));
  const strings = arr => all(arr).sort().map(x => [x,x]);
  const active = Object.keys(f).filter(k => ['cat','kind','partner','year','min','max','sort'].includes(k)).length;
+ const timeline = f.mode==='partners';
+ const specialView = timeline || f.mode==='prices';
  return '<div class="mag-form"><div class="mag-top-inputs"><input data-goout="q" class="in" type="search" value="' +
-  esc(f.q||'') + '" placeholder="搜款式、品牌或合作方" aria-label="搜索刊载商品">' + magazineOptions('brand','全部品牌',pairs,f.brand) + '</div>' +
+  esc(f.q||'') + '" placeholder="'+(timeline?'搜合作方、款式或改动':'搜款式、品牌或合作方')+'" aria-label="搜索刊载商品">' + magazineOptions('brand','全部品牌',pairs,f.brand) + '</div>' +
   '<details class="mag-filter"><summary>筛选<span id="magActive">' + (active?' · '+active+' 项':'') + '</span></summary><div class="mag-fields">' +
   magazineOptions('cat','全部细品类',strings(items.map(x => x.cat)),f.cat) +
-  magazineOptions('partner','选择合作方',pairs.filter(([id]) => suppliers.has(id)),f.partner) +
-  magazineOptions('kind','所有款式',[['合作','联名与别注'],...gooutKinds.map(k=>[k,k])],f.kind) +
+  (f.mode==='prices'?'':magazineOptions('partner','选择合作方',pairs.filter(([id]) => suppliers.has(id)),f.partner)) +
+  (specialView?'':magazineOptions('kind','所有款式',[['合作','联名与别注'],...gooutKinds.map(k=>[k,k])],f.kind)) +
   magazineOptions('year','所有刊年',strings([...issues.values()].map(r=>r.month.slice(0,4))).reverse(),f.year) +
-  magazineOptions('sort','最近刊期',[['low','刊载价从低到高'],['high','刊载价从高到低']],f.sort) +
+  (specialView?'':magazineOptions('sort','最近刊期',[['low','刊载价从低到高'],['high','刊载价从高到低']],f.sort)) +
   '<div class="mag-range"><span>日元价格</span><input data-goout="min" class="in" type="number" inputmode="numeric" min="1" max="999999" value="' +
   esc(f.min||'') + '" placeholder="最低价" aria-label="最低刊载价（日元）"><input data-goout="max" class="in" type="number" inputmode="numeric" min="1" max="999999" value="' +
   esc(f.max||'') + '" placeholder="最高价" aria-label="最高刊载价（日元）"></div></div></details></div>';
@@ -185,7 +201,100 @@ function magazinePriceBand(entries,f) {
   quantile(.5).toLocaleString('zh-CN') + ' 日元，中间一半 ' + quantile(.25).toLocaleString('zh-CN') + '–' +
   quantile(.75).toLocaleString('zh-CN') + ' 日元。</p>';
 }
+function magazinePriceComparison(pair, f) {
+ const special = magazineIndex().byId.get(pair.special);
+ const standard = magazineIndex().byId.get(pair.standard);
+ const getRef = item => item.refs.find(r=>r.issue===pair.issue);
+ const delta = getRef(special).jpy-getRef(standard).jpy;
+ const pct = (Math.abs(delta)/getRef(standard).jpy*100).toFixed(1);
+ const label = delta ? (delta>0?'贵 ':'便宜 ') + Math.abs(delta).toLocaleString('zh-CN') + ' 日元 · ' + pct + '%' : '两款同价';
+ const prices = [[special,special.kind+'款'],[standard,'常规款']].map(([item,kind]) => {
+  const ref = getRef(item);
+  return '<div class="mag-compare-side"><small>' + esc(kind) + '</small><a href="' +
+   magazineURL({brand:f.brand,mode:f.mode,issue:pair.issue,item:item.id}) + '">' + esc(item.name) + '</a>' +
+   '<div class="mag-value">' + magazinePrice(ref.jpy) + '</div><small>' + esc(magazineRefText(ref)) + '</small></div>';
+ });
+ return '<div class="mag-pair"><div class="mag-pair-top"><span>' + esc(pair.scope) + '参照</span><strong>' +
+  esc(label) + '</strong></div><div class="mag-compare-sides">' + prices.join('') + '</div><p>' + esc(pair.note) + '</p></div>';
+}
+function magazinePartnerGroups(f) {
+ const {byId,partnerships,comparisons,latest} = magazineIndex();
+ const grouped = new Map();
+ const selected = magazineRows({...f,kind:'合作'});
+ for (const item of selected) {
+  const key = magazineGroupKey(item);
+  if (!grouped.has(key)) grouped.set(key,[]);
+  grouped.get(key).push(item);
+ }
+ const archive = [...grouped].map(([key,items]) => {
+  items.sort((a,b)=>latest(b).issue.localeCompare(latest(a).issue)||a.name.localeCompare(b.name));
+  const periods = all(items.flatMap(item=>magazineRefs(item,f).map(ref=>ref.issue))).sort();
+  return {items,periods,verified:partnerships.get(key)};
+ });
+ archive.sort((a,b)=>Number(Boolean(b.verified))-Number(Boolean(a.verified)) ||
+  b.periods.length-a.periods.length || b.periods.at(-1).localeCompare(a.periods.at(-1)));
+ if (!archive.length) return '<p class="empty panel" role="status">当前条件下暂无已核对的合作款。</p>';
+ const section = archive.slice(0,gooutLimit).map(({items,periods,verified})=>{
+  const partners = items[0].parties.filter(p=>p.id!==f.brand || !f.brand);
+  const title = partners.map(magazinePartyName).join(' × ');
+  const dates = periods.length>1 ? periods[0].slice(3).replace('-','.') + '–' + periods.at(-1).slice(3).replace('-','.') : magazinePeriod({issue:periods[0]});
+  const proof = verified ? '<div class="mag-continuity"><p>' + esc(verified.summary) + '</p><div class="mag-links">' +
+   (verified.sources||[]).map(s=>ext(s.url,s.text)).join('') +
+   verified.items.slice(0,3).map(id=>'<a href="'+magazineURL({brand:f.brand,mode:'partners',item:id})+'">'+
+    esc(magazinePeriod(latest(byId.get(id))))+'刊例</a>').join('') + '</div></div>' : '';
+  const records = items.map(item=>{
+   const refs = magazineRefs(item,f).slice().sort((a,b)=>b.issue.localeCompare(a.issue));
+   const r = refs[0];
+   return '<div class="mag-history-item">' + magazineMini(item,{...f,issue:r.issue}) +
+    '<p>' + esc(item.note) + '</p><div class="mag-links">' +
+    (refs.length>1?'<small>'+refs.length+' 处刊载</small>':'') +
+    (comparisons.has(item.id) ? '<a href="'+magazineURL({...f,item:item.id})+'">查常规款价差 →</a>' : '') +
+    '</div></div>';
+  }).join('');
+  const partnerLinks = partners.filter(p=>p.id).map(p=>linkB(p.id,'text')).join('');
+  return '<details class="mag-partner"><summary><strong>' + esc(title) + '</strong><span>' + esc(dates) +
+   ' · '+items.length+' 款' + (verified?.label?' · '+esc(verified.label):'') + '</span></summary><div class="mag-partner-body">' +
+   proof + (partnerLinks?'<div class="mag-links mag-partner-links">'+partnerLinks+'</div>':'') + records + '</div></details>';
+ });
+ return '<p class="mag-results-label" role="status">' + archive.length + ' 组合作 · ' + selected.length + ' 款</p>' + section.join('') +
+  (archive.length>gooutLimit?'<button type="button" class="soft mag-load" data-mag-more>再显示 '+Math.min(16,archive.length-gooutLimit)+' 组</button>':'');
+}
+function magazinePrices(f) {
+ const filters = {...f,kind:'常规',partner:''};
+ const selected = magazineRows(filters);
+ const buckets = new Map();
+ for (const item of selected) {
+  if (!buckets.has(item.cat)) buckets.set(item.cat,[]);
+  buckets.get(item.cat).push(item);
+ }
+ if (!selected.length) return '<p class="empty panel" role="status">当前条件下暂无已核对的常规款。</p>';
+ const groups = [...buckets].map(([cat,items]) => {
+  const refs = items.map(item=>magazineRefs(item,filters).reduce((a,b)=>a.issue>b.issue?a:b));
+  const prices = refs.map(ref=>ref.jpy).sort((a,b)=>a-b);
+  const issues = new Set(items.flatMap(item=>magazineRefs(item,filters).map(ref=>ref.issue)));
+  const quantile = p => {
+   const i = (prices.length-1)*p, a = Math.floor(i);
+   return Math.round(prices[a] + (i-a)*((prices[a+1]??prices[a])-prices[a]));
+  };
+  return {cat,items,issues:issues.size,mid:quantile(.5),low:quantile(.25),high:quantile(.75)};
+ }).sort((a,b)=>b.items.length-a.items.length || a.cat.localeCompare(b.cat));
+ const ranges = groups.filter(g=>g.items.length>=10 && g.issues>=3 && (f.brand || f.cat));
+ const maximum = Math.max(1,...ranges.map(g=>g.high));
+ const label = '<p class="mag-results-label" role="status">'+selected.length+' 款常规商品 · '+groups.length+' 类 · '+esc(f.year||'全部刊年')+'</p>';
+ return label + (ranges.length?'':'<p class="mag-results-label">选品牌或细品类查价格带。适用样本至少 10 款、跨 3 期。</p>') +
+  '<div class="mag-price-groups">'+groups.slice(0,gooutLimit).map(g=>{
+   const name = esc(g.cat);
+   const range = ranges.includes(g) ? '<div class="mag-range-plot" aria-hidden="true"><i style="left:'+g.low/maximum*100+
+    '%;width:'+(g.high-g.low)/maximum*100+'%"></i><b style="left:'+g.mid/maximum*100+'%"></b></div><div class="mag-range-values">中间一半 '+
+    g.low.toLocaleString('zh-CN')+'–'+g.high.toLocaleString('zh-CN')+' 日元 <strong>中位 '+g.mid.toLocaleString('zh-CN')+' 日元</strong></div>' : '';
+   const href = magazineURL({brand:f.brand,cat:g.cat,kind:'常规',year:f.year});
+   return '<article class="mag-entry mag-category-price"><h2><a href="'+href+'">'+name+'</a></h2><p class="mag-meta">'+
+    g.items.length+' 款 · '+g.issues+' 期</p>'+range+'<a class="mag-evidence-link" href="'+href+'">查刊价和出处 →</a></article>';
+  }).join('')+'</div>'+(groups.length>gooutLimit?'<button type="button" class="soft mag-load" data-mag-more>再显示 '+Math.min(16,groups.length-gooutLimit)+' 类</button>':'');
+}
 function magazineResults(f) {
+ if (f.mode==='partners') return magazinePartnerGroups(f);
+ if (f.mode==='prices') return magazinePrices(f);
  const selected = magazineRows(f).map(item => ({item,ref:magazineRefs(item,f).reduce((a,b)=>a.issue>b.issue?a:b)}));
  selected.sort((a,b) => (f.sort==='low'?a.ref.jpy-b.ref.jpy:f.sort==='high'?b.ref.jpy-a.ref.jpy:0) ||
   b.ref.issue.localeCompare(a.ref.issue) || a.ref.pdf-b.ref.pdf || a.item.name.localeCompare(b.item.name));
@@ -201,7 +310,7 @@ function magazineResults(f) {
   (selected.length>gooutLimit?'<button type="button" class="soft mag-load" data-mag-more>再显示 '+Math.min(16,selected.length-gooutLimit)+' 款</button>':'');
 }
 function magazineProduct(item,f) {
- const {items}=magazineIndex();
+ const {items,comparisons}=magazineIndex();
  const args = {...f};
  delete args.item;
  const latest = magazineIndex().latest(item);
@@ -211,15 +320,19 @@ function magazineProduct(item,f) {
  const partners = item.parties.filter(p=>p.id);
  const roles = item.kind === '常规' || item.parties.every(p=>p.role==='联名方') ? '' : '<p class="mag-roles">' + item.parties.map(p => esc((p.id?brand(p.id):p.label) +
   (p.role==='联名方'?'':' · '+p.role))).join('　/　') + '</p>';
+ const pairs = comparisons.get(item.id) || [];
+ if (args.mode==='partners') delete args.issue;
  return '<article class="deepRead mag-detail"><div class="deepBar"><a href="' + magazineURL(args) +
-  '">← 返回选品</a></div><div class="byline">' + esc(magazineTag(item)) + '</div><h1>' + esc(item.name) + '</h1>' +
+  '">' + (args.mode==='partners'?'← 返回合作历程':'← 返回选品') + '</a></div><div class="byline">' + esc(magazineTag(item)) + '</div><h1>' + esc(item.name) + '</h1>' +
   '<p class="mag-parts">' + magazineParties(item) + '</p>' + roles +
   (item.line ? '<p class="mag-line">' + esc(item.line) + '</p>' : '') +
   '<p class="mag-noted">' + esc(item.note) + '</p><div class="mag-records">' +
   item.refs.slice().sort((a,b)=>b.issue.localeCompare(a.issue)).map(ref => '<section><div class="mag-value">' +
   magazinePrice(ref.jpy) + '</div>' + magazineRef(ref) + '</section>').join('') + '</div>' +
-  (partners.length>1 ? '<div class="mag-related-links">' + partners.map(p=>'<a class="soft" href="' + magazineBrandURL(p.id,{kind:'合作'}) +
-  '">查 ' + esc(brand(p.id)) + ' 的合作款</a>').join('') + '</div>' : '') +
+  (item.kind!=='常规' ? '<div class="mag-related-links">' + partners.map(p=>'<a class="soft" href="' + magazineBrandURL(p.id,{mode:'partners'}) +
+  '">查 ' + esc(brand(p.id)) + ' 的合作历程</a>').join('') + '</div>' : '') +
+  (pairs.length ? '<section class="mag-compare mag-price-comparison" id="mag-price-comparison"><h2>同期常规款价差</h2>' +
+   pairs.map(pair=>magazinePriceComparison(pair,f)).join('') + '<p class="mag-compare-note">差幅以常规款刊价为基数。材料、结构和渠道也会影响定价。</p></section>' : '') +
   (comp.length ? '<section class="mag-compare"><h2>同期同页的' + esc(item.cat) + '</h2>' +
   comp.map(x=>magazineMini(x,{issue:latest.issue,page:latest.pdf,cat:item.cat})).join('') +
   '<p><a href="' + magazineURL({issue:latest.issue,page:latest.pdf,cat:item.cat}) + '">查看这一页的同类款 →</a></p></section>' : '') +
@@ -247,9 +360,19 @@ function magazinePage() {
  const study = (magazineData().studies||[]).find(s=>s.id===f.study);
  if (study) return magazineStudy(study);
  if (f.item && magazineIndex().byId.has(f.item)) return magazineProduct(magazineIndex().byId.get(f.item),f);
- return heading('日本杂志选品','按品牌、品类和合作方查《GO OUT》刊载款与原价。') + sectionTabs('goout') +
+ const partners=f.mode==='partners';
+ const prices=f.mode==='prices';
+ const tabs = [['','刊载商品'],['partners','合作历程'],['prices','常规款价格']].map(([mode,word])=>'<a href="' +
+  magazineURL({brand:f.brand,mode}) + '"'+(mode===(f.mode||'')?' aria-current="page"':'')+'>'+word+'</a>').join('');
+ const title = partners?'合作历程':prices?'常规款价格':'日本杂志选品';
+ const intro=partners?'按合作方查款式改动、刊载时间和已核实的合作轮次。':
+  prices?'按品牌、品类和刊年看日本刊价。价格带只统计已经核对的常规商品。':'按品牌、品类和合作方查《GO OUT》刊载款与原价。';
+ return heading((partners||prices)&&f.brand?brand(f.brand)+' '+title:title,intro) + sectionTabs('goout') +
+  '<div class="mag-view-tabs">'+tabs+'</div>' +
   (f.brand ? '<div class="mag-backlink">'+linkB(f.brand)+'</div>' : '') +
   magazineFields(f) +
+  (partners?'<p class="mag-results-label">时间范围为已核对的刊期。合作季数以公告或刊文明确说明为准。</p>':
+   prices?'<p class="mag-results-label">按款计数，同款取所选期间最后一次的刊价。价格带反映收录的样本。</p>':'') +
   '<div id="magResults">' + magazineResults(f) + '</div>' + magazinePriceNote();
 }
 function magazineFinderEnabled(f) {
@@ -302,6 +425,10 @@ function updateMagazine(event) {
     options.value='';
    }
   }
+  if (['partners','prices'].includes(gooutFilters.mode)) {
+   location.hash=magazineURL(gooutFilters);
+   return;
+  }
  }
  gooutLimit=16;
  history.replaceState(history.state,'',magazineURL(gooutFilters));
@@ -318,7 +445,7 @@ document.addEventListener('click',e=>{
  const prev=gooutLimit;
  gooutLimit+=16;
  $('magResults').innerHTML=magazineResults(gooutFilters);
- const firstAdded=$('magResults').querySelectorAll('.mag-entry h2 a')[prev];
+ const firstAdded=$('magResults').querySelectorAll(gooutFilters.mode==='partners'?'.mag-partner summary':'.mag-entry h2 a')[prev];
  if (firstAdded) firstAdded.focus({preventScroll:true});
 });
 
