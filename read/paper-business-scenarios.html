@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>少订多少才合算？｜OutdoorData 经营复核</title>
+<style>
+:root{--ink:#102f3a;--sub:#4a626b;--line:#cbd9d9;--sea:#006b60;--red:#ae422c;--pale:#e9f5f0;--blue:#275694}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.72 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}.band{background:#102f3a;color:white}header,main,nav,footer{max-width:1080px;padding:0 40px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;min-height:62px}header b{letter-spacing:-.045em;font-size:24px}header span{font-size:14px;color:#c6e2da}nav{display:flex;gap:30px;font-weight:600;font-size:15px;line-height:46px;justify-content:flex-start}nav a{color:#daeeea}nav a:first-child{color:#8ee0cc}
+main{padding-top:42px}h1,h2,h3,p,figure{margin:0}h1,h2{line-height:1.33;letter-spacing:-.022em;text-wrap:balance}h1{font-size:clamp(28px,4vw,43px)}h2{font-size:clamp(24px,3.2vw,34px)}h3{font-size:19px;margin:20px 0 6px}p{max-width:51em;margin:12px 0;overflow-wrap:anywhere}.lead{font-size:18px;line-height:1.7;color:#304e58;max-width:43em}.fine,figcaption,footer{color:var(--sub);font-size:14px}.k{color:var(--sea);font-weight:700;margin-bottom:9px;font-size:15px}section{scroll-margin-top:20px;padding-bottom:44px}section+section{border-top:2px solid var(--ink);padding-top:36px}.sheet{display:grid;grid-template-columns:1.6fr 1fr;gap:34px;align-items:start;margin:23px 0}.sheet.even{grid-template-columns:1fr 1fr}.tool{border-top:2px solid var(--sea);padding:15px 18px;background:var(--pale)}.tool p{font-size:15px}.tool p:last-child{margin-bottom:3px}.control{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:600;gap:12px}.control output{color:var(--sea);font-size:19px}button,select{appearance:none;cursor:pointer;font:inherit;font-size:14px;font-weight:600;border:1px solid #adc6bc;background:#fff;color:#214e4d;padding:7px 10px;line-height:1.4;min-height:42px;border-radius:4px}button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}button:hover{border-color:var(--sea)}.presets{display:flex;gap:7px;flex-wrap:wrap;margin:4px 0 12px}input[type=range]{display:block;width:100%;height:32px;accent-color:var(--sea);margin:2px 0 9px;cursor:pointer}:focus-visible{outline:3px solid #2485bf;outline-offset:3px}
+table{border-spacing:0;width:100%;font-size:15px;white-space:nowrap}th,td{text-align:right;padding:10px 6px;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--sub);font-weight:500}td{font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}.total td{font-weight:700;background:var(--pale)}.num{font-family:"SF Mono",Menlo,Consolas,monospace;letter-spacing:-.025em}b.pos,.pos{color:var(--sea)}b.neg,.neg{color:var(--red)}.legend{display:flex;gap:18px;font-size:14px}.legend span:before{content:"";display:inline-block;vertical-align:middle;width:17px;height:3px;background:currentColor;margin-right:5px}.warm{color:var(--sea)}.usual{color:var(--blue)}.cold{color:var(--red)}#plot{width:100%;display:block;margin:7px 0}.labelrow{display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;font-size:14px}.sum{border-left:3px solid var(--sea);padding:0 0 0 15px;font-size:17px;margin:22px 0;max-width:48em}details{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px;max-width:860px}summary{cursor:pointer;min-height:38px;line-height:1.55;color:var(--sea);font-weight:600;padding:4px 0}details p{font-size:15px}summary::marker{font-size:.8em}.results{display:flex;border-top:1px solid #a6c7bd;margin:15px 0 6px;padding-top:12px;gap:16px}.results div{flex:1;font-size:14px}.results b{display:block;font-size:21px;margin-top:4px}footer{border-top:1px solid var(--line);padding-top:20px;padding-bottom:36px}.strip{background:#eef3f4;display:flex;margin-top:8px;height:14px}.strip i{display:block;background:var(--sea)}.strip.alt i{background:#5e75a3}.dist{margin:18px 0}.note{color:var(--sub);font-size:15px}.noWrap{white-space:nowrap}.wrap{max-width:740px}
+@media(max-width:780px){header,main,nav,footer{padding-left:18px;padding-right:18px}header{min-height:54px}header b{font-size:21px}header span{font-size:12px}nav{gap:0;justify-content:space-between;font-size:14px;line-height:43px;border-top:1px solid #3e5c63}.sheet,.sheet.even{grid-template-columns:1fr;gap:16px;margin:18px 0}.tool{padding:13px 14px}main{padding-top:23px}section{padding-bottom:25px}section+section{padding-top:25px}.lead{font-size:16px}p{line-height:1.65}.sum{font-size:16px}td,th{padding:9px 4px}table{font-size:14px}th{font-size:13px}h3{font-size:18px}.results b{font-size:20px}.k{font-size:14px}footer{padding-top:15px}}
+@media(max-width:390px){table{font-size:13px}td,th{padding:8px 2px}th{font-size:12px}button{padding:6px 8px}.num{letter-spacing:-.06em}header,main,nav,footer{padding-left:14px;padding-right:14px}.legend{gap:11px}.tool{padding:12px 10px}.labelrow{font-size:13px}.labelrow .fine{font-size:12px}}
+@media print{header,nav,main,footer{max-width:none;padding:0}header{color:var(--ink)}header span{color:var(--sub)}nav,input,button{display:none!important}.tool,table,figure{break-inside:avoid}*{print-color-adjust:exact}.sheet,.sheet.even{display:block}section+section{break-before:page}body{font-size:13px}}
+</style>
+<div class="band"><header><b>OutdoorData</b><span><a href="research.html">返回研究 →</a></span></header><nav><a href="#order">冬季订货</a><a href="#supply">季中补单</a><a href="#store">门店去留</a><a href="#source">杂志证据</a></nav></div>
+<main>
+<section id="order">
+<div class="k">60 万元采购预算 · 三种冬季情景</div>
+<h1>羽绒少订 10 件和 100 件，<br>为什么暖冬赚得一样多？</h1>
+<p class="lead">把省下的钱全换成日常抓绒，两种方案在暖冬都比原计划多赚 6,750 元。寒冬却相差 74,925 元。关键在于原订单还缺多少件能卖掉的抓绒。</p>
+<p class="fine">以下金额为人民币元。贡献按已售毛利减预计余货损失计算。销量均为情景假设。</p>
+<div class="sheet">
+<figure><div class="labelrow"><strong>相对原计划的贡献增减</strong><div class="legend"><span class="warm">暖冬</span><span class="usual">常冬</span><span class="cold">寒冬</span></div></div>
+<svg id="plot" role="img" aria-label="暖冬贡献在减十件后走平，寒冬随换货规模增加而下降"></svg>
+<figcaption>横轴为少订的羽绒件数。少订 1 件羽绒，就能多订 2 件日常抓绒。线上的圆点表示当前选择。</figcaption></figure>
+<div class="tool">
+<label class="control" for="cut">羽绒少订 <output id="cutO">10 件</output></label>
+<input id="cut" type="range" min="0" max="100" value="10">
+<div class="presets" id="cutBtns"><button data-n="0">原订</button><button data-n="4">减 4</button><button data-n="10">减 10</button><button data-n="100">减 100</button></div>
+<div id="mix"></div>
+<table><thead><tr><th>天气</th><th>整盘贡献</th><th>比原订</th></tr></thead><tbody id="compare"></tbody></table>
+<p id="diff" aria-live="polite"></p>
+</div></div>
+<h3>先看暖冬。多出的 200 件，只有 20 件卖得掉</h3>
+<p>原计划有 400 件日常抓绒。暖冬正价需求 310 件，促销需求 110 件。原单已经能接住全部正价生意，还缺 20 件促销货。每件卖 487.50 元，扣掉进价 300 元，20 件多赚 3,750 元。</p>
+<p>再加 180 件，全都要留到季末。若余货能收回一半成本，每件损失 150 元，合计损失 27,000 元。此时要看你跟哪个方案比。</p>
+<div class="wrap"><table><thead><tr><th>暖冬方案</th><th>未用预算</th><th>整盘贡献</th><th>比原订</th></tr></thead>
+<tbody><tr><td>原订</td><td>0</td><td>557,850</td><td>0</td></tr><tr><td>减 100，留现金</td><td>60,000</td><td>587,850</td><td>+30,000</td></tr>
+<tr class="total"><td>减 100，加 20</td><td>54,000</td><td>591,600</td><td>+33,750</td></tr><tr><td>减 100，加 200</td><td>0</td><td>564,600</td><td>+6,750</td></tr></tbody></table></div>
+<p class="sum">减 100 件羽绒后，全部转订抓绒比留现金少赚 23,250 元。若只拿出 6,000 元补足 20 件，比留现金多赚 3,750 元。两次比较都固定了羽绒减量。</p>
+<details><summary>为什么两笔等预算的订单打平？什么条件会打破平局？</summary>
+<p>从减 10 加 20 扩大到减 100 加 200，暖冬只把剩下的 90 件羽绒换成 180 件抓绒。两批余货成本都是 54,000 元。回收比例相同时，剩下哪一种都一样。若抓绒回收率比羽绒低 10 个百分点，大方案又会少赚 5,400 元。</p>
+<p>同样的商品毛利率也影响结果。若冷天日常抓绒正价少卖 8 件，减 4 加 8 的寒冬结果就会改变。预测误差、尺码缺口和最低订量都可能盖过这个很小的差额。表中的数量用于展示边界，不构成订货建议。</p>
+</details>
+<details><summary>核对原始参数与新增订单的盈亏线</summary>
+<table><thead><tr><th>商品</th><th>原订</th><th>进价</th><th>正价</th><th>早段</th><th>促销</th></tr></thead><tbody>
+<tr><td>羽绒</td><td>600</td><td>600</td><td>1,500</td><td>60</td><td>90</td></tr>
+<tr><td>中层抓绒</td><td>400</td><td>300</td><td>750</td><td>60</td><td>110</td></tr>
+<tr><td>日常抓绒</td><td>400</td><td>300</td><td>750</td><td>220</td><td>110</td></tr></tbody></table>
+<p>后段正价需求按暖冬、常冬、寒冬排列。羽绒为 270、450、563 件，中层抓绒为 186、310、388 件，日常抓绒为 90、150、188 件。促销打 6.5 折，余货按成本的 50% 回收。按正价、促销顺序卖，贡献等于已售毛利减预计余货损失。未用预算单列，不加进利润。未计替代其他品类的损失、资金利息、固定费用和税费。</p>
+<p>暖冬、羽绒少订 100 件时，以留现金为基准，新增 20 件日常抓绒的贡献最高。再订 25 件会耗掉 3,750 元，追加合计 45 件时打平，第 46 件起转负。如果促销需求从 110 降到 90 件，连前 20 件都会少赚 3,000 元。</p></details>
+</section>
+<section id="supply">
+<div class="k">补单 · 只比较日常抓绒</div>
+<h2>三种冬天，早段都卖出 220 件。谁能提前分清冷暖？</h2>
+<p class="lead">原模型把预测偏差设为零，直接按各自后来的实际需求下单。若当时只能看到同样的早段销量，先统一按常冬补 260 件。寒冬的缺口立刻显现。</p>
+<div class="sheet even">
+<div><table><thead><tr><th>单款贡献</th><th>暖冬</th><th>常冬</th><th>寒冬</th></tr></thead><tbody id="reorderTable"></tbody></table>
+<p class="fine">两种补单都先订 220 件。已知需求时，三种天气分别补 200、260、298 件。统一补单这一行用同一份预测下单。</p></div>
+<div class="tool">
+<label class="control" for="orderQty">统一补单数量 <output id="qtyO"></output></label><input id="orderQty" type="range" min="50" max="350" step="1" value="260">
+<label class="control" for="arrival">正价期内到货占已交付比例 <output id="arrivalO"></output></label><input id="arrival" type="range" min="0" max="100" value="60">
+<label class="control" for="extra">补单进价溢价 <output id="extraO"></output></label><input id="extra" type="range" min="0" max="35" value="15">
+<p id="cost"></p><button id="resetR">恢复示例</button>
+</div></div>
+<p>一次订 420 件，总采购款 12.6 万元。按原模型的默认条件分批补货，三种冬季分别花 128,100、146,730、158,460 元，贡献都低于一次订 420 件。分批下单保留了一项优势，首单只要 6.6 万元。要为这项灵活性付多少钱，得看资金压力和补货前能获得什么新信息。</p>
+<details><summary>什么条件下，补单溢价 10% 才划算？</summary>
+<p>对照一次订 400 件。保持交付率 90%，按实际后续需求下单。下表列出刚好打平时可承受的溢价。正价期到货率决定哪些货赶得上原价销售，不能直接换算为交期天数。</p>
+<table><thead><tr><th>正价期内到货</th><th>暖冬</th><th>常冬</th><th>寒冬</th></tr></thead><tbody><tr><td>40%</td><td>须降价</td><td>须降价</td><td>须降价</td></tr><tr><td>60%</td><td>0%</td><td>10.68%</td><td>13.99%</td></tr><tr><td>80% 或 100%</td><td>0%</td><td>14.42%</td><td>23.13%</td></tr></tbody></table>
+<p>示例假定补单起订 50 件，交付率 90%，取整向下，仅按实收付钱。未赶上正价期的货均可促销。若补足到货缺口，应该把订货量与预测需求分开记。比如想收 200 件，交付率为 90%，至少要下 223 件。额外 23 件来自交付损耗。</p>
+<p>原模型的理想补单允许按各情景后来的真实需求下单、足额按时到货、零溢价，总采购款要 12.6 万至 15.54 万元。若总采购款上限也为 12 万元，最多收到 400 件，与一次订 400 件打平。现有数字无法单独识别补货速度的价值。</p></details>
+</section>
+<section id="store">
+<div class="k">门店去留 · 全公司年度贡献</div>
+<h2>同样流失四成顾客，关店可能多赚 20.5 万，也可能少赚 10.125 万</h2>
+<p class="lead">这家示例店账面亏损 30 万元。扣掉 70 万元租金、60 万元人工和 20 万元其他费用，150 万元毛利刚好用完。亏损来自总部分摊，关店后这 30 万元仍在公司账上。</p>
+<div class="sheet even">
+<div class="tool">
+<label class="control" for="loss">离开的顾客贡献了原店毛利的 <output id="lossO"></output></label><input type="range" id="loss" min="0" max="100" value="40">
+<label class="control" for="rent">能省掉的租金比例 <output id="rentO"></output></label><input id="rent" type="range" min="0" max="100" value="80">
+<label class="control" for="exit">一次性退出成本 <output id="exitO"></output></label><input id="exit" type="range" min="0" max="80" value="15">
+<div class="presets" id="shopBtns"><button data-n="0">原假设</button><button data-n="1">大客流失</button><button data-n="2">租金难省</button><button data-n="3">退出费高</button></div>
+<div class="results" aria-live="polite"><div>关店首年<b id="first"></b></div><div>此后每年<b id="steady"></b></div></div></div>
+<div><table><thead><tr><th>关店后发生什么</th><th>增减金额</th></tr></thead><tbody id="ledger"></tbody></table><p id="gate"></p><p class="fine">每个预设都从原假设开始。此后每年按租约、客群和渠道成本不变计算，未折现。</p></div></div>
+<p class="sum">按原假设，其他渠道首年只要接回超过 53 万元的净贡献，关店就合算。先找出去年贡献毛利最多的顾客，再查他们能否转去附近门店或线上。</p>
+<details id="store-method"><summary>核对分流、区域损失和原报告的 88.875 万元</summary>
+<p>假定原店保住的毛利中，2/3 转线上、1/3 转其他店。扣除新增渠道成本后分别保住 75%、95%。原店人工可省 90%，其他费用全省，原有线上业务每年另损失 18 万元毛利。若线上损失已含原店顾客流失，必须剔除重叠。</p>
+<p>默认可省成本 130 万元。原店毛利损失比例记作 x，首年净效应为 −53 + 122.5 × (1 − x) 万元。首年临界值 56.73%，以后每年 68.98%。顾客按人数留存六成，只在客均贡献相同的假设下等于保住六成原毛利。</p>
+<p>把可省租金比例从 80% 降到 10%，首年少赚 28.5 万元。再把可省人工降到 60%，少赚 46.5 万元。还要把原店毛利流失提高到 75%，转线上、转其他店各占原毛利 15%、10%，才会少赚 88.875 万元。原版两个预设会叠加。</p>
+<p>原版首年为负时会把后续正值也写成负值。这里两行金额各自判定。若租约有明确到期日，应另算到期退出和续约降租两种情况。</p>
+</details>
+</section>
+<section id="source">
+<div class="k">证据复核 · GO OUT 7 期 12 月刊，32 页，48 款</div>
+<h2>抓绒文案更常谈风格。差距有多大，很受选刊影响</h2>
+<div class="sheet even"><div>
+<div class="presets" id="yearBtns"><button data-n="0" aria-pressed="true">全部 7 期</button><button data-n="1">去掉 2026 年这期</button></div>
+<div class="dist"><div class="labelrow"><b>抓绒</b><span id="fLabel"></span></div><div class="strip"><i id="fBar"></i></div></div>
+<div class="dist"><div class="labelrow"><b>羽绒</b><span id="dLabel"></span></div><div class="strip alt"><i id="dBar"></i></div></div>
+<p id="gap" class="sum" aria-live="polite"></p>
+</div><div><p>2026 年 12 月所选 6 件抓绒有 5 件提到风格，5 件羽绒都没命中。2025 年 12 月方向恰好相反，抓绒 1/3，羽绒 2/4。单期样本很小。</p>
+<p>按复核词表，22 件抓绒中有 5 件同时写风格和功能。and wander 的 Reversible Boa Jacket 同时讲图案、保温和防泼水。一件衣服可以有几种穿法，也可以有几个购买理由。</p></div></div>
+<p>这批样本能帮助商品团队设计访谈。例如，早秋买走抓绒的人，会在降温后再买羽绒吗？要分辨提前买、搭配买和替代买，还得回到分店销售、断码记录、顾客访谈和当地天气。</p>
+<details><summary>样本范围、同价错配和词表差异</summary>
+<p>样本来自 2018、2020、2021、2023、2024、2025、2026 年各 12 月，覆盖所选的 48 款。每款只计一次，两类词可重叠。未命中只说明本段没有匹配到该词。缺描述的款也在分母中。比较各期时没有按品牌或版面加权。</p>
+<p>包内 48 个价格数值均与前次核查表一致。同页同价的 and wander 与 NANGA 都标价 104,500 日元，原表却用了相同文案。L.L.Bean 和 karrimor 的原段也夹带了别款文字。复核统计采用按页校正的索引，剔除价签数字和邻款。无须为这些定位问题另传整批图片。</p>
+<p>原程序汇总时不计轻量和 FP，羽绒功能命中 11/26。沿用前次核查词表，加计这些词后为 12/26。抓绒功能命中 10/22。按字面是否写“保温”分，抓绒两组标价中位数分别为 24,750 日元和 25,300 日元。标价接近不能推出购买动机相同。</p></details>
+</section>
+</main>
+<footer><a href="paper-winter-order-scenario.html">冬季订货研究 →</a>　<a href="paper-store-closure-scenario.html">门店去留研究 →</a><p>2026 年 12 月 24 日。订货与门店数字均为假设。杂志统计只针对所选商品文案。</p></footer>
+<script>
+'use strict';
+function $(id){return document.getElementById(id)}
+const nf = new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2});
+const m = n=>nf.format(Math.round(n*100)/100);
+function signed(n){return (n>0?'+':'')+m(n)}
+function tone(n){return n>0?'pos':n<0?'neg':''}
+function mark(id,n){$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===n)))}
+function listen(ids,fn){ids.forEach(k=>$(k).addEventListener('input',fn))}
+function buttons(id,fn){$(id).querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>fn(+b.dataset.n)))}
+const W=['暖冬','常冬','寒冬'], L=[90,150,188];
+function net(q,c,f,d){
+ const full=Math.min(f,q),p=Math.min(q-full,d);
+ return c*(1.5*full+.625*p-.5*(q-full-p))
+}
+function mix(x,i){return net(600-x,600,[330,510,623][i],90)+net(400,300,[246,370,448][i],110)+net(400+2*x,300,220+L[i],110)}
+function gain(x,i){return mix(x,i)-mix(0,i)}
+function drawPlot(k){
+ const svg=$('plot'), w=Math.max(260,Math.floor(svg.getBoundingClientRect().width)),h=w<400?220:264;
+ const X=x=>55+x*(w-72)/100, Y=y=>15+(10000-y)*(h-50)/90000;
+ let s='';
+ for(let v of [0,-20000,-40000,-60000,-80000]){
+  s+='<path d="M55 '+Y(v)+'H'+(w-16)+'" stroke="'+(v?'#d5dfe1':'#8ca5a8')+'"/><text text-anchor="end" x="49" y="'+(Y(v)+4)+'">'+m(v)+'</text>'
+ }
+ for(let x of [0,25,50,75,100]) s+='<text text-anchor="middle" x="'+X(x)+'" y="'+(h-9)+'">'+x+'</text>';
+ s+='<path stroke="#455961" stroke-dasharray="3 4" d="M'+X(k)+' 5V'+(h-32)+'"/>';
+ ['#006b60','#275694','#ae422c'].forEach((col,i)=>{
+  let d=''; for(let x=0;x<=100;x++)d+=(x?'L':'M')+X(x)+' '+Y(gain(x,i))+' ';
+  s+='<path fill="none" stroke="'+col+'" stroke-width="2.5" d="'+d+'"/><circle cx="'+X(k)+'" cy="'+Y(gain(k,i))+'" r="4" fill="'+col+'" stroke="white" stroke-width="1.2"/>'
+ });
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.setAttribute('height',h);
+ svg.innerHTML='<g font-size="11.5" fill="#4a626b">'+s+'</g>';
+}
+function order(){
+ const k=+$('cut').value;$('cutO').textContent=k+' 件';mark('cutBtns',k);
+ $('mix').textContent='日常抓绒加 '+2*k+' 件，用足原采购预算';
+ $('compare').innerHTML=W.map((v,i)=>'<tr><td>'+v+'</td><td class="num">'+m(mix(k,i))+'</td><td class="num '+tone(gain(k,i))+'">'+signed(gain(k,i))+'</td></tr>').join('');
+ const d=mix(k,0)-net(600-k,600,330,90)-net(400,300,246,110)-net(400,300,310,110);
+ $('diff').textContent=k===0?'维持原计划。任选一个减量，观察三种天气。':'同样减掉 '+k+' 件羽绒，和把钱留下相比，转订抓绒在暖冬'+(d?'会'+(d>0?'多':'少')+'赚 '+m(Math.abs(d))+' 元。':'恰好打平。');
+ drawPlot(k)
+}
+buttons('cutBtns',k=>{$('cut').value=k;order()});listen(['cut'],order);
+window.addEventListener('resize',()=>drawPlot(+$('cut').value));
+function supply(){
+ const qty=+$('orderQty').value,arr=+$('arrival').value,prem=+$('extra').value;
+ $('qtyO').textContent=qty+' 件';$('arrivalO').textContent=arr+'%';$('extraO').textContent=prem+'%';
+ const cost=300*(1+prem/100);
+ function run(q,l){
+  const received=Math.floor(q*90/100), late=Math.min(l,Math.floor(received*arr/100)), sale=Math.min(110,received-late);
+  return 220*450+750*late+487.5*sale-cost*(received+late+sale)*.5
+ }
+ const rows=[['一次订 400',...L.map(l=>net(400,300,220+l,110))],['一次订 420',...L.map(l=>net(420,300,220+l,110))],['已知需求再补',...L.map(l=>run(l+110,l))],['统一补 '+qty,...L.map(l=>run(qty,l))]];
+ $('reorderTable').innerHTML=rows.map((r,i)=>'<tr class="'+(i===3?'total':'')+'">'+r.map((v,j)=>'<td>'+(j?m(v):v)+'</td>').join('')+'</tr>').join('');
+ const got=Math.floor(qty*90/100);
+ $('cost').textContent='统一补单实际到货 '+got+' 件，其中 '+Math.floor(got*arr/100)+' 件赶上正价销售。含首单共付 '+m(66000+got*cost)+' 元。'
+}
+listen(['orderQty','arrival','extra'],supply);$('resetR').onclick=()=>{$('orderQty').value=260;$('arrival').value=60;$('extra').value=15;supply()};
+const presets=[[40,80,15],[65,80,15],[40,10,15],[40,80,40]];
+function shop(){
+ const x=+$('loss').value,r=+$('rent').value,e=+$('exit').value;
+ $('lossO').textContent=x+'%';$('rentO').textContent=r+'%';$('exitO').textContent=e+' 万元';
+ mark('shopBtns',presets.findIndex(v=>x===v[0]&&r===v[1]&&e===v[2]));
+ const saved=740000+7000*r, kept=12250*(100-x), after=saved-1500000+kept-180000, first=after-e*10000;
+ const rows=[['省下租金、人工等',saved],['失去原店毛利',-1500000],['转至线上和其他店的净贡献',kept],['区域线上额外损失',-180000],['退出成本',-e*10000],['首年净效应',first]];
+ $('ledger').innerHTML=rows.map((a,i)=>'<tr class="'+(i===5?'total':'')+'"><td>'+a[0]+'</td><td class="'+tone(a[1])+'">'+signed(a[1])+'</td></tr>').join('');
+ for(let [id,v] of [['first',first],['steady',after]]){$(id).textContent=signed(v);$(id).className=tone(v)}
+ function grade(v){return v<0?'即使全部留住也有损失':v>=1225000?'可承受全部流失':'原毛利最多流失 '+(v/12250).toFixed(2)+'%'}
+ $('gate').textContent='按现有渠道分配，首年'+grade(saved-455000-e*10000)+'，以后每年'+grade(saved-455000)+'。'
+}
+buttons('shopBtns',k=>{['loss','rent','exit'].forEach((id,i)=>$(id).value=presets[k][i]);shop()});listen(['loss','rent','exit'],shop);
+function sample(k){
+ mark('yearBtns',k);const rows=k?[[11,16],[11,21]]:[[16,22],[11,26]];
+ rows.forEach(([n,d],i)=>{const key=i?'d':'f';$(key+'Label').textContent=n+' / '+d+'　'+(100*n/d).toFixed(1)+'%';$(key+'Bar').style.width=(100*n/d)+'%'});
+ $('gap').textContent='风格词命中率相差 '+(100*(rows[0][0]/rows[0][1]-rows[1][0]/rows[1][1])).toFixed(1)+' 个百分点。'
+}
+buttons('yearBtns',sample);order();supply();shop();sample(0);
+</script></html>
