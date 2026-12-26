@@ -34,6 +34,38 @@
 .pc-palette{margin:14px 0 }
 .pc-palette>div{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;border-bottom:1px solid #e0ebe6;padding:7px 0;font-size:15px;line-height:1.6}
 .pc-palette b{color:#126956}
+
+a.odProductLink{display:flex;align-items:center;gap:clamp(12px,3vw,24px);margin:14px 0;padding:8px 0;text-align:left;border-block:1px solid #dbe5e4;color:#092e35;font-size:14px;line-height:1.55;text-decoration:none;overflow-wrap:anywhere;font-weight:400}
+.odProductLink img:not([hidden]){display:block;width:38%;max-width:194px;min-width:0;height:auto;aspect-ratio:440/323;object-fit:contain;background:#fff;border-radius:5px}
+.odProductLink>span{flex:1;min-width:0}
+.odProductLink span span{display:block;color:#486268}
+.odProductLink strong{font-size:16px;letter-spacing:.01em}
+.odProductLink .odProductShop{color:#006959;font-weight:650;margin:5px 0 2px}
+.odProductLink .odProductCredit{font-size:12px;color:#526f70}
+.odProductLink:hover .odProductShop,.odProductLink:focus-visible .odProductShop{text-decoration:underline;text-underline-offset:3px}
+.odProductLink:focus-visible{outline:3px solid #bb782e;outline-offset:2px}
+.dlgBody .odProductLink img:not([hidden]){max-width:280px;width:46%}
+@media(max-width:540px){
+ a.odProductLink{flex-direction:column;gap:4px;text-align:center;padding:10px 0 12px}
+ a.odProductLink img:not([hidden]),.dlgBody .odProductLink img:not([hidden]){width:78%;max-width:225px}
+.odProductLink>span{flex:auto}
+ .odProductLink strong+span{display:inline;margin-left:8px;font-size:13px}
+}
+
+.odProducts{margin-block:14px;min-width:0}
+.odProductGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}
+.odProductGrid a.odProductLink{margin:0;padding:12px 0;flex-direction:column;text-align:center;gap:6px;border-bottom:none}
+.odProductGrid a.odProductLink img:not([hidden]){width:100%;max-width:206px}
+.odProductGrid .odProductLink strong+span{display:block;margin:0}
+.odProducts details.odProductMore{margin:6px 0;padding:0;background:none;border:0}
+.odProducts details.odProductMore>summary{padding:10px 2px;min-height:44px;cursor:pointer;color:#006959;font-size:15px}
+.odProductSlot:empty{display:none}
+@media(max-width:540px){
+ .odProductGrid{gap:0 12px}
+ .odProductGrid a.odProductLink,.odProductGrid a.odProductLink strong{font-size:14px}
+ .odProductGrid a.odProductLink img:not([hidden]){width:100%}
+}
+@media(max-width:350px){.odProductGrid{grid-template-columns:minmax(0,1fr)}}
 figure.odArt{margin:18px 0;padding:15px 16px 16px;background:#f1f7f4;color:#123f42;border-top:3px solid #047669;border-radius:3px 3px 10px 10px;font:400 16px/1.55 system-ui,"PingFang SC",sans-serif;overflow-wrap:anywhere;break-inside:avoid}
 .odArt figcaption{color:#123f42;font-size:17px;font-weight:700;line-height:1.5;margin-bottom:13px}
 .odArt small{display:block;font-size:14px;line-height:1.55;color:#445f5e;margin:12px 0 0}
@@ -69,4 +101,8 @@ a.odIllustrated{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
 a.odIllustrated>span:last-child,.paperLink>.odThumb+div{flex:1;min-width:0}
 .paperLink span.odThumb{margin:0}
 @media(max-width:365px){.paperLink:has(.odThumb),a.odIllustrated{gap:8px}.odThumb{width:72px}}
-[hidden]{display:none!important}</style></head><body><div class="od-cap"><div><b>OutdoorData</b><span>阅读版 · 简报 2026-12-26 16:31 北京</span></div><a id="od-full-link" href="../?view=full#research/yama-stock">完整互动版</a></div><nav aria-label="主菜单"><a href="../?view=read">今日</a><a href="research.html" aria-current="page">研究</a><a href="brands.html">找品牌</a><a href="watch.html">关注</a></nav><main><h1>部分当季配色也打折，山と道在消化积压</h1><p class="hint">山と道 · 2026-12-22 核查</p><article data-flow="numbers"><small>可信度中　2026 年经营与库存说明</small><p>山と道以往打折的主要是旧版和往季产品。这次折扣名单里多了部分当季配色，积压已经涉及这一季的货。</p><p>销售增长低于预期仍可能是增长。品牌也没有说扩大自产是为了解决这次积压。</p><figure class="odPicture"><span class="odTile"><img loading="lazy" decoding="async" src="../assets/od-journal-market.webp" alt="车间缝制轻量背包" style="left:-207%;top:-3%"></span><figcaption><b>AI 场景插画</b>　MINI 背包的自产计划只涉及这一系列。</figcaption></figure><details class="odActual"><summary>看实物图 · MINI</summary><a href="https://www.yamatomichi.com/en/products/mini" rel="noreferrer"><img loading="lazy" alt="MINI · 打开原图来源" src="https://cdns3.yamatomichi.com/wp-content/uploads/2024/08/mini-16x9-7207-scaled.jpg" referrerpolicy="no-referrer">品牌产品页展示款 · www.yamatomichi.com ↗</a></details><figure class="odArt"><figcaption>MINI 背包自产比例约为</figcaption><div class="odQty"><span>本期</span><strong>30%</strong><span aria-hidden="true" class="odRule" style="--origin:0.00000%"><i style="left:0.00000%;width:30.00000%;background:#007766"></i></span></div><div class="odQty"><span>下期目标</span><strong>80%</strong><span aria-hidden="true" class="odRule" style="--origin:0.00000%"><i style="left:0.00000%;width:80.00000%;background:#007766"></i></span></div><small>只看 MINI。下期实际比例尚未披露。</small></figure><p>品牌明确承认备货过多。工厂访谈和公告都来自品牌，库存金额未披露。</p><p class="hint"><b>研究口径　</b>企业自述</p><details><summary>后续核查</summary><p>若下一轮特价回到旧款，且品牌证实库存恢复正常，就不再标为积压。</p></details><h2>依据与原文</h2><ol><li>以前常缺货，品牌逐年增产。2026 年销售未按预期增长，库存积压，部分 2025、2026 年配色进入特价。<br><a rel="noopener noreferrer" href="https://www.yamatomichi.com/news/353628">山と道 · 山と道特价公告 · 2026-12-18 ↗</a><small>检索「在庫」和「一部カラー」</small></li><li>工厂团队称海外起订量偏大。MINI 背包自产比例今年约三成，下期计划约八成。计划还需跟踪。<br><a rel="noopener noreferrer" href="https://www.yamatomichi.com/journals/353550">山と道 · 丰冈工厂访谈 · 2026-12-18 ↗</a><small>检索「30%」与「80%」</small></li></ol><h2>相关新闻</h2><a class="row" href="news.html#event-d9304e52de8d" >山と道计划把 MINI 背包的自产比例从约三成提高到八成<small>2026-12-18 · 日本</small></a><a class="row" href="news.html#event-9c60ede4a46d" >山と道称销售增长不及预期，库存积压后扩大折扣范围<small>2026-12-18 · 日本</small></a><h2>相关研究</h2><a class="row" href="paper-nz-pack-walk.html" >装包演示和周日徒步，两场活动的人数可能重叠<small>2026 年 9 月至 12 月公告，活动拟于 2027 年 1 月举行</small></a><details><summary>涉及的品牌与公司</summary><a class="row" href="directory-other-1.html#b-yamatomichi" >山と道</a></details></article><footer><a href="../?view=full#research/yama-stock">切换到完整互动版 →</a></footer></main></body></html>
+[hidden]{display:none!important}</style></head><body><div class="od-cap"><div><b>OutdoorData</b><span>阅读版 · 简报 2026-12-26 16:31 北京</span></div><a id="od-full-link" href="../?view=full#research/yama-stock">完整互动版</a></div><nav aria-label="主菜单"><a href="../?view=read">今日</a><a href="research.html" aria-current="page">研究</a><a href="brands.html">找品牌</a><a href="watch.html">关注</a></nav><main><h1>部分当季配色也打折，山と道在消化积压</h1><p class="hint">山と道 · 2026-12-22 核查</p><article data-flow="numbers"><small>可信度中　2026 年经营与库存说明</small><p>山と道以往打折的主要是旧版和往季产品。这次折扣名单里多了部分当季配色，积压已经涉及这一季的货。</p><p>销售增长低于预期仍可能是增长。品牌也没有说扩大自产是为了解决这次积压。</p><div class="odProducts"><a class="odProductLink" href="https://www.yamatomichi.com/products/mini" target="_blank" rel="noopener noreferrer">
+<img width="440" height="323" loading="lazy" decoding="async" fetchpriority="low" referrerpolicy="no-referrer" src="https://cdns3.yamatomichi.com/wp-content/uploads/2024/08/mini-16x9-7207-scaled.jpg" alt="MINI 背包 · " onerror="this.hidden=true">
+<span><strong>MINI 背包</strong><span></span>
+<span class="odProductShop">查看 山と道 商品页 ↗</span>
+<span class="odProductCredit">图片来自 山と道</span></span></a></div><figure class="odPicture"><span class="odTile"><img loading="lazy" decoding="async" src="../assets/od-journal-market.webp" alt="车间缝制轻量背包" style="left:-207%;top:-3%"></span><figcaption><b>AI 场景插画</b>　MINI 背包的自产计划只涉及这一系列。</figcaption></figure><details class="odActual"><summary>看实物图 · MINI</summary><a href="https://www.yamatomichi.com/en/products/mini" rel="noreferrer"><img loading="lazy" alt="MINI · 打开原图来源" src="https://cdns3.yamatomichi.com/wp-content/uploads/2024/08/mini-16x9-7207-scaled.jpg" referrerpolicy="no-referrer">品牌产品页展示款 · www.yamatomichi.com ↗</a></details><figure class="odArt"><figcaption>MINI 背包自产比例约为</figcaption><div class="odQty"><span>本期</span><strong>30%</strong><span aria-hidden="true" class="odRule" style="--origin:0.00000%"><i style="left:0.00000%;width:30.00000%;background:#007766"></i></span></div><div class="odQty"><span>下期目标</span><strong>80%</strong><span aria-hidden="true" class="odRule" style="--origin:0.00000%"><i style="left:0.00000%;width:80.00000%;background:#007766"></i></span></div><small>只看 MINI。下期实际比例尚未披露。</small></figure><p>品牌明确承认备货过多。工厂访谈和公告都来自品牌，库存金额未披露。</p><p class="hint"><b>研究口径　</b>企业自述</p><details><summary>后续核查</summary><p>若下一轮特价回到旧款，且品牌证实库存恢复正常，就不再标为积压。</p></details><h2>依据与原文</h2><ol><li>以前常缺货，品牌逐年增产。2026 年销售未按预期增长，库存积压，部分 2025、2026 年配色进入特价。<br><a rel="noopener noreferrer" href="https://www.yamatomichi.com/news/353628">山と道 · 山と道特价公告 · 2026-12-18 ↗</a><small>检索「在庫」和「一部カラー」</small></li><li>工厂团队称海外起订量偏大。MINI 背包自产比例今年约三成，下期计划约八成。计划还需跟踪。<br><a rel="noopener noreferrer" href="https://www.yamatomichi.com/journals/353550">山と道 · 丰冈工厂访谈 · 2026-12-18 ↗</a><small>检索「30%」与「80%」</small></li></ol><h2>相关新闻</h2><a class="row" href="news.html#event-d9304e52de8d" >山と道计划把 MINI 背包的自产比例从约三成提高到八成<small>2026-12-18 · 日本</small></a><a class="row" href="news.html#event-9c60ede4a46d" >山と道称销售增长不及预期，库存积压后扩大折扣范围<small>2026-12-18 · 日本</small></a><h2>相关研究</h2><a class="row" href="paper-nz-pack-walk.html" >装包演示和周日徒步，两场活动的人数可能重叠<small>2026 年 9 月至 12 月公告，活动拟于 2027 年 1 月举行</small></a><details><summary>涉及的品牌与公司</summary><a class="row" href="directory-other-1.html#b-yamatomichi" >山と道</a></details></article><footer><a href="../?view=full#research/yama-stock">切换到完整互动版 →</a></footer></main></body></html>
