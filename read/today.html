@@ -62,13 +62,22 @@
         [hidden]{display:none!important}</style></head><body><div class="od-cap"><div><b>OutdoorData</b><span>阅读版 · 2026-12-28 09:16 北京</span></div><a id="od-full-link" href="../?view=full#news">完整互动版</a></div><nav aria-label="主菜单"><a href="../?view=read" aria-current="page">今日</a><a href="research.html">研究</a><a href="brands.html">找品牌</a><a href="watch.html">关注</a></nav><main><section id="brief-shell" aria-label="本期简报"><div class="bs-card"><div class="bs-head"><h2 data-issue="2026-12-28">本期重点</h2><a class="bs-count" href="news.html#added">新收录 <b>16</b> 条 · 当日发布 <b>0</b> 条 →</a></div><div id="morning-reader"></div><script>(function(x){var roles=['品牌经营','商品采购','零售渠道'],p=x[3],s={},r=0;
 try{r=+localStorage.getItem('od.role')||0;s=JSON.parse(localStorage.getItem('od.intel.1'))||{}}catch(e){}
 function html(user){
+ var plan='',today=new Date(Date.now()+28800000).toISOString().slice(0,10)
+ try{
+  var list=JSON.parse(localStorage.getItem('od.desk.1'))||[],v=list.find(function(i){return i.due>=today})||list[list.length-1]
+  if(v&&/^[0-9]+$/.test(v.id)){
+   var left=(Date.parse(v.due)-Date.parse(today))/86400000
+   var due=v.early&&v.early.find(function(task){return task[0]>=today})
+   plan=row(left<0?'待复盘':left?'还剩 '+left+' 天':'今天决定','paper-sandbox.html#plan-'+v.id,v.title+(left>=0&&left<=3&&v.next.length?' · '+v.next.join(' '):left>3&&left<=21&&due?' · '+due[0].slice(5)+' '+due[1]:''))
+  }
+ }catch(ignore){}
  var issues=[];try{issues=JSON.parse(localStorage.getItem('od.issues.1'))||[]}catch(ignore){}
  var f=user||s,n=x[0][r],a=x[1].find(function(v){return v[0].some(function(k){return (Array.isArray(f.stars)&&f.stars.indexOf(k)>=0)})||(v[3]&&(Array.isArray(f.questions)&&f.questions.indexOf(v[3])>=0))}),t=x[2].find(function(v){return Object.prototype.hasOwnProperty.call(f.researchReads||{},v[0])||(Array.isArray(issues)&&issues.some(function(i){return i&&i.story===v[0]&&v[2]>i.version}))});
  function row(title,path,label){var e=document.createElement(path?'a':'span');e.textContent=label+(path?' ↗':'');if(path){e.href=p+path;e.style.cssText='display:inline;color:#173d3b;padding:0'}return '<div style="margin:6px 0"><b style="color:#116e65">'+title+'　</b>'+e.outerHTML+'</div>'}
  return '<div class="od90" style="padding:10px 12px;font-size:14px;line-height:1.45;background:#eef7f4;border-radius:10px"><div style="display:flex;gap:4px">'+roles.map(function(v,i){return '<button type="button" data-job="'+i+'" aria-pressed="'+(i===r)+'" style="font:inherit;flex:1;padding:7px 0;border:0;border-radius:6px;background:'+(i===r?'#07685f;color:white':'white;color:#185e57')+'">'+v+'</button>'}).join('')+'</div>'+
- (a?row('关注','news.html#event-'+a[1],a[2]):t?row('关注','paper-'+t[0]+'.html',t[1]):row('关注','paper-projects.html',(f.stars||[]).length?'本期没有新变化':'设一个想跟进的问题'))+
- (n?row('行业','news.html#event-'+n[0],n[1])+row('重看','paper-'+n[2]+'.html',n[3]):row('本期','','暂无影响这个岗位判断的更新。'))+
- '<a style="display:inline;color:#08675f;padding:0" href='+p+'paper-sources.html>隐藏品牌公关 · 看各地收录情况 →</a></div>'
+ (plan||(a?row('关注','news.html#event-'+a[1],a[2]):t?row('关注','paper-'+t[0]+'.html',t[1]):row('关注','paper-projects.html',(f.stars||[]).length?'本期没有新变化':'设一个想跟进的问题')))+
+ (plan&&left>=0&&left<=3?'':n?row('行业','news.html#event-'+n[0],n[1])+row('重看','paper-'+n[2]+'.html',n[3]):row('本期','','暂无影响这个岗位判断的更新。'))+
+ '<a style="display:inline;color:#08675f;padding:0" href='+p+'paper-sources.html>隐藏品牌公关 · 看各地收录情况 →</a>　<a style="display:inline;color:#08675f;padding:0" href='+p+'paper-sandbox.html>经营沙盘 →</a></div>'
 }
 window.odMorning=html;
 document.getElementById('morning-reader').innerHTML=html();

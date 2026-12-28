@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经营沙盘 · OutdoorData</title>
+<style>.atm-world{--water:#0c3036;--text:#e2f3ef;--gold:#ffda82;--green:#8af0d7;--wire:#b9d8ca;position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;color:var(--text);font-family:inherit;font-size:13px;background:var(--water);user-select:none;-webkit-user-select:none;line-height:1.2}
+.atm-world.atm-orb{background:radial-gradient(ellipse at 54% 44%,#173e46,#061f26 66%,#031a21)}
+.atm-world canvas{position:absolute;inset:0;display:block;margin:0!important;max-width:none;max-height:none;pointer-events:none}
+.atm-world .atm-label{box-sizing:border-box;position:absolute;z-index:3;border:none;display:flex;justify-content:center;align-items:center;gap:6px;height:30px;min-height:0;white-space:nowrap;width:auto;min-width:0;margin:0;padding:0 7px;background:rgba(5,36,42,.91);font-size:13.2px;line-height:1.2;font-family:inherit;font-weight:500;color:var(--text);border-radius:5px;box-shadow:0 0 0 1px rgba(145,191,186,.21);cursor:pointer;touch-action:manipulation;font-variant-numeric:tabular-nums;letter-spacing:0}
+.atm-world .atm-label:before{position:absolute;content:"";inset:-3px 0;background:none;pointer-events:auto}
+.atm-world .atm-label b{color:var(--green);font-weight:650;font-size:12px;font-family:inherit;line-height:inherit}
+.atm-world .atm-label:is(:hover,:focus-visible,.atm-hot){box-shadow:0 0 0 1.3px var(--green);background:#12514e}
+.atm-world .atm-label[aria-pressed=true]{font-weight:700;background:var(--gold);color:#0d3034;box-shadow:0 0 0 1px rgba(8,32,32,.45)}
+.atm-world .atm-label[aria-pressed=true] b{color:#3a473d}
+.atm-world .atm-label[hidden]{display:none!important}
+.atm-world .atm-actions{position:absolute;inset:auto 0 0 0;background:linear-gradient(0deg,rgba(3,28,32,.95),rgba(3,28,32,.83) 64%,transparent);z-index:4;display:flex;gap:6px;padding:12px 11px 9px;align-items:center;justify-content:flex-end;pointer-events:none}
+.atm-world .atm-actions span{margin-right:auto;font-size:12.5px;color:#c4e1d8;letter-spacing:0;white-space:nowrap}
+.atm-world .atm-actions button{font-size:18px;line-height:1;cursor:pointer;border-radius:6px;border:1px solid #416266;background:#12373e;color:#d5e8e1;pointer-events:auto;display:flex;align-items:center;justify-content:center;box-shadow:none;width:33px;min-width:0;min-height:0;height:32px;margin:0;padding:0;touch-action:manipulation;font-family:inherit}
+.atm-world .atm-actions button:last-child{font-size:12px;width:69px}
+.atm-world .atm-actions button:is(:hover,:focus-visible){color:#fff;background:#1a5454}
+.atm-world .atm-actions button:disabled{opacity:.4;cursor:default}
+.atm-world.atm-mini .atm-label{font-size:12px;gap:4px;padding:0 5px;height:28px}
+.atm-world.atm-mini .atm-label b{font-size:11.5px}
+.atm-world.atm-mini .atm-actions span{font-size:11.5px}
+.atm-world button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.atm-world .atm-base{z-index:2;pointer-events:auto;touch-action:pan-y}
+.atm-world.atm-orb .atm-base{cursor:grab;touch-action:none}
+.atm-world.atm-orb .atm-base:active{cursor:grabbing}
+/* Compact origin map and off-axis country picker. */
+.atm-overview{height:100%;width:100%;position:relative;display:grid;grid-template-rows:minmax(0,1fr) 42px;isolation:isolate;background:#0d333b;color:#e2f3ef;overflow:hidden}
+.atm-overview canvas{display:block;width:100%;height:100%;cursor:pointer}
+.atm-places{display:flex;align-items:center;min-width:0;height:42px;padding:0 8px;background:#0a2a31;color:#e0efea;font-family:inherit;font-size:12px}
+.atm-world .atm-places{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:0 10px;border-top:1px solid #244c51}
+.atm-world.atm-orb .atm-actions{bottom:42px}
+.atm-world.atm-orb .atm-actions:has(+.atm-places[hidden]){bottom:12px}
+.atm-places[hidden],.atm-places .atm-drawer[hidden]{display:none!important}
+.atm-strip,.atm-drawer{display:flex;align-items:center;gap:4px;min-width:0;width:100%;justify-content:space-between;white-space:nowrap}
+.atm-strip{overflow:visible}
+.atm-strip .atm-key{color:#bbe8dd;margin-right:3px;line-height:1.3;white-space:nowrap}
+.atm-places button{border:0;min-height:30px;min-width:0;background:#163f46;color:#e6f7f2;display:inline-flex;gap:4px;align-items:center;justify-content:center;white-space:nowrap;line-height:1.25;font-size:12px;padding:3px 6px;border-radius:5px;flex:1 0 auto;cursor:pointer;font-weight:500}
+.atm-places button b{color:#8af0d7;font-size:12px}
+.atm-places .atm-more{color:#adeddc;background:transparent;font-size:12px}
+.atm-places .atm-drawer{position:absolute;bottom:41px;left:0;right:0;z-index:6;max-height:min(calc(100% - 44px),168px);padding:8px 10px;justify-content:flex-start;flex-wrap:wrap;overflow:auto;background:#082930f7;box-shadow:0 -8px 10px #00111433}
+.atm-places .atm-drawer button{min-height:33px;padding:4px 10px}
+.atm-places button:is(:hover,:focus-visible,[aria-expanded=true]){color:#fff;background:#21645f;outline:1px solid #6ecab6;outline-offset:-1px}
+
+.atm-world .atm-drawer{max-height:170px}
+
+*{box-sizing:border-box}html{scroll-padding-top:16px}body{margin:0;background:#f4f7f5;color:#14383b;font:16px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+nav{background:#103139}nav .bar,main{width:min(1120px,94%);margin:auto}nav a{color:#d5efea;padding:12px 0}nav .logo{color:white;font-weight:760;font-size:21px;letter-spacing:-.6px;margin-right:auto}a{color:#066e62;text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0}h1{font-size:29px}h2{font-size:22px;line-height:1.4}h3{font-size:18px}p{margin:8px 0}
+.bar,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}header{padding:20px 0}header select{width:min(50vw,310px)}
+button,input,select,textarea,summary{color:inherit;font:inherit;max-width:100%;min-width:0}
+button,input,select,textarea{border:1px solid #b4ccc6;background:white;border-radius:7px;padding:8px 10px;line-height:1.35}
+button,select,summary,input[type=range]{cursor:pointer}button:hover,button[aria-pressed=true]{color:#045a4e;border-color:#0b7364;background:#e5f5ef}button.primary{background:#07685f;color:white;border-color:#07685f}
+:focus-visible{outline:3px solid #de913a;outline-offset:2px}
+label{display:block;color:#486663;font-size:14px;min-width:0}input,select,textarea{display:block;width:100%;color:#123936;font-size:16px;margin-top:4px;min-height:43px}input[type=date]{appearance:none}
+input[type=range]{padding:0;margin:1px 0;min-height:28px;accent-color:#128475}input[type=checkbox]{display:inline;width:19px;height:19px;min-height:0;margin:3px 10px 0 0;accent-color:#087567;flex-shrink:0}
+.stage{display:grid;grid-template-columns:1.02fr 1fr;border-radius:14px;overflow:hidden;background:white;border:1px solid #d4e2dd}
+.stage>*{min-width:0}.sky{background:#061e25;color:#ebfffa;display:flex;flex-direction:column}.sky>.bar{padding:12px 20px 5px}.sky button:not(.atm-world button){background:transparent;border-color:#3d605f;color:#d0e5de;font-size:14px;padding:5px 9px}.sky button[aria-pressed=true]:not(.atm-world button),.sky button:hover:not(.atm-world button){color:#ffe09c;border-color:#ffe09c}
+#globe{height:380px;flex:1 1 360px;min-height:335px;position:relative}#globe>.atm-world{position:absolute;inset:0}.atm-world button{font:inherit}.dial{padding:12px 20px 18px;background:#0c3138}.dial input{color-scheme:dark;color:white;background:transparent;border-color:#476665}.dial #time{accent-color:#f2cb78}.dial #when{width:158px;padding:4px;min-height:36px;font-size:15px}#stamp{font-size:18px;font-weight:650;color:#ffe09c}
+.sheet,.paper{padding:26px}.paper{background:white;border:1px solid #d4e2dd;border-radius:14px;margin-top:18px}
+.sheet>.bar,#status,#message{color:#08675f;font-size:14px}.sheet h2{margin:10px 0;font-size:25px}.keyline{font-size:18px;color:#08675f;font-weight:650;margin:10px 0}.risk,#del{color:#a04019}.muted,small,.source{color:#526f6d;font-size:14px}.evidence{border-left:3px solid #178673;padding-left:14px;margin:14px 0}.sheet a.primary{display:inline-block;background:#087567;color:white;border-radius:6px;padding:7px 15px}
+#feed{border-top:1px solid #dce6e3;padding-top:12px;margin-top:15px}#feed .bar{font-size:14px}#feed select{width:120px;min-height:36px;margin:0;padding:4px}.scroll{max-height:143px;overflow:auto}.scroll a,.scroll button{display:block;width:100%;padding:8px 0;border:0;border-bottom:1px solid #e5eeeb;text-align:left;font-size:15px}.scroll span{color:#53736c;margin-right:10px}
+.fields,.bets,.stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(206px,100%),1fr));margin:15px 0}
+section h3,details,#checks,.split{margin-top:20px;border-top:1px solid #dbe6e2;padding-top:18px}
+summary{font-weight:650;color:#08675f}.bets button{padding:13px;text-align:left}.bets small,.stats b{display:block;margin-top:6px}.stats{background:#ecf6f2;padding:16px;border-radius:9px}.stats b{font-size:25px}.stats span{font-size:14px}.actions{justify-content:flex-start;margin:20px 0 10px}.actions #del{margin-left:auto}
+#tasks label{display:flex;align-items:flex-start;padding:11px 0;border-bottom:1px solid #e2ebe8;font-size:16px;color:inherit}#tasks strong{display:block;color:#08675f;font-size:14px}#tasks{margin-bottom:16px}
+footer{text-align:center;font-size:14px;padding:28px 0}.gridbar{height:8px;border-radius:3px;overflow:hidden;background:#d6e5e0;margin-top:9px}.gridbar i{height:100%;background:#138878;display:block}.gridbar .danger{background:#ba5423}
+[hidden]{display:none!important}
+@media(max-width:800px){.stage{grid-template-columns:1fr}.sky{display:contents}.sky>.bar{order:0;background:#061e25}.sky #globe{order:1;height:290px;min-height:0}.dial{order:2}.sheet{order:3}.sheet,.paper{padding:18px}.fields,.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{padding:12px}.stats b{font-size:21px}.sheet h2{font-size:21px}.dial{padding:9px 12px 13px}#jumps{gap:4px}#jumps button{padding:6px;font-size:13px}header{padding:12px 0}h1{font-size:23px}.bets{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.bets button{font-size:15px}.bar{gap:7px}.actions #del{margin-left:0}nav .logo{font-size:18px}nav a{font-size:14px}.fields{gap:10px}.fields label:has(select[name=brand]){grid-column:1/-1}}
+@media(max-width:480px){header .bar{width:100%}header select{flex:1;margin:0}.sky #globe{height:262px}.paper{padding:14px}#stamp{font-size:16px}#when{max-width:143px}.fields input,.fields select{padding:6px}.stats span{font-size:13px}}
+@media(max-width:360px){.fields,.bets{grid-template-columns:1fr}.dial #when{max-width:135px}#jumps button{font-size:12px}.bar{gap:4px}}
+
+</style></head>
+<body>
+<nav><div class="bar"><a class="logo" href="../?view=read">OutdoorData</a><a href="news.html">新闻</a><a href="research.html">研究</a><a href="watch.html">关注</a></div></nav>
+<main>
+<header><h1>经营沙盘</h1><div class="bar"><select id="book" aria-label="打开本机方案"></select><button id="new">新建方案</button></div></header>
+<noscript>请启用 JavaScript 进行试算。新闻、档案和研究仍可单独阅读。</noscript>
+<div class="stage">
+<section class="sky">
+<div class="bar"><strong id="layer"></strong><button id="all">全部地区</button></div>
+<div id="globe"></div>
+<div class="dial"><div class="bar"><output id="stamp"></output><input id="when" aria-label="推演日期" type="date"></div>
+<input type="range" id="time" min="0" value="0" aria-label="拨动日期">
+<div class="bar" id="jumps"></div></div>
+</section>
+<section class="sheet">
+<div class="bar"><strong id="mode"></strong><a href="#edit">改方案 ↓</a></div>
+<div id="focus" aria-live="polite"></div>
+<div id="feed"></div>
+</section></div>
+<section class="paper" id="edit">
+<div class="bar"><h2>哪天要做决定？</h2><span id="status" role="status"></span></div>
+<form id="plan">
+<div class="fields"><label>要做的决定<select name="kind"></select></label><label>市场<select name="country"></select></label><label>最晚决定日<input type="date" required name="due"></label><label>方案名称<input required name="title" maxlength="54" placeholder="写下你自己的问题"></label></div>
+<div hidden><i id="rights-361degrees"></i><i id="rights-3fulgear"></i><i id="rights-511"></i><i id="rights-66north"></i><i id="rights-circa77"></i><i id="rights-8848altitude"></i><i id="rights-afcountry"></i><i id="rights-abcmart"></i><i id="rights-abugarcia"></i><i id="rights-academysports"></i><i id="rights-aclima"></i><i id="rights-adidas"></i><i id="rights-aigle"></i><i id="rights-aku"></i><i id="rights-aldies"></i><i id="rights-alexanderleechang"></i><i id="rights-alfa"></i><i id="rights-allbirds"></i><i id="rights-alpenoutdoors"></i><i id="rights-alpkit"></i><i id="rights-altra"></i><i id="rights-amundsensports"></i><i id="rights-andperse"></i><i id="rights-andwander"></i><i id="rights-andrew"></i><i id="rights-answersoap"></i><i id="rights-anta"></i><i id="rights-arcteryx"></i><i id="rights-armond"></i><i id="rights-as2ov"></i><i id="rights-asics"></i><i id="rights-asolo"></i><i id="rights-ast"></i><i id="rights-atomic"></i><i id="rights-axesquin"></i><i id="rights-backchannel"></i><i id="rights-backcountry"></i><i id="rights-baffin"></i><i id="rights-bam"></i><i id="rights-bambooshoots"></i><i id="rights-barbour"></i><i id="rights-basspro"></i><i id="rights-beams"></i><i id="rights-beaver"></i><i id="rights-beneunder"></i><i id="rights-bergans"></i><i id="rights-bergfreunde"></i><i id="rights-berghaus"></i><i id="rights-bergzeit"></i><i id="rights-bigagnes"></i><i id="rights-birkenstock"></i><i id="rights-blackdeer"></i><i id="rights-blackdiamond"></i><i id="rights-blackyak"></i><i id="rights-bogner"></i><i id="rights-bosideng"></i><i id="rights-briefing"></i><i id="rights-brooks"></i><i id="rights-brown2tacs"></i><i id="rights-brugi"></i><i id="rights-buff"></i><i id="rights-burlapoutfitter"></i><i id="rights-burton"></i><i id="rights-camp"></i><i id="rights-cabelas"></i><i id="rights-caloline"></i><i id="rights-camper"></i><i id="rights-canadagoose"></i><i id="rights-canterbury"></i><i id="rights-carharttwip"></i><i id="rights-castelli"></i><i id="rights-cayl"></i><i id="rights-chaco"></i><i id="rights-champion"></i><i id="rights-charico"></i><i id="rights-chiruca"></i><i id="rights-christysports"></i><i id="rights-chums"></i><i id="rights-ciaopanic"></i><i id="rights-cimalp"></i><i id="rights-clarus"></i><i id="rights-clef"></i><i id="rights-cmf"></i><i id="rights-cmp"></i><i id="rights-coleman"></i><i id="rights-colmar"></i><i id="rights-columbia"></i><i id="rights-commoneducation"></i><i id="rights-compass"></i><i id="rights-compressport"></i><i id="rights-converse"></i><i id="rights-coros"></i><i id="rights-cotopaxi"></i><i id="rights-craft"></i><i id="rights-craghoppers"></i><i id="rights-crazy"></i><i id="rights-crispi"></i><i id="rights-crocs"></i><i id="rights-dainese"></i><i id="rights-daiwapier39"></i><i id="rights-dakine"></i><i id="rights-dalbello"></i><i id="rights-daleofnorway"></i><i id="rights-danner"></i><i id="rights-danskin"></i><i id="rights-dare2b"></i><i id="rights-darntough"></i><i id="rights-decathlon"></i><i id="rights-descente"></i><i id="rights-deuter"></i><i id="rights-devold"></i><i id="rights-didriksons"></i><i id="rights-diemme"></i><i id="rights-diotto"></i><i id="rights-discoveryexpedition"></i><i id="rights-districtvision"></i><i id="rights-dkb"></i><i id="rights-dod"></i><i id="rights-dryrobe"></i><i id="rights-dynafit"></i><i id="rights-daehlie"></i><i id="rights-e9"></i><i id="rights-earthseasky"></i><i id="rights-ecco"></i><i id="rights-eddiebauer"></i><i id="rights-eelproducts"></i><i id="rights-eider"></i><i id="rights-eisbar"></i><i id="rights-ekal"></i><i id="rights-eldoreso"></i><i id="rights-endura"></i><i id="rights-engineeredgarments"></i><i id="rights-hongxing"></i><i id="rights-fce"></i><i id="rights-faction"></i><i id="rights-featheredfriends"></i><i id="rights-fenix"></i><i id="rights-fenixoutdoor"></i><i id="rights-ferrino"></i><i id="rights-fidelity"></i><i id="rights-fila"></i><i id="rights-filson"></i><i id="rights-finetrack"></i><i id="rights-finisterre"></i><i id="rights-firemaple"></i><i id="rights-fischersports"></i><i id="rights-fitwell"></i><i id="rights-fjallraven"></i><i id="rights-flowermountain"></i><i id="rights-flylow"></i><i id="rights-forclaz"></i><i id="rights-foxfire"></i><i id="rights-freaksstore"></i><i id="rights-freshservice"></i><i id="rights-fusalp"></i><i id="rights-fusion"></i><i id="rights-garmin"></i><i id="rights-garmont"></i><i id="rights-garsport"></i><i id="rights-giesswein"></i><i id="rights-gill"></i><i id="rights-globetrotter"></i><i id="rights-goout-online"></i><i id="rights-goslowcaravan"></i><i id="rights-gohemp"></i><i id="rights-goldwin"></i><i id="rights-goldwin-group"></i><i id="rights-gonso"></i><i id="rights-goodon"></i><i id="rights-gramicci"></i><i id="rights-granitegear"></i><i id="rights-greatescapes"></i><i id="rights-gregory"></i><i id="rights-gripswany"></i><i id="rights-grisport"></i><i id="rights-guycotten"></i><i id="rights-haglofs"></i><i id="rights-halti"></i><i id="rights-hanwag"></i><i id="rights-hawkins"></i><i id="rights-head"></i><i id="rights-helenoftroy"></i><i id="rights-helinox"></i><i id="rights-hellyhansen"></i><i id="rights-hestra"></i><i id="rights-hoka"></i><i id="rights-houdini"></i><i id="rights-hunter"></i><i id="rights-hydroflask"></i><i id="rights-hyperlitemountaingear"></i><i id="rights-harkila"></i><i id="rights-icebreaker"></i><i id="rights-icebug"></i><i id="rights-icepeak"></i><i id="rights-inov8"></i><i id="rights-ivanhoe"></i><i id="rights-jackwolfskin"></i><i id="rights-jansport"></i><i id="rights-kway"></i><i id="rights-k2korea"></i><i id="rights-k2outdoor"></i><i id="rights-kailas"></i><i id="rights-karitraa"></i><i id="rights-karpos"></i><i id="rights-karrimor"></i><i id="rights-kathmandu"></i><i id="rights-kavu"></i><i id="rights-kayland"></i><i id="rights-keen"></i><i id="rights-kelty"></i><i id="rights-kiu"></i><i id="rights-klattermusen"></i><i id="rights-kolon"></i><i id="rights-kombi"></i><i id="rights-kovea"></i><i id="rights-kastle"></i><i id="rights-llbean"></i><i id="rights-lasportiva"></i><i id="rights-lafuma"></i><i id="rights-leki"></i><i id="rights-lining"></i><i id="rights-logos"></i><i id="rights-lomer"></i><i id="rights-lowa"></i><i id="rights-lowealpine"></i><i id="rights-luhta"></i><i id="rights-lululemon"></i><i id="rights-lundhags"></i><i id="rights-lytos"></i><i id="rights-loffler"></i><i id="rights-macpac"></i><i id="rights-magicnumber"></i><i id="rights-maiersports"></i><i id="rights-mammut"></i><i id="rights-manastash"></i><i id="rights-manualalphabet"></i><i id="rights-marmot"></i><i id="rights-martinisportswear"></i><i id="rights-masterpiece"></i><i id="rights-mazama"></i><i id="rights-meanswhile"></i><i id="rights-merrell"></i><i id="rights-mico"></i><i id="rights-millet"></i><i id="rights-minimalworks"></i><i id="rights-mobi"></i><i id="rights-moncler"></i><i id="rights-monsroyale"></i><i id="rights-montbell"></i><i id="rights-montane"></i><i id="rights-montura"></i><i id="rights-mountainequipment"></i><i id="rights-mhw"></i><i id="rights-mountainresearch"></i><i id="rights-mountainwarehouse"></i><i id="rights-mout"></i><i id="rights-msr"></i><i id="rights-musinsa"></i><i id="rights-musto"></i><i id="rights-mysteryranch"></i><i id="rights-nanamica"></i><i id="rights-nanga"></i><i id="rights-nataldesign"></i><i id="rights-naturehike"></i><i id="rights-needles"></i><i id="rights-neighborhood"></i><i id="rights-nemo"></i><i id="rights-nepa"></i><i id="rights-neutralworks"></i><i id="rights-newbalance"></i><i id="rights-nigelcabourn"></i><i id="rights-nike"></i><i id="rights-nnormal"></i><i id="rights-nomarythm"></i><i id="rights-nonnative"></i><i id="rights-norda"></i><i id="rights-nordica"></i><i id="rights-nordisk"></i><i id="rights-nordsen"></i><i id="rights-norrona"></i><i id="rights-northernplayground"></i><i id="rights-nowhaw"></i><i id="rights-oakley"></i><i id="rights-oberalp"></i><i id="rights-oboz"></i><i id="rights-odlo"></i><i id="rights-ogawa"></i><i id="rights-olang"></i><i id="rights-oldmountain"></i><i id="rights-onrunning"></i><i id="rights-oofos"></i><i id="rights-orange"></i><i id="rights-oregoniancamper"></i><i id="rights-ortovox"></i><i id="rights-oshmans-jp"></i><i id="rights-osprey"></i><i id="rights-outdoorproducts"></i><i id="rights-outdoorresearch"></i><i id="rights-oxbow"></i><i id="rights-paagoworks"></i><i id="rights-paraboot"></i><i id="rights-passenger"></i><i id="rights-patagonia"></i><i id="rights-peakperformance"></i><i id="rights-pelliot"></i><i id="rights-peltonen"></i><i id="rights-pendleton"></i><i id="rights-pictureorganicclothing"></i><i id="rights-pinewood"></i><i id="rights-poler"></i><i id="rights-prana"></i><i id="rights-profecio"></i><i id="rights-puma"></i><i id="rights-pyrenex"></i><i id="rights-quechua"></i><i id="rights-rab"></i><i id="rights-raidlight"></i><i id="rights-rains"></i><i id="rights-rapha"></i><i id="rights-rawlow"></i><i id="rights-redelk"></i><i id="rights-reebok"></i><i id="rights-regatta"></i><i id="rights-rei"></i><i id="rights-reima"></i><i id="rights-revolutionrace"></i><i id="rights-rhplus"></i><i id="rights-ridgemountaingear"></i><i id="rights-roa"></i><i id="rights-rockexperience"></i><i id="rights-rohan"></i><i id="rights-rossignol"></i><i id="rights-rukka"></i><i id="rights-saintjames"></i><i id="rights-salewa"></i><i id="rights-salomon"></i><i id="rights-saltrock"></i><i id="rights-sasta"></i><i id="rights-satisfy"></i><i id="rights-saucony"></i><i id="rights-saysky"></i><i id="rights-scarpa"></i><i id="rights-schwan"></i><i id="rights-sealskinz"></i><i id="rights-seeland"></i><i id="rights-shaka"></i><i id="rights-sierradesigns"></i><i id="rights-simond"></i><i id="rights-skogstad"></i><i id="rights-smartwool"></i><i id="rights-snowpeak"></i><i id="rights-sorel"></i><i id="rights-soto"></i><i id="rights-south2west8"></i><i id="rights-sportalm"></i><i id="rights-sportful"></i><i id="rights-sportscheck"></i><i id="rights-sportsmanswarehouse"></i><i id="rights-sprayway"></i><i id="rights-stanfields"></i><i id="rights-stoneisland"></i><i id="rights-stormberg"></i><i id="rights-subu"></i><i id="rights-swanndri"></i><i id="rights-sweetprotection"></i><i id="rights-swix"></i><i id="rights-satila"></i><i id="rights-taion"></i><i id="rights-tannergoods"></i><i id="rights-tecnica"></i><i id="rights-telemos"></i><i id="rights-tenson"></i><i id="rights-tentree"></i><i id="rights-ternua"></i><i id="rights-tetonbros"></i><i id="rights-teva"></i><i id="rights-tnf"></i><i id="rights-redface"></i><i id="rights-thermarest"></i><i id="rights-thule"></i><i id="rights-tilak"></i><i id="rights-timberland"></i><i id="rights-tog24"></i><i id="rights-topoathletic"></i><i id="rights-topodesigns"></i><i id="rights-toread"></i><i id="rights-trailbum"></i><i id="rights-trailberg"></i><i id="rights-trangia"></i><i id="rights-trangoworld"></i><i id="rights-trespass"></i><i id="rights-tretorn"></i><i id="rights-ugg"></i><i id="rights-ulvang"></i><i id="rights-unby-retail"></i><i id="rights-underarmour"></i><i id="rights-uniflame"></i><i id="rights-unitedarrows"></i><i id="rights-ursuit"></i><i id="rights-uto"></i><i id="rights-uyn"></i><i id="rights-vans"></i><i id="rights-vaude"></i><i id="rights-viking"></i><i id="rights-vivobarefoot"></i><i id="rights-wackomaria"></i><i id="rights-weirdfish"></i><i id="rights-westernmountaineering"></i><i id="rights-whitemountaineering"></i><i id="rights-whizlimited"></i><i id="rights-wildthings"></i><i id="rights-wild1"></i><i id="rights-wilson"></i><i id="rights-woolland"></i><i id="rights-woolpower"></i><i id="rights-woolrich"></i><i id="rights-x-bionic"></i><i id="rights-xsocks"></i><i id="rights-xtep"></i><i id="rights-yeti"></i><i id="rights-yonderland"></i><i id="rights-youngone"></i><i id="rights-zamberlan"></i><i id="rights-zerogram"></i><i id="rights-itochu"></i><i id="rights-tambor"></i><i id="rights-yamatomichi"></i><i id="rights-ishiisports"></i><i id="rights-kuchofuku"></i><i id="rights-kamakuratenmaku"></i><i id="rights-camelcn"></i></div><div id="inputs"></div>
+<div id="result"></div>
+<div id="extra"></div>
+<section id="checks"><h2>带去开会的清单</h2><p class="muted">勾选表示查过，结果请写在下面。改动试算条件后，清单需要重新确认。</p><div id="tasks"></div>
+<label>核实结果、出处和你的决定<textarea name="note" maxlength="1500" rows="3" placeholder="哪家店、哪一天、谁愿意承担余货？写下支持和反对下单的理由。"></textarea></label></section>
+<div class="bar actions">
+<button class="primary" type="submit">保存到本机</button><button id="copy" type="button">复制清单</button><button id="down" type="button">下载清单</button><button id="del" type="button">删除方案</button></div>
+<div role="status" id="message"></div>
+<small>方案只存于这个浏览器。换设备或清除网站数据前，请下载清单。输入的金额均为人民币。</small>
+</form></section>
+<footer><a href="paper-projects.html">我的经营议题</a>　<a href="cases.html">商业决策先例库</a>　<a href="paper-updates.html">跟踪与复盘</a>　<a href="../?view=full#find">品牌地图</a></footer>
+</main>
+<script>window.COORD=[["USA","美国",-99,38],["CAN","加拿大",-103,56],["NOR","挪威",9,61],["SWE","瑞典",16,60.4],["GBR","英国",-3,54],["DEU","德国",10,51],["AUT","奥地利",14,47.5],["ITA","意大利",12.5,42.5],["ESP","西班牙",-4,40],["FRA","法国",2,46],["JPN","日本",138,36],["KOR","韩国",128,36],["CHN","中国",104,34],["CHE","瑞士",8.2,46.8],["DNK","丹麦",10,56],["IND","印度",78,22],["NLD","荷兰",5,52],["AUS","澳大利亚",134,-25],["NZL","新西兰",173,-41],["FIN","芬兰",26,64],["ISL","冰岛",-19,65],["BEL","比利时",4.45,50.7],["CZE","捷克",15.5,49.8],["ZAF","南非",25,-29],["ARE","阿联酋",54,24],["BGD","孟加拉国",90,24],["CHL","智利",-71,-30],["MEX","墨西哥",-102,23],["BRA","巴西",-52,-11],["PRT","葡萄牙",-8,39],["SGP","新加坡",103.8,1.3],["VNM","越南",108,16],["THA","泰国",101,15]];window.ATLAS_GEO=[];
+/* Map geography: Natural Earth, 1:110m, admin 0. Longitudes and latitudes in hundredths of a degree. */
+(function(){
+'use strict';
+const countries=window.COORD;
+let currentCounts={};const names=Object.fromEntries(countries.map(d=>[d[0],d[1]])),R=Math.PI/180,{sin,cos,min,max,sqrt,atan2,asin}=Math;
+const clamp=(v,l,h)=>min(h,max(l,v)),initial=()=>({lon:17,lat:45,zoom:1});let source=window.ATLAS_GEO;
+let cand=source.filter(p=>names[p[0]]);
+let current,view=initial(),engine=null,failed=false;
+const land=(k,sel,hot)=>!names[k]||!currentCounts[names[k]]?'#234950':sel.includes(names[k])?'#efd185':k===hot?'#8defc9':'#3f9787';
+function proj(lon,lat){const c=cos(lat*R),s=sin(lat*R);return (l,b)=>{const x=R*(l-lon),y=R*b,q=cos(y)*cos(x);return [cos(y)*sin(x),s*q-c*sin(y),s*sin(y)+c*q]}}
+function inv(x,y,lon,lat){
+ const v=1-x*x-y*y;if(v<0)return null;
+ const z=sqrt(v),s=sin(lat*R),c=cos(lat*R),b=asin(clamp(s*z-c*y,-1,1))/R,l=lon+atan2(x,c*z+s*y)/R;return [((l+540)%360)-180,b];
+}
+function findCountry(point){
+ if(!point)return;
+ const x=point[0]*100,y=point[1]*100;
+ for (const [k,xy] of cand){
+  let inside=false;
+  for(let j=0,i=xy.length-2;j<xy.length;i=j,j+=2){
+   const a=xy[i],b=xy[i+1],u=xy[j],v=xy[j+1];
+   if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)inside=!inside;
+  }
+  if(inside)return k;
+ }
+}
+function graticule(ctx,fn,orb){
+ ctx.beginPath();ctx.strokeStyle=orb?'#20494f':'#20484d';ctx.lineWidth=orb?1.3:.67;
+ for(let a=orb?-180:-50;a<=(orb?180:80);a+=10){
+  for(let b=orb?-90:14;b<=(orb?90:89);b+=1){
+   const [x,y]=fn(a,b);if(b===(orb?-90:14))ctx.moveTo(x,y);else ctx.lineTo(x,y)
+  }
+ }
+ for(let b=orb?-80:20;b<=(orb?80:80);b+=10){
+  for(let a=orb?-180:-60;a<=(orb?180:70);a+=1){
+   const [x,y]=fn(a,b);if(a===(orb?-180:-60))ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  }
+ }ctx.stroke()
+}
+function polygons(ctx,fn,orb,sel,hot){
+ ctx.lineJoin='round';
+ for(const [k,xy] of source){
+  if(!orb&&(xy[1]<1400||xy[0]<-6000||xy[0]>7000)&&!names[k])continue;
+  ctx.beginPath();
+  for(let i=0;i<xy.length;i+=2){
+   let [x,y]=fn(xy[i]/100,xy[i+1]/100);
+   if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)
+  }
+  ctx.closePath();ctx.fillStyle=land(k,sel,hot);ctx.fill();
+  ctx.strokeStyle=names[k]?(sel.includes(names[k])?'#fff0be':'#8bbeb0'):'#102f34';
+  ctx.lineWidth=orb?(names[k]?1.3:1):names[k]?.92:.64;ctx.stroke()
+ }
+}
+function surface(w,h){
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;
+}
+function textureMap(c,selected){
+ const ctx=c.getContext('2d'),w=c.width,h=c.height,fn=(x,y)=>[(x/360+.5)*w,(.5-y/180)*h];
+ ctx.fillStyle='#0d353d';ctx.fillRect(0,0,w,h);
+ graticule(ctx,fn,true);polygons(ctx,fn,true,selected);
+}
+function getGL(){
+ if(failed||!window.THREE)return null;
+ if(engine&&!engine.webgl.getContext().isContextLost())return engine;
+ try{
+  const T=window.THREE,can=document.createElement('canvas');
+  const context=can.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true}) || can.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+  if(!context){failed=true;return null}
+  const webgl=new T.WebGLRenderer({canvas:can,context,alpha:true,antialias:true,preserveDrawingBuffer:true});
+  const scene=new T.Scene(), camera=new T.OrthographicCamera(-1,1,1,-1,.1,10);camera.position.z=3;
+  const w=webgl.capabilities.maxTextureSize>=4096?4096:2048,tex=surface(w,w/2);
+  const map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace;
+  map.anisotropy=Math.min(4,webgl.capabilities.getMaxAnisotropy());
+  const mat=new T.MeshBasicMaterial({map});
+  const mesh=new T.Mesh(new T.SphereGeometry(1,128,80),mat);
+  scene.add(mesh);
+  engine={can,tex,webgl,scene,camera,mesh,map,key:null};
+  return engine
+ }catch(e){failed=true;return null}
+}
+function webglFrame(engine,W,H,cy,rad,dpr,s,v){
+ const {webgl,scene,camera,mesh,tex,map}=engine;
+ const key=s.join('|')+JSON.stringify(currentCounts);if(key!==engine.key){textureMap(tex,s);map.needsUpdate=true;engine.key=key}
+ if(engine.size!==[W,H,dpr].join()){
+  webgl.setPixelRatio(dpr);webgl.setSize(W,H);engine.size=[W,H,dpr].join()
+ }
+ camera.top=cy/rad;camera.bottom=(cy-H)/rad;camera.left=-W/2/rad;camera.right=W/2/rad;
+ camera.updateProjectionMatrix();mesh.rotation.set(v.lat*R,-Math.PI/2-v.lon*R,0,'XYZ');
+ webgl.render(scene,camera)
+}
+function raster(ctx,W,H,cx,cy,r,tex,v,lowRes){
+ const [src,w,h]=tex,ds=lowRes?.75:2;
+ const dest=surface(Math.ceil(W*ds),Math.ceil(H*ds)),g=dest.getContext('2d'),img=g.createImageData(dest.width,dest.height),u32=new Uint32Array(img.data.buffer);
+ const s=sin(v.lat*R),c=cos(v.lat*R),q=w/360,p=h/180;
+ for(let j=0;j<dest.height;j++){
+  const y=((j+.5)/ds-cy)/r,zz=1-y*y;
+  if(zz<0)continue;
+  for(let i=0;i<dest.width;i++){
+   const x=((i+.5)/ds-cx)/r,aa=zz-x*x;if(aa<0)continue;
+   const z=sqrt(aa),b=asin(clamp(s*z-c*y,-1,1))/R,l=v.lon+atan2(x,c*z+s*y)/R;
+   u32[j*dest.width+i]=src[(clamp(((90-b)*p)|0,0,h-1)*w)+((((l+540)%360)*q)|0)];
+  }
+ }
+ g.putImageData(img,0,0);ctx.drawImage(dest,0,0,W,H);
+}
+// One keyboard-accessible destination per country. Keep small maps free of
+// labels and retain every less frequent country in the expandable row.
+function shortcuts(frame, counts, pick, globe){
+ const area=document.createElement('div'), row=document.createElement('div'),
+       drawer=document.createElement('div'),more=document.createElement('button');
+ area.className='atm-places';row.className='atm-strip';drawer.className='atm-drawer';
+ row.setAttribute('role','group');drawer.setAttribute('role','group');
+ const caption=globe?'转到地球背面或边缘的地区':'按地区筛选';
+ row.setAttribute('aria-label',caption);
+ drawer.setAttribute('aria-label',caption+' · 其他地区');
+ more.type='button';more.className='atm-more';
+ more.setAttribute('aria-expanded','false');drawer.hidden=true;
+ area.append(drawer,row);frame.append(area);
+ function toggle(show){
+  drawer.hidden=!show;more.setAttribute('aria-expanded',String(show));
+  more.textContent=show?'收起':more.dataset.short;
+  if(show)drawer.querySelector('button')?.focus({preventScroll:true});
+  else more.focus({preventScroll:true})
+ }
+ more.onclick=()=>toggle(drawer.hidden);
+ area.onkeydown=e=>{if(e.key==='Escape'&&!drawer.hidden){e.preventDefault();toggle(false)}};
+ area.onfocusout=e=>{if(!drawer.hidden&&e.relatedTarget&&!area.contains(e.relatedTarget)){
+  drawer.hidden=true;more.textContent=more.dataset.short;more.setAttribute('aria-expanded','false')
+ }};
+ let last='';
+ return (list,w)=>{
+  const sorted=list.slice().sort((a,b)=>counts[b[1]]-counts[a[1]]);
+  let cap=globe?(w>=540?5:w>=455?4:w>=372?3:w>=305?2:1):(w>=400?4:w>=316?3:w>=254?2:1);
+  const signature=cap+':'+sorted.map(([k])=>k).join(',');
+  if(signature===last)return;
+  last=signature; area.hidden=!sorted.length;
+  row.replaceChildren();drawer.replaceChildren();drawer.hidden=true;more.setAttribute('aria-expanded','false');
+  if(globe){
+   const marker=document.createElement('span');
+   marker.textContent='↻ 背面及边缘';marker.className='atm-key';row.append(marker)
+  }
+  sorted.forEach(([k,name],i)=>{
+   const b=document.createElement('button'),num=document.createElement('b');
+   b.type='button';b.dataset.atlasCountry=name;b.dataset.v=name;b.className='atm-country';
+   b.title=(globe?'转向':'查看')+name+' · '+counts[name]+' 条记录';b.setAttribute('aria-label',b.title);
+   num.textContent=counts[name];b.append(name,num);
+   b.onclick=()=>pick(k,name);
+   (i<cap?row:drawer).append(b)
+  });
+  if(sorted.length>cap){
+   const extra=sorted.length-cap;
+   more.dataset.short=globe?'另 '+extra+' ▴':'另 '+extra+' 国 ▴';
+   more.textContent=more.dataset.short;
+   more.title='展开其他 '+extra+' 个地区';row.append(more)
+  }
+  // The inline labels may be wider in another system font.
+  while(row.scrollWidth>row.clientWidth+2&&row.querySelectorAll('.atm-country').length>1){
+   if(!more.parentNode)row.append(more);
+   drawer.prepend(more.previousElementSibling);
+   const extra=drawer.childElementCount;
+   more.textContent=more.dataset.short=globe?'另 '+extra+' ▴':'另 '+extra+' 国 ▴';
+   more.title='展开其他 '+extra+' 个地区'
+  }
+ }
+}
+function mini(el,counts,onPick){
+ destroy();currentCounts=counts;
+ const frame=document.createElement('div'),c=surface(1,1),ctx=c.getContext('2d');
+ frame.className='atm-overview';el.replaceChildren(frame);
+ c.setAttribute('aria-hidden','true');frame.append(c);
+ const strip=shortcuts(frame,counts,(_,n)=>onPick(n),false);
+ const list=countries.filter(([,n])=>counts[n]>0);
+ const total=max(...list.map(([,n])=>counts[n]),1);
+ let hover=null,w,h,observer;
+ function draw(){
+  w=c.clientWidth;h=c.clientHeight;if(!w||!h)return;
+  const dpr=clamp(window.devicePixelRatio||1,1,2);
+  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const xy=(l,b)=>[(l+180)*w/360,(84-b)*h/144];
+  ctx.strokeStyle='#22484e';ctx.lineWidth=.55;
+  ctx.beginPath();
+  for(let x=0;x<360;x+=30){ctx.moveTo(x*w/360,0);ctx.lineTo(x*w/360,h)}
+  for(let y=0;y<144;y+=24){ctx.moveTo(0,y*h/144);ctx.lineTo(w,y*h/144)}
+  ctx.stroke();
+  for(const [k,line] of source){
+   const n=counts[names[k]]||0;
+   ctx.beginPath();
+   for(let i=0;i<line.length;i+=2){
+    const q=xy(line[i]/100,line[i+1]/100);
+    if(i)ctx.lineTo(...q);else ctx.moveTo(...q)
+   }
+   ctx.closePath();
+   ctx.fillStyle=n?(hover===k?'#ffda82':'hsl(166 51% '+(42+14*sqrt(n/total))+'%)'):'#264d53';
+   ctx.fill();ctx.strokeStyle='#0d333b';ctx.stroke()
+  }
+  for(const [k,,lon,lat] of list){
+   const [x,y]=xy(lon,lat);
+   ctx.fillStyle='#f4fff6';ctx.strokeStyle='#073f3e';ctx.lineWidth=.65;
+   ctx.beginPath();ctx.arc(x,y,k===hover?3:1.7,0,2*Math.PI);ctx.fill();ctx.stroke()
+  }
+  strip(list,w)
+ }
+ function pick(e){
+  const a=c.getBoundingClientRect(),x=(e.clientX-a.left)/a.width,y=(e.clientY-a.top)/a.height;
+  const lon=x*360-180, lat=84-y*144;
+  const k=findCountry([lon,lat]);
+  if(k&&counts[names[k]])return k;
+  // Slightly larger tap targets for tiny territories such as Switzerland.
+  let near=null,limit=e.pointerType==='touch'?10:5;
+  for(const [iso,,l,b] of list){
+   const d=Math.hypot((lon-l)*w/360,(lat-b)*h/144);
+   if(d<limit){near=iso;limit=d}
+  }
+  return near
+ }
+ function focus(k){
+  if(hover===k)return;hover=k;
+  c.title=k?'查看'+names[k]+'的 '+counts[names[k]]+' 条记录':'打开世界地图';draw()
+ }
+ c.onpointermove=e=>{if(e.pointerType==='mouse')focus(pick(e))};
+ c.onpointerleave=()=>focus(null);
+ c.onclick=e=>onPick(names[pick(e)]||'');
+ if('ResizeObserver' in window){observer=new ResizeObserver(draw);observer.observe(c)}
+ else window.addEventListener('resize',draw);
+ current=()=>{observer?.disconnect();window.removeEventListener('resize',draw);frame.remove()};
+ draw()
+}
+
+function mount(el,mode,selected,counts,onPick){
+ destroy();currentCounts=counts;
+ const globe=mode==='globe',sel=Array.from(selected||[]),frame=document.createElement('div'),ctx=surface(1,1);
+ frame.className='atm-world'+(globe?' atm-orb':'');frame.setAttribute('role','group');frame.setAttribute('aria-label',globe?'可拖动地球，点击地名选择国家':'世界地图，点击国名或地图区域筛选，可多选');
+ let gl=globe?getGL():null,rasterSource,dispose=false,raf=0,drag=null,hot=null,resize,scope=new AbortController();
+ const on=(node,type,fn,opt={})=>node.addEventListener(type,fn,{...opt,signal:scope.signal});
+ const B=ctx.getContext('2d'),labels={};let W=0,H=0,Y=0,scale=0,dpr=1;
+ ctx.className='atm-base';ctx.setAttribute('aria-hidden','true');
+ if(gl){gl.can.className='atm-three';frame.appendChild(gl.can);on(gl.can,'webglcontextlost',ev=>{ev.preventDefault();failed=true;gl.can.remove();gl=null;draw()})}
+ frame.appendChild(ctx);el.replaceChildren(frame);
+ const setHot=k=>{
+  if(hot===k)return;
+  hot=k;ctx.style.cursor=hot?'pointer':globe?'grab':'default';
+  request()
+ };
+ function select(k){if(!dispose&&names[k]&&counts[names[k]])onPick(names[k])}
+ for(const [k,name] of countries){
+  const label=document.createElement('button'),strong=document.createElement('b');
+  label.type='button';label.className='atm-label';label.dataset.atlasCountry=name;
+  label.setAttribute('aria-pressed',String(sel.includes(name)));
+  label.setAttribute('aria-label',name+'，'+(counts[name]??0)+' 条记录');
+  label.title=name+' · '+(counts[name]??0)+' 条记录，点击'+(sel.includes(name)?'取消选择':'筛选');
+  strong.textContent=counts[name]??0;label.append(name,strong);
+  on(label,'click',ev=>{ev.stopPropagation();select(k)});
+  on(label,'pointerenter',()=>{if(!drag)setHot(k)});on(label,'pointerleave',()=>{if(hot===k)setHot(null)});
+  on(label,'focus',()=>setHot(k));on(label,'blur',()=>setHot(null));
+  labels[k]=label;frame.appendChild(label)
+ }
+ const bar=document.createElement('div');bar.className='atm-actions';const info=document.createElement('span');bar.appendChild(info);
+ const act=(text,aria,fn)=>{
+  const btn=document.createElement('button');btn.type='button';btn.textContent=text;btn.title=aria;btn.setAttribute('aria-label',aria);
+  on(btn,'click',ev=>{ev.stopPropagation();fn()});bar.appendChild(btn);return btn
+ };
+ let plus,minus;
+ if(globe){
+  minus=act('−','缩小地球',()=>zoom(.77));plus=act('+','放大地球',()=>zoom(1.3));
+  act('复位','重置视角，复位',()=>{view=initial();setHot(null);request()})
+ }
+ if(globe)frame.appendChild(bar);
+ const orbit=globe?shortcuts(frame,counts,(k,n)=>{
+  window.AtlasMap.center(n);
+  if(sel.includes(n)){setHot(null);request()}
+  else select(k)
+ },true):null;
+ function zoom(factor){
+  view.zoom=clamp(view.zoom*factor,.84,4.6);setHot(null);request()
+ }
+ function draw(){
+  if(dispose||!W||!H)return;
+  const cx=W/2,displayH=H-(globe?88:0),cy=displayH/2;Y=cy;
+  const v=globe?view:{lat:54.1,lon:8.65};
+  const r=scale=globe?min(W*.483,displayH*.464)*v.zoom:min(W*1.57,displayH*1.49);
+  const projview=proj(v.lon,v.lat);
+  const at=(l,b)=>{const [x,y,z]=projview(l,b);return [cx+x*r,cy+y*r,z]};
+  B.clearRect(0,0,W,H);
+  if(globe){
+   if(gl){
+    try{webglFrame(gl,W,H,cy,r,dpr,sel,v)}catch(e){gl.can.remove();gl=null;failed=true}
+   }
+   if(!gl){
+    if(!rasterSource){
+     const tex=surface(3072,1536);textureMap(tex,sel);
+     rasterSource=[new Uint32Array(tex.getContext('2d').getImageData(0,0,tex.width,tex.height).data.buffer),tex.width,tex.height]
+    }
+    raster(B,W,H,cx,cy,r,rasterSource,v,!!drag);
+   }
+   frame.dataset.renderer=gl?'three':'canvas';
+   info.textContent=W<340?'拖动旋转':'拖动旋转 · 点国名筛选';
+   minus.disabled=v.zoom<=.841;plus.disabled=v.zoom>=4.59;
+   const rim=B.createRadialGradient(cx,cy,r*.6,cx,cy,r*1.09);
+   rim.addColorStop(0,'rgba(140,228,222,0)');rim.addColorStop(.61,'rgba(0,12,19,.23)');rim.addColorStop(.79,'rgba(49,176,171,.17)');
+   rim.addColorStop(.82,'rgba(116,240,221,.66)');rim.addColorStop(.83,'rgba(66,202,194,.14)');rim.addColorStop(1,'rgba(66,202,194,0)');
+   B.fillStyle=rim;B.fillRect(0,0,W,H);
+  }else{
+   frame.dataset.renderer='map';
+   B.fillStyle='#0D3036';B.fillRect(0,0,W,H);graticule(B,at,false);polygons(B,at,false,sel,hot)
+  }
+  // Focused countries get the first available slot. Points at the limb, on
+  // the far side, or outside the zoomed viewport move into the country strip.
+  const cols=[[],[]],outside=[],maxRows=max(1,1+Math.floor((displayH-40)/(W<385?35:37)));
+  const order=countries.filter(([,name])=>counts[name]).map(c=>[c,...at(c[2],c[3])])
+   .sort(([a,, ,p],[b,, ,q])=>Number(sel.includes(b[1]))-Number(sel.includes(a[1]))||q-p);
+  const margin=max(77,W*.18);
+  const inView=([,x,y,z])=>z>.44&&x>margin&&x<W-margin&&y>15&&y<displayH-15;
+  const facing=order.filter(inView).sort((a,b)=>a[1]-b[1]);
+  // A dense group around Europe should fan out on both sides of the globe.
+  // Never drag an outlying dot across the whole view just to balance columns.
+  const split=clamp(facing[Math.floor(facing.length/2)]?.[1]??W/2,W*.39,W*.61);
+  for(const [c,x,y,z] of order){
+   const [k,name]=c,elem=labels[k],active=sel.includes(name),over=hot===k;
+   let column=x>=split?1:0;
+   if(cols[column].length>=maxRows&&Math.abs(x-W/2)<W*.13)column=1-column;
+   const visible=!globe||(inView([c,x,y,z])&&cols[column].length<maxRows);
+   elem.hidden=!visible;
+   if(!visible){delete elem.dataset.atlasCountry;outside.push(c);continue}
+   elem.dataset.atlasCountry=name;
+   elem.classList.toggle('atm-hot',over);
+   cols[column].push({x,y,k,active,over,elem});
+  }
+  for(const [k,name] of countries)if(!counts[name]){labels[k].hidden=true;delete labels[k].dataset.atlasCountry}
+  if(globe){
+   orbit(outside,W);
+   if(!outside.length)info.textContent=W<340?'可拖动旋转':'匹配地区已全部显示';
+   if(!order.length)info.textContent='未匹配到地区';
+  }
+  for(const [j,side] of cols.entries()){
+   const upper=22,bottom=displayH-18,gap=min(45,(bottom-upper)/max(side.length-1,1));
+   side.sort((a,b)=>a.y-b.y);
+   let prev=upper-gap;
+   for(const [i,L] of side.entries()){
+    const {x,y,active,over,elem}=L;
+    const pos=clamp(y,prev+gap,bottom-(side.length-i-1)*gap);prev=pos;
+    const boxW=elem.offsetWidth||64,boxH=elem.offsetHeight||30;
+    const offset=W<350?8:W<420?12:16;
+    const left=j?W-boxW-offset:offset;
+    elem.style.left=Math.round(left)+'px';elem.style.top=Math.round(pos-boxH/2)+'px';
+    const end=j?left-2:left+boxW+2,step=j?-1:1,bend=end+step*min(16,Math.abs(x-end)*.25);
+    const color=active?'#ffdd8d':over?'#93ffdb':'#d2ede1';
+    B.beginPath();B.moveTo(x,y);B.lineTo(bend,pos);B.lineTo(end,pos);
+    B.lineWidth=active||over?1.55:.87;B.strokeStyle=color;
+    B.globalAlpha=active||over?1:globe?.59:.84;B.stroke();B.globalAlpha=1;
+    B.fillStyle=color;B.strokeStyle='#0D3036';B.lineWidth=1.25;B.beginPath();B.arc(x,y,active||over?3.85:2.65,0,Math.PI*2);B.fill();B.stroke()
+   }
+  }
+ }
+ function request(){
+  if(!raf&&!dispose)raf=requestAnimationFrame(()=>{raf=0;draw()})
+ }
+ function fit(){
+  W=frame.clientWidth;H=frame.clientHeight;if(!W||!H)return;
+  dpr=clamp(window.devicePixelRatio||1,1,2);
+  frame.classList.toggle('atm-mini',W<385);
+  ctx.width=Math.round(W*dpr);ctx.height=Math.round(H*dpr);ctx.style.width=W+'px';ctx.style.height=H+'px';
+  B.setTransform(dpr,0,0,dpr,0,0);draw()
+ }
+ function hit(e){
+  const a=ctx.getBoundingClientRect(),x=(e.clientX-a.left)*W/a.width,y=(e.clientY-a.top)*H/a.height;
+  const v=globe?view:{lat:54.1,lon:8.65};
+  return findCountry(inv((x-W/2)/scale,(y-Y)/scale,v.lon,v.lat))
+ }
+ const fingers=new Map();let pinchRange=null;
+ const distance=()=>{const [a,b]=fingers.values();return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ on(ctx,'pointerdown',evt=>{
+  if(evt.button!==0)return;
+  if(globe&&evt.pointerType==='touch'){
+   fingers.set(evt.pointerId,[evt.clientX,evt.clientY]);ctx.setPointerCapture(evt.pointerId);
+   if(fingers.size>1){pinchRange=distance();drag=null;return}
+  }
+  if(drag)return;
+  drag={x:evt.clientX,y:evt.clientY,lon:view.lon,lat:view.lat,id:evt.pointerId,moved:false};
+  ctx.setPointerCapture(evt.pointerId)
+ });
+ on(ctx,'pointermove',evt=>{
+  if(fingers.size>1&&fingers.has(evt.pointerId)){
+   fingers.set(evt.pointerId,[evt.clientX,evt.clientY]);
+   const range=distance();if(pinchRange)zoom(range/pinchRange);pinchRange=range;return;
+  }
+  if(!drag){if(evt.pointerType==='mouse')setHot(hit(evt));return}
+  if(evt.pointerId!==drag.id)return;
+  const dx=evt.clientX-drag.x,dy=evt.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+  drag.moved=true;setHot(null);
+  if(!globe)return;
+  view.lon=((drag.lon-dx/(scale*R*max(.48,cos(drag.lat*R)))+180)%360+360)%360-180;
+  view.lat=clamp(drag.lat+dy/(scale*R),-85,85);
+  ctx.style.cursor='grabbing';request()
+ });
+ on(ctx,'pointerup',evt=>{
+  fingers.delete(evt.pointerId);if(fingers.size<2)pinchRange=null;
+  if(drag&&evt.pointerId===drag.id){
+   const moved=drag.moved;drag=null;ctx.style.cursor=globe?'grab':'default';
+   if(!moved){const k=hit(evt);if(k)select(k);else request()}else request()
+  }
+ });
+ on(ctx,'pointercancel',e=>{fingers.delete(e.pointerId);drag=null;pinchRange=null;request()});
+ on(ctx,'pointerleave',()=>{if(!drag)setHot(null)});
+ if(globe)on(ctx,'wheel',evt=>{
+  evt.preventDefault();zoom(Math.exp(-clamp(evt.deltaY,-240,240)*.002))
+ },{passive:false});
+ if('ResizeObserver'in window){resize=new ResizeObserver(fit);resize.observe(frame)}else on(window,'resize',fit);
+ current=()=>{dispose=true;scope.abort();resize?.disconnect();cancelAnimationFrame(raf);frame.remove();rasterSource=null};
+ fit()
+}
+function destroy(){if(current){current();current=null}}
+window.AtlasMap={geography(data){source=data;cand=data.filter(p=>names[p[0]])},mount,mini,destroy,center(name){const q=countries.find(p=>p[1]===name);view=q?{lon:q[2],lat:q[3],zoom:1}:initial()}};
+})();
+
+window.odReceive=function(k,v,d){if(k==='atlas'){AtlasMap.geography(d.atlas);window.drawDesk?.(true)}}
+</script>
+<script>(function(data){
+'use strict'
+const $=id=>document.getElementById(id), form=$('plan'), key='od.desk.1'
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const DAY=86400000, iso=t=>new Date(t).toISOString().slice(0,10), now=iso(Date.now()+8*3600000)
+const add=(s,n)=>iso(Date.parse(s)+n*DAY), diff=(a,b)=>(Date.parse(a)-Date.parse(b))/DAY
+const money=v=>'¥'+v.toLocaleString('zh-CN',{maximumFractionDigits:2})
+const pct=(a,b)=>b?(a*100/b).toFixed(1)+'%':'没有样本'
+const options=(items,id)=>items.map(x=>{let [k,v]=Array.isArray(x)?x:[x,x];return '<option value="'+esc(k)+'"'+(String(k)===String(id)?' selected':'')+'>'+esc(v)+'</option>'}).join('')
+const titleList={order:'商品首单',agency:'签代理',store:'门店选址',budget:'周末预算',retry:'旧项目重试',borrow:'跨行业试验'}
+const roles=['待谈','我方','品牌方','第三方'], terms=['商标使用','本地设计','生产安排','区域独家','渠道分销','零售价审批','库存承担','售后服务']
+const samples={order:'27FW 技术攀岩裤首单',agency:'中国独家能做哪些货？',store:'第二家越野跑店开在哪？',budget:'上海徒步者的周末',retry:'专业鞋还值得重做吗？',borrow:'试穿后怎样让顾客回来？'}
+const channels=['岩馆','专业门店','自营快闪店','线上预约试穿']
+const rivals=['对手没动作','锁定合作场地','会员提前预售','免费试穿指导']
+const variants=['原计划','买不到','试了不买','卖完不补']
+const defaults={kind:'order',country:'中国',title:samples.order,due:now<='2026-12-30'?'2027-01-20':add(now,23),
+ price:899,qty:120,channel:channels[0],cost:300,take:65,budget:9000,reach:300,size:80,rate:40,first:60,repeat:60,
+ rival:0,hit:25,timing:-10,scenario:0,loss:50,trial:7,extraPeople:60,extraShelf:30,note:'',seen:'',paid:'',blocked:'',checks:[],
+ brand:'mountainequipment',r0:0,r1:2,r2:2,r3:1,r4:1,r5:2,r6:1,r7:0,
+ cash:2500,shell:2399,shoes:1199,tour:880,repair:260,stay:1880,vote:'还没选',actual:'',
+ area:'上海西岸',alt:'上海浦东',visits:80,away:24,service:12,both:9,visits2:100,away2:15,service2:9,both2:6,minimum:10,
+ failed:'线上卖专业鞋，退换货太多',change:'两家门店愿意代做试穿和小修',test:'先借一组全码样鞋，周末只接预订',stop:'两周内没人愿意原价预订就停',proof:'',
+ other:'',review:'',custom:'',close:''}
+const clone=x=>JSON.parse(JSON.stringify(x))
+let book=[]
+try{const raw=JSON.parse(localStorage.getItem(key));if(Array.isArray(raw))book=raw.filter(v=>v&&Object.prototype.hasOwnProperty.call(titleList,v.kind)&&/^[0-9]+$/.test(v.id)&&Number.isFinite(Date.parse(v.due)))}catch(e){}
+let s,day=now,region='',mapKey='',dirty=false,ready=false,report
+const current=()=>book.filter(x=>x.id!==s.id).concat(s).sort((a,b)=>a.due.localeCompare(b.due))
+const saved=()=>book.find(v=>v.id===s.id)
+function num(k,t,min=0,max=1000000,optional=false){
+ return '<label>'+t+'<input type="number" name="'+k+'" step="1" min="'+min+'" max="'+max+'" '+(optional?'':'required')+' value="'+esc(s[k])+'"></label>'
+}
+function txt(k,t){return '<label>'+t+'<input name="'+k+'" maxlength="180" value="'+esc(s[k])+'"></label>'}
+function sel(k,t,items){return '<label>'+t+'<select name="'+k+'">'+options(items,s[k])+'</select></label>'}
+function fields(...a){return '<div class="fields">'+a.join('')+'</div>'}
+function link(k,label){return '<a href=\'paper-'+k+'.html\'>'+label+' ↗</a>'}
+function kindFields(){
+ if(s.kind==='order')return fields(num('price','目标零售价（元）',1),num('qty','首单量（条）',1),sel('channel','试卖渠道',channels),num('first','首批能上架（条）'))+
+ '<details id="assume"><summary>改试卖假设、成本和补货上限</summary><p class="muted">只算首季原价销售。到场人数要去重，每人最多买一条。补货指从这批首单里再调给渠道的货，不能把同一笔货算两次。</p>'+
+ fields(num('reach','首季预计到场（人）'),num('size','能试到合适尺码（%）',0,100),num('rate','有合适尺码后会买（%）',0,100),num('repeat','首季还能补上架（条）'),num('cost','每条到仓成本（元）',1),num('take','扣除渠道等费用后实收（%）',1,100),num('budget','能承受的余货成本（元）',0,1e9),num('trial','提前几天试卖',0,180))+'</details>'+
+ '<h3>如果对手先动手</h3>'+fields(sel('rival','对手做什么',rivals.map((v,i)=>[i,v])),num('hit','受影响的比例（%）',0,100))+
+ '<label>拖动对手出手的日子　<strong id="rivalDate"></strong><input type="range" min="-180" max="30" name="timing" value="'+s.timing+'"></label><p id="clock" class="muted"></p>'+
+ '<h3>再给这笔货出一道难题</h3><div class="bets" id="bets"></div>'+fields(num('loss','缺码或弃购时，损失多少（%）',0,100))+
+ '<p class="muted">每次只叠加一种难题。缺码减少能试到合适尺码的人，弃购减少试后购买的人。卖完不补时，渠道最多只接首批。</p>'
+ if(s.kind==='agency')return fields(sel('brand','合作对象',data.brands.map(b=>b.slice(0,2))))+'<div id="fact"></div><h3>假设这份合同由谁说了算？</h3><p>下列安排由你拟定。拖动两项可互换负责方，也可以逐项点选。</p><div class="fields" id="rights">'+terms.map((t,i)=>sel('r'+i,t,roles.map((r,j)=>[j,r]))).join('')+'</div>'
+ if(s.kind==='store')return '<p>两处用同一段时间、同一种活动访谈。每地只数不同的人。把既跨城买鞋又在本地找不到试穿或维修的人单独数一遍。</p>'+['','2'].map(k=>fields(txt('area'+(k||''),k?'候选乙':'候选甲'),num('visits'+k,'活动受访者'),num('away'+k,'跨城买鞋'),num('service'+k,'缺本地试穿或维修'),num('both'+k,'两者都有'))).join('')+fields(num('minimum','办试穿会至少需要几人',1))
+ if(s.kind==='budget')return fields(num('cash','周末可用（元）'),num('shell','硬壳'),num('shoes','徒步鞋'),num('tour','跟团费用'),num('repair','修衣'),num('stay','交通和住宿'))+fields(sel('vote','我会怎么花',['还没选','买硬壳','鞋加周末团','修衣加出行','都不选']),txt('actual','访谈或实际小票记录'))
+ if(s.kind==='retry')return fields(txt('failed','当年为什么停'),txt('change','什么条件变了'),txt('proof','谁能证实这项变化'),txt('test','最低成本怎么试'),txt('stop','出现什么就停'))
+ return '<p class="muted">每周换一道假想题。先写下你的做法，再看能否用在户外店。</p><h3>'+lesson()[0]+'</h3>'+fields(txt('other','换成你会怎么做？'),txt('review','两周后怎样判断值得做？'))
+}
+function calc(v,r,more=0,shelf=0){
+ const active=r>0&&s.timing<=-s.trial
+ const keep=active?(100-s.hit):100, shock=100-s.loss
+ const visitors=Math.floor((s.reach+more)*(r===1?keep:100)/100)
+ const sizes=Math.floor(visitors*s.size*(v===1?shock:100)/10000)
+ const buyers=Math.floor(sizes*s.rate*(v===2?shock:100)*(r===2||r===3?keep:100)/1000000)
+ const cap=Math.min(s.qty,s.first+shelf+(v===3?0:s.repeat)),sold=Math.min(buyers,cap)
+ const risk=(s.qty-sold)*s.cost,net=s.price*s.take/100,need=Math.max(s.qty-Math.floor(s.budget/s.cost),Math.ceil(s.qty*s.cost*100/(s.price*s.take)))
+ const ceiling=Math.min(Math.floor(sold*s.price*s.take/(100*s.cost)),sold+Math.floor(s.budget/s.cost))
+ return {active,visitors,sizes,buyers,cap,sold,risk,net,need,ceiling}
+}
+function metrics(list){return '<div class="stats">'+list.map(([a,b,rate])=>'<span>'+a+'<b>'+esc(b)+'</b>'+(rate==null?'':'<div class="gridbar"><i style="width:'+Math.min(100,rate)+'%"></i></div>')+'</span>').join('')+'</div>'}
+function lesson(){
+ const choices=[
+ ['乐器店愿意把一把琴借给新手，租金能抵货款。谁来负担磨损？','试鞋费可抵货款，扣掉样鞋折旧，两个周末能多赚多少？','给两组新客同样的试鞋时间，只给一组抵扣。'],
+ ['眼镜店留下每次调镜腿的记录。顾客下次来能省几分钟？','顾客同意后留一张选码卡，再来买鞋能少试几双？','随机给一半顾客留卡，比较复访时长、成交和退货。'],
+ ['二手车行要给旧车保修，先把哪些问题排除在外？','旧硬壳收回来，哪些能修，哪些只能回收？','先验十件，逐件记录工时、维修费和顾客愿付的价钱。']]
+ return choices[Math.floor((Date.parse(s.week)/DAY+3)/7)%3]
+}
+
+function order(){
+ const base=calc(0,0), a=calc(s.scenario,s.rival), noRival=calc(s.scenario,0)
+ const {buyers,cap,sold,risk,need,sizes,net}=a
+ const trial=add(s.due,-s.trial), attack=add(s.due,s.timing)
+ const channel=esc(s.channel)
+ $('rivalDate').textContent=attack+'（'+(s.timing===0?'决定当天':s.timing<0?'提前 '+(-s.timing)+' 天':'决定后 '+s.timing+' 天')+'）'
+ $('clock').textContent='计划 '+trial+' 试卖。'+(!s.rival?'选一种对手动作，看看哪一项先出问题。':(attack>day?'按推演日期，对手还没出手。':'按推演日期，对手已出手。')+(a.active?'假设这会使'+(s.rival===1?'到场人数':'试后购买率')+'减少 '+s.hit+'%。':'动作晚于试卖，不回改这批人的结果。另查正式开卖时的影响。'))
+ $('bets').innerHTML=variants.map((v,i)=>{
+  const q=calc(i,s.rival)
+  return '<button type="button" data-v="'+i+'" aria-pressed="'+(s.scenario===i)+'">'+v+'<small>卖 '+q.sold+' 条 · 余 '+(s.qty-q.sold)+' 条</small></button>'
+ }).join('')
+ const limit=need>s.qty?'按这个价格，全部卖完也收不回货款。':cap<need?'渠道最多接 '+cap+' 条，还得另找销路卖掉 '+(need-cap)+' 条。':buyers<need?'愿意买的人还差 '+(need-buyers)+' 个。':'余货占用 '+money(risk)+'，离上限还差 '+money(s.budget-risk)+'。'
+ const rate=need>sizes?'现有试穿人数不够，即使人人都买也差 '+(need-sizes)+' 条。':'按 '+sizes+' 人试到合适尺码算，至少要有 '+pct(need,sizes)+' 的人原价买。'
+ const gap=Math.max(0,need-sold), impact=noRival.sold-sold
+ const verdict=gap?'至少要卖 '+need+' 条，估计还差 '+gap+' 条':'预计卖 '+sold+' 条，至少要卖 '+need+' 条'
+ const explain=limit+(buyers>cap?'即使再多来人，受上架量限制，仍有 '+(buyers-cap)+' 人买不到。':'')+(impact?'对手这一步会少卖 '+impact+' 条。':s.rival&&a.active&&buyers<noRival.buyers?'对手抢走了顾客，销量却没变。现在卡在上架量。':'')
+ const ratio=sold<s.qty&&gap>0&&net>=s.cost?'若卖出的数量不变，首单最多做 '+a.ceiling+' 条。缩量后要重核尺码和渠道配货。':''
+ const counter=need>s.qty?'每条至少实收 '+money(s.cost)+' 才能收回到仓成本。':cap<need?'先拿到额外 '+(need-cap)+' 条的上架承诺。'+(buyers<need?'即使拿到，还需补足 '+(need-buyers)+' 位买家。':''):'如果渠道只接首批 '+Math.min(s.qty,s.first)+' 条，'+(s.first>=need?'不用补货也能达到最低上架量。':'还需要落实 '+(need-s.first)+' 条货的去处。')
+ const tasks=[
+ [Math.max(14,s.trial+1),'找'+s.channel+'确认上架时间和尺码。'+counter],
+ [s.trial,'在'+s.channel+'做高抬腿、跨步和深蹲。分别记下缺码和卡裆的人数。'],
+ [3,cap<need&&need<=s.qty?'哪个渠道愿意书面接下另外 '+(need-cap)+' 条？说好补货和开出订单差几天？':'高抬腿时卡裆的人换大一码后，腰还合适吗？请他们再试一次，分清版型和缺码。'],
+ [2,'报出 '+money(s.price)+' 后，有多少人愿意付定金？剔除退款，再回访实际付尾款的人。'+rate],
+ [0,'核对货款和退货约定。余货成本超过 '+money(s.budget)+' 或首季实收不够付货款，就重谈数量。']]
+ if(s.rival)tasks.push([Math.max(0,-s.timing+1),['','问场地方有没有排他条款，另约一处同客群的试卖点。','核对对手会员预售日，分别问预售前后到场的人有没有下过单。','对照两场试穿，有人指导时多卖几条？扣掉人力再算。'][s.rival]])
+ const visit=calc(s.scenario,s.rival,s.extraPeople).sold-sold
+ const shelf=calc(s.scenario,s.rival,0,s.extraShelf).sold-sold
+ const joint=calc(s.scenario,s.rival,s.extraPeople,s.extraShelf).sold-sold
+ const test='多邀 '+s.extraPeople+' 人到场，能多卖 '+visit+' 条。另争取 '+s.extraShelf+' 条上架名额，能多卖 '+shelf+' 条。两件事都做，合计多卖 '+joint+' 条。'
+ const why=joint>visit+shelf?'两件事合起来才见效。只补客流会缺货，只补货又缺人。':visit>shelf?'先问多请一批人来试穿要花多少钱。':shelf>visit?'先问门店能不能多接货，再决定要不要花钱引流。':joint===0?'两种办法都没增加销量。再查首单总量、尺码和购买率。':'单看销量两种办法一样，再比各自的费用。'
+ const fact=observed(a)
+ const html='<h3>这张单最先卡在哪里？</h3><p class="keyline '+(gap?'risk':'')+'">'+explain+'</p>'+
+ metrics([['不遇到变化',base.sold+' 条',100*base.sold/s.qty],['按当前条件试算',sold+' 条',100*sold/s.qty],['至少要卖',need+' 条',100*need/s.qty],['剩货占用',money(risk)]])+
+ '<p>预计 '+a.visitors+' 人到场，'+sizes+' 人能试到合适尺码，'+buyers+' 人愿意买。'+channel+'最多能上架 '+cap+' 条。'+ratio+'</p><p>'+counter+'</p>'+
+ '<h3>多找人来，还是多铺货？</h3><p class="keyline">'+test+'</p><p>'+why+'</p><small>以当前情景为准。新客按同样比例流失，新增上架名额来自首单内的余货，渠道扣费不变。没有扣活动和陈列费。</small>'+
+ '<details><summary>最低销量怎么算？</summary><p>全批货款 '+money(s.qty*s.cost)+'，每条实收 '+money(net)+'，要卖 '+Math.ceil(s.qty*s.cost*100/(s.price*s.take))+' 条才能收回货款。余货成本要压在 '+money(s.budget)+' 以内，至少得卖 '+Math.max(0,s.qty-Math.floor(s.budget/s.cost))+' 条。两项取高。</p><p>先按到场、尺码、购买三步逐次舍去不足一人的部分，能卖的数量还受上架量和首单量限制。对手只影响试卖当日或之前的这一批客人，按相同比例推算首季。各比例都是假设。这里没算固定开支、余货折价、账期和退货，收回货款不等于赚钱。</p></details>'+
+ '<p class="source">对照站内案例　'+link('shanghai-climbing','试穿和下单分了家')+'　'+link('danner-size-stock','缺码能证明卖得好吗')+'　'+link('before-first-sale','预告与开卖')+'。对手的动作、时间和损失比例由你假设。</p>'
+ return {verdict,explain,html,tasks,detail:[variants[s.scenario]+' · '+rivals[s.rival]+(s.rival?' '+attack+(a.active?'（影响试卖）':'（晚于试卖）'):''),'试卖日 '+trial+'，原计划卖 '+base.sold+' 条，当前试算卖 '+sold+' 条。剩货占用 '+money(risk)+'。',ratio,counter,rate,test,why,fact]}
+}
+function observed(a){
+ if(s.seen===''||s.paid==='')return '还没有完整的定金记录。'
+ const test=s.seen>0&&a.sizes>0?Math.ceil(s.seen*a.need/a.sizes):0
+ const reason=test>0?' 如果试穿者和首季客人相似，且必须付定金才能买，这组人至少要有 '+test+' 人付清全款。'+(test>s.paid?'即使现有定金全部转成成交，比例也不够。':'请追到付尾款和退货。'):''
+ return '同价试穿 '+s.seen+' 人，付定金 '+s.paid+' 人（'+pct(s.paid,s.seen)+'）'+(s.blocked!==''?'，卡裆 '+s.blocked+' 人':'')+'。付定金的人可能退款或不付尾款，试算不会自动把他们当成买家。'+reason
+}
+function auxiliary(){
+ let verdict='',explain='',html='',tasks=[],detail=[]
+ if(s.kind==='agency'){
+  const b=data.brands.find(b=>b[0]===s.brand)||data.brands[0]
+  $('fact').innerHTML='<div class="evidence"><strong>档案记载 · '+esc(b[1])+'</strong><p>'+esc(b[3]||'这里没有可直接引用的优先渠道记录。')+'</p><a href=\''+esc(b[2])+'\'>查档案和原文 ↗</a><small>　其他市场的安排不能证明你在'+esc(s.country)+'能拿到同样的权利。</small></div>'
+  verdict=s.r4!==1?'先谈清谁能卖货':s.r3!==1?'能分销，独家范围还要谈':s.r1!==1||s.r2!==1?'独家分销，本地改款或生产仍要另谈':'分销、设计和生产都拟由我方负责'
+  explain='库存'+(s.r6?'由'+roles[s.r6]+'承担':'待谈')+'，售后'+(s.r7?'由'+roles[s.r7]+'负责':'待谈')+'。'+(s.r6===1&&s.r5!==1?'我方压货，降价却不能自己定。先约定尾货折扣和审批时限。':'查清区域、电商和跨境销售的例外。')
+  if(s.r0!==1)explain+='自有渠道能否使用商标，仍需书面许可。'
+  tasks=[[21,'把商标、地域、年限、线上渠道和例外清单写进附件。'],[7,'拿一款中国限定裤跑一遍设计、打样和定价审批。'],[3,'谁能批准降价，几天内答复？'],[1,'合同终止时，余货谁回购，旧客售后谁接？']]
+  html='<p>'+link('hoka-korea-rollout','韩国 HOKA 交接时怎样处理旧单')+'</p>'
+  detail=[b[1]+' · 合同草案，未经对方确认',...terms.map((t,i)=>t+'　'+roles[s['r'+i]])]
+ }else if(s.kind==='store'){
+  const pool=['','2'].map(k=>[s['area'+k],s['both'+k],s['visits'+k]])
+  const eligible=pool.filter(x=>x[1]>=s.minimum)
+  verdict=eligible.length?'先约'+eligible.map(x=>x[0]).join('和')+'做周末试穿':'两处都先别谈长租'
+  explain='能同时说出跨城购买和本地服务缺口的受访者，至少 '+s.minimum+' 人才办一场。要再问一次，他们去外地是为了试穿、价格，还是顺路？'
+  html=metrics(pool.map(x=>[esc(x[0])+' · 两项都符合',x[1]+' 人 / '+pct(x[1],x[2])]))
+  tasks=[[14,'请跑团按人去重，两地都出现过的人单列。'],[3,'给出同样价格和可试尺码，跨城的人愿意预约吗？'],[1,'比较两场实际到店、定金和退款。扣除租金后还能覆盖店员费用吗？']]
+  detail=pool.map(x=>x[0]+' '+x[1]+'/'+x[2]+' 人')
+ }else if(s.kind==='budget'){
+  const rows=[['买硬壳',s.shell],['鞋加周末团',s.shoes+s.tour],['修衣加出行',s.repair+s.stay]]
+  verdict='有 '+rows.filter(x=>x[1]<=s.cash).length+' 种花法在预算内'
+  explain=s.vote==='还没选'?'如果旧衣修好还能穿一年，你还会买新硬壳吗？':'你选了「'+s.vote+'」。'+(rows.some(x=>x[0]===s.vote&&x[1]>s.cash)?'这笔钱超出了预算。':'再和实际付款比一比。')
+  html=metrics(rows.map(x=>[x[0]+' · '+money(x[1]),x[1]>s.cash?'超 '+money(x[1]-s.cash):'余 '+money(s.cash-x[1])]))
+  tasks=[[7,'先问上周末实际花了多少钱，别先报商品价格。'],[3,'修衣后省下的钱用在哪？'],[1,'把选择和小票逐笔核对，标出说过却没买的项目。']]
+  detail=rows.map(x=>x[0]+' '+money(x[1]))
+ }else if(s.kind==='retry'){
+  verdict=s.proof?'先做一次小试验':'先查当年卡住的条件变了没有'
+  explain=s.failed+'。现在的假设是'+s.change+'。'
+  tasks=[[14,'请当年经手的人复核失败原因。'],[3,'核实新条件。'+(s.proof||'还没有证据。')],[1,'试一次。'+s.test+'。停手条件是'+s.stop+'。']]
+ }else{
+  verdict=lesson()[0];explain='这是假想练习。先写自己的办法，再对照店里会发生什么。'
+  html='<details><summary>换到户外店，怎么试？</summary><p>'+lesson()[1]+'</p><p>'+lesson()[2]+'</p></details>'
+  tasks=[[14,'先记一组照常经营的结果。'],[3,'两组顾客的经验和预算相近吗？'],[1,s.review||'扣掉服务成本以后，多赚的钱还剩多少？']]
+ }
+ return {verdict,explain,html:'<h3>按上面的条件推演</h3><p class="keyline">'+esc(verdict)+'</p><p>'+esc(explain)+'</p>'+html,tasks,detail}
+}
+
+function layer(force=false){
+ const future=day!==now
+ const rows=future?current().map(v=>[v.country,v.title,v.id,v.due]):data.news
+ const counts=Object.create(null)
+ for(const [c] of rows)counts[c]=(counts[c]||0)+1
+ if(!counts[region])region=''
+ const k=JSON.stringify([future,region,counts])
+ if(ready&&(force||k!==mapKey)){
+  if(force||!mapKey||future!==JSON.parse(mapKey)[0]||region)AtlasMap.center(region||(future?s.country:counts['日本']?'日本':Object.keys(counts)[0]))
+  AtlasMap.mount($('globe'),'globe',region?[region]:[],counts,c=>{region=c===region?'':c;layer()})
+  mapKey=k
+ }
+ $('layer').textContent=future?'我的决定 · '+rows.length+' 项':data.issue+' 收录 · '+rows.length+' 条'
+ const list=rows.filter(v=>!region||v[0]===region)
+ $('feed').innerHTML='<div class="bar"><strong>'+(future?'待决定与待复盘':'本期新闻')+'</strong><select id="area" aria-label="按地区查看">'+options([['','全部地区'],...Object.keys(counts)],region)+'</select></div><div class="scroll">'+list.map(([c,t,id,date])=>future?'<button type="button" data-id="'+esc(id)+'"><span>'+esc(c)+' · '+esc(date)+(day>date?' 已到期':'')+'</span>'+esc(t)+'</button>':'<a href=\'news.html#event-'+esc(id)+'\'><span>'+esc(c)+'</span>'+esc(t)+'</a>').join('')+(list.length?'':'本期没有新收录。')+'</div>'
+ $('area').onchange=e=>{region=e.target.value;layer()}
+}
+function draw(){
+ const n=diff(s.due,day), future=day!==now
+ const pick=[[now,'今天'],[add(s.due,-21),'提前三周'],[add(s.due,-3),'提前三天'],[s.due,'决定日'],[quarter,'三个月后']]
+ $('jumps').innerHTML=pick.filter(x=>x[0]>=now).map(([d,l])=>'<button data-date="'+d+'" aria-pressed="'+(d===day)+'">'+l+'</button>').join('')
+ $('when').value=day;$('time').max=Math.max(diff(quarter,now),diff(s.due,now)+1,diff(day,now));$('time').value=diff(day,now)
+ $('stamp').textContent=future?'往后 '+diff(day,now)+' 天':'今天 · 北京时间'
+ $('mode').textContent=(saved()?'本机方案':s.demo?'示例':'草稿')+'　'+s.country+' · '+(n>0?'还剩 '+n+' 天':n===0?'今天决定':'已过 '+(-n)+' 天')
+ const wait=report.tasks.filter(x=>!x.checked)
+ const urgent=wait.filter(x=>x.when>=day)
+ let todo=n<=3?wait.filter(x=>x.last).slice(0,2):urgent.slice(0,2)
+ if(!todo.length)todo=wait.slice(-2)
+ const questions=n<0?'<p class="evidence">决定日已过。当天怎么定的？把实际结果和当初的预计写在一起，别用后来的消息替当时做判断。</p>':future||n<=3||saved()?'<div class="evidence">'+(todo.length?todo.map(x=>'<p><b>'+(x.when<day?'待补查':x.when.slice(5))+'　</b>'+esc(x.text)+'</p>').join(''):'已逐项查过。再读一次核实记录，看原判断是否还成立。')+'</div>':''
+ $('focus').innerHTML='<h2>'+esc(s.title)+'</h2><div class="muted">'+esc(s.due)+(s.kind==='order'?'　'+esc(s.channel)+' · '+esc(s.qty)+' 条 · '+money(s.price):'')+'</div><p class="keyline">'+esc(report.verdict)+'</p><p>'+esc(report.explain)+'</p>'+questions+'<a class="primary" href='+(future?'#checks':'#edit')+'>'+(future?'查看清单':'换成我的条件')+' →</a>'
+ layer()
+}
+function validate(){
+ for(const el of form.elements)if(el.setCustomValidity)el.setCustomValidity('')
+ let err=''
+ function fail(k,t){form.elements[k].setCustomValidity(t);err=t}
+ if(!s.title.trim())fail('title','请写一个方案名称。')
+ if(s.kind==='order'){
+  if((s.paid!==''||s.blocked!=='')&&s.seen==='')fail('seen','请先填试穿人数。')
+  for(const k of ['paid','blocked'])if(s[k]!==''&&s[k]>s.seen)fail(k,'人数不能超过试穿人数。')
+ }
+ if(s.kind==='store')for(const k of ['','2']){
+  const a=s['away'+k],b=s['service'+k],n=s['visits'+k],c=s['both'+k]
+  if(c>Math.min(a,b)||a+b-c>n)fail('both'+k,'请核对人数。两项都符合的人不能多于任一组，两组合计去重后不能超过受访者。')
+ }
+ if(!form.checkValidity()){
+  $('message').textContent=err||'请核对日期和数字，数量填整数。'
+  $('focus').textContent=$('result').textContent=$('message').textContent
+  $('tasks').textContent='改好后会重新列出清单。'
+  report=null
+  return false
+ }
+ return true
+}
+function refresh(){
+ $('status').textContent=dirty?'有改动，尚未保存':saved()?'已保存在本机':s.demo?'示例数据，可自行改动':'从示例起草，记得换成自己的数'
+ $('message').textContent=''
+ if(!validate())return
+ report=s.kind==='order'?order():auxiliary()
+ if(s.kind==='order')$('observed').textContent=observed(calc(s.scenario,s.rival))
+ report.tasks=report.tasks.map(([before,text],i)=>({when:add(s.due,-before),text,i,checked:s.checks.includes(i),last:s.kind==='order'?(i===2||i===3):i>=report.tasks.length-2})).sort((a,b)=>a.when.localeCompare(b.when))
+ $('result').innerHTML=report.html
+ $('tasks').innerHTML=report.tasks.map(x=>'<label><input type="checkbox" data-check="'+x.i+'" '+(x.checked?'checked':'')+'><span><strong>'+x.when+(x.checked?' · 已查':x.when<now?' · 待补查':'')+'</strong>'+esc(x.text)+'</span></label>').join('')
+ draw()
+}
+function makePlan(x){
+ s={...clone(defaults),week:now,area2:defaults.alt,id:String(Date.now()),demo:true,...clone(x||{})}
+ dirty=false;region=''
+ $('book').innerHTML=options([...(saved()?[]:[[s.id,s.demo?'试用示例':'未保存方案']]),...book.map(v=>[v.id,v.title])],s.id)
+ form.elements.kind.innerHTML=options(Object.entries(titleList),s.kind)
+ form.elements.country.innerHTML=options(COORD.map(c=>c[1]).sort((a,b)=>a.localeCompare(b,'zh-CN')),s.country)
+ for(const k of ['title','due','note'])form.elements[k].value=s[k]
+ form.elements.due.min=s.due<now?s.due:now;form.elements.due.max='2099-12-31'
+ $('inputs').innerHTML=kindFields()
+ $('extra').innerHTML=s.kind==='order'?'<details><summary>换一组人数和上架名额再比</summary>'+fields(num('extraPeople','增加到场人数'),num('extraShelf','增加上架条数'))+'</details><h3>实际试卖记录</h3><p class="muted">只填本渠道、同一目标价、同一批有合适尺码的试穿者数据，按人去重。改价格、渠道或方案名称会清空这三项。</p>'+fields(num('seen','试穿人数',0,1000000,true),num('blocked','卡裆人数',0,1000000,true),num('paid','仍留定金的人数',0,1000000,true))+'<p id="observed"></p>':''
+ if($('rights'))for(const el of $('rights').children){
+  el.draggable=true
+  const field=el.querySelector('select').name
+  el.ondragstart=e=>e.dataTransfer.setData('text/plain',field)
+  el.ondragover=e=>e.preventDefault()
+  el.ondrop=e=>{e.preventDefault();const other=e.dataTransfer.getData('text/plain');if(!/^r[0-7]$/.test(other))return
+   const v=s[field];s[field]=s[other];s[other]=v
+   for(const k of [field,other])form.elements[k].value=s[k]
+   change()}
+ }
+ $('del').hidden=!saved()
+ refresh()
+}
+function change(reset=true){
+ dirty=true
+ if(reset)s.checks=[]
+ refresh()
+}
+function leave(){if(!dirty||confirm('改动还没保存。放弃这次改动吗？'))return true;$('book').value=s.id;return false}
+function openPlan(id){if(id!==s.id&&leave()){makePlan(book.find(x=>x.id===id));window.scrollTo(0,0)}}
+function setDay(v){if(v>=now&&v<='2099-12-31'&&Number.isFinite(Date.parse(v))){day=v;if(report)draw()}}
+const q=new Date(now);q.setUTCDate(1);q.setUTCMonth(q.getUTCMonth()+4);q.setUTCDate(0);q.setUTCDate(Math.min(q.getUTCDate(),Number(now.slice(-2))))
+const quarter=iso(q)
+$('when').min=now;$('when').max='2099-12-31'
+$('when').onchange=e=>setDay(e.target.value)
+$('time').oninput=e=>setDay(add(now,+e.target.value))
+$('all').onclick=()=>{region='';layer(true)}
+$('jumps').onclick=e=>{if(e.target.dataset.date)setDay(e.target.dataset.date)}
+$('feed').onclick=e=>{const b=e.target.closest('[data-id]');if(b)openPlan(b.dataset.id)}
+$('book').onchange=e=>openPlan(e.target.value)
+$('new').onclick=()=>{if(leave()){day=now;makePlan({demo:false});$('edit').scrollIntoView();form.elements.title.select()}}
+form.onclick=e=>{let el=e.target.closest('[data-v]');if(el){s.scenario=+el.dataset.v;change();$('bets').children[s.scenario].focus({preventScroll:true})}}
+form.oninput=e=>{
+ const el=e.target,k=el.name
+ if(el.dataset.check!=null){const i=+el.dataset.check;s.checks=el.checked?[...s.checks,i]:s.checks.filter(j=>j!==i);change(false);$('tasks').querySelector('[data-check="'+i+'"]').focus({preventScroll:true});return}
+ if(!k)return
+ if(k==='kind'){
+  if(!leave()){el.value=s.kind;return}
+  makePlan({kind:el.value,due:s.due,country:s.country,title:samples[el.value],demo:s.demo});return
+ }
+ if(['price','title','channel','country'].includes(k)&&s.kind==='order')for(const n of ['seen','blocked','paid']){s[n]='';form.elements[n].value=''}
+ s[k]=el.value!==''&&(el.type==='number'||el.type==='range'||['rival'].includes(k)||/^r[0-7]$/.test(k))?Number(el.value):el.value
+ if(k==='note'){dirty=true;$('status').textContent='有改动，尚未保存';$('message').textContent='';return}
+ change()
+}
+function persist(list){
+ try{localStorage.setItem(key,JSON.stringify(list));book=list;return true}catch(e){$('message').textContent='浏览器无法保存。请下载清单留底。';return false}
+}
+form.onsubmit=e=>{
+ e.preventDefault()
+ if(!report||!validate())return
+ const copy=clone({...s,demo:false})
+ copy.early=report.tasks.filter(x=>!x.checked).map(x=>[x.when,x.text.split('。')[0].slice(0,48)])
+ copy.next=report.tasks.filter(x=>!x.checked&&x.last).map(x=>x.text.split('？')[0].slice(0,65)+(x.text.includes('？')?'？':''))
+ if(persist([...book.filter(x=>x.id!==s.id),copy].sort((a,b)=>a.due.localeCompare(b.due)))){
+  makePlan(copy);$('message').textContent='已保存。在首页可以看到最近的决定。'
+ }
+}
+$('del').onclick=()=>{if(confirm('从本机删除这份方案和核实记录？')&&persist(book.filter(x=>x.id!==s.id))){day=now;makePlan(book[0])}}
+function memo(){
+ if(!report||!form.reportValidity())return ''
+ const params=[...$('inputs').querySelectorAll('input,select'),...$('extra').querySelectorAll('input')].filter(f=>f.value!==''&&f.name!=='timing').map(f=>f.parentNode.firstChild.textContent+'　'+(f.tagName==='SELECT'?f.selectedOptions[0].text:f.value))
+ return [s.title+'　'+s.country,'决定日 '+s.due+'　推演日 '+day+'　记录日 '+now,'','试算，以下条件未经网站核实',...params,report.verdict,report.explain,...report.detail,'','要查的事',...report.tasks.map(t=>(t.checked?'[已查] ':'[　] ')+t.when+'　'+t.text),'','我的核实记录和决定',s.note||'未填写'].join('\n')
+}
+$('down').onclick=()=>{
+ const t=memo();if(!t)return
+ const a=document.createElement('a');a.download='经营清单-'+s.due+'.txt';a.href=URL.createObjectURL(new Blob(['\ufeff',t],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+}
+$('copy').onclick=async()=>{const t=memo();if(!t)return;try{await navigator.clipboard.writeText(t);$('message').textContent='清单已复制。'}catch(e){$('message').textContent='浏览器不允许复制，请下载清单。'}}
+const brand=data.brands.find(b=>'#rights-'+b[0]===location.hash)
+window.drawDesk=()=>{ready=true;layer(true)}
+makePlan(brand?{brand:brand[0],title:brand[1]+' 中国合作方案',kind:'agency'}:book.find(v=>'#plan-'+v.id===location.hash)||book.find(v=>v.due>=now)||book[0])
+if(brand)$('edit').scrollIntoView()
+})({"issue":"2026-12-28","news":[["日本","NANGA 与 NEIGHBORHOOD 预告元月 2 日发售两款羽绒外套","5a26856c2784"],["美国","Academy 在美国 18 个州办了超过 35 场节日捐赠活动","b1434092587b"],["美国","YETI 和约翰迪尔再合作，联名杯从一种容量扩到四种","6489aff6c4f1"],["日本","Marmot 与 Alwayth 再发蓝黑外套，销售点换成两家官网","82ebc486007e"],["日本","亚玛芬体育日本公司为萨洛蒙和始祖鸟选用 Braze","eab08a88f1c3"],["阿联酋","迪卡侬在迪拜购物中心换址，旗舰店已试营业","add23e4eb061"],["美国","REI 任命 John Score 为首席人力资源官","6c799dc28c14"],["比利时","比利时迪卡侬平台召回一款加热鞋垫，须立即停用并停止充电","42bafb49ca81"],["欧洲","LOWA 资助 8 名女性徒步穿越阿尔卑斯山，申请已开放","7217b72ad462"],["韩国","永元贸易把 SCOTT Sports 的借款和授信延长一年","4569b518a527"],["日本","Teton Bros. 计划在日本首批采用 NUSPUN 面料","3d32a4f6fbcd"],["德国","迪卡侬计划在法兰克福开出超六千平方米旗舰店，同步关闭附近旧店","2610859fc50d"],["欧美","NNormal 在黑色星期五回收活动中收集了 1900 双旧跑鞋","032984829b3c"],["美国","HOKA 展示面向 5 公里到半马的 Cielo Speed X","6ad904eaa1db"],["孟加拉国","永元贸易在孟加拉国的年出口额重回 10 亿美元以上","19299e6b87cc"],["美国","HOKA 计划明年 2 月推出第二代碳板越野鞋 Mafate X","45c66683b23f"]],"brands":[["361degrees","361°","directory-other-1.html#b-361degrees","中国 · 三六一度集团 · 品牌运营与区域分销 · 2026-12-21"],["3fulgear","3F UL GEAR","directory-other-1.html#b-3fulgear","中国 · 厦门三峰应兵户外用品有限公司 · 国内品牌及线上销售 · 2026-12-21"],["511","5.11 Tactical","directory-other-1.html#b-511","日本 · 株式会社エグゼクティブプロテクション · 授权经销商 · 2026-12-21"],["66north","66°North","directory-other-1.html#b-66north",""],["circa77","77circa","directory-other-1.html#b-circa77",""],["8848altitude","8848 Altitude","directory-other-1.html#b-8848altitude",""],["afcountry","A&F Country","directory-a-1.html#b-afcountry","日本 · 株式会社エイアンドエフ（A&F） · 自营多品牌户外连锁 · 2026-12-21"],["abcmart","ABC-MART","directory-a-1.html#b-abcmart","日本 · 株式会社エービーシー・マート · 连锁零售兼鞋款开发 · 2026-12-21"],["abugarcia","Abu Garcia","directory-a-1.html#b-abugarcia",""],["academysports","Academy Sports + Outdoors","directory-a-1.html#b-academysports","美国 · Academy Sports + Outdoors · 全国品牌与自有品牌零售 · 2026-12-21"],["aclima","Aclima","directory-a-1.html#b-aclima","日本 · FULLMARKS Inc. · 进口批发与门店销售 · 2026-12-21"],["adidas","adidas","directory-a-1.html#b-adidas","中国 · 阿迪达斯体育（中国）有限公司 · 自营线上渠道与分系列授权 · 2026-12-21"],["aigle","Aigle","directory-a-1.html#b-aigle","中国 · 李宁与 AIGLE 合资体系 · 合资经营 · 2026-12-21"],["aku","AKU","directory-a-1.html#b-aku","美国 · Aku Outdoor INC · 美国官网运营 · 2026-12-21"],["aldies","ALDIES","directory-a-1.html#b-aldies",""],["alexanderleechang","AlexanderLeeChang","directory-a-1.html#b-alexanderleechang",""],["alfa","ALFA","directory-a-1.html#b-alfa",""],["allbirds","Allbirds","directory-a-1.html#b-allbirds","日本 · Goldwin · 日本独家销售 · 2026-12-21"],["alpenoutdoors","Alpen Outdoors","directory-a-2.html#b-alpenoutdoors","日本 · 株式会社アルペン · 集团户外零售 · 2026-12-21"],["alpkit","Alpkit","directory-a-2.html#b-alpkit",""],["altra","Altra","directory-a-2.html#b-altra","日本 · 株式会社ストライド（STRIDE） · 本地分销与门店 · 2026-12-21"],["amundsensports","Amundsen Sports","directory-a-2.html#b-amundsensports",""],["andperse","and per se","directory-a-2.html#b-andperse","日本 · Goldwin 集团 · 集团原创品牌 · 2026-12-21"],["andwander","and wander","directory-a-2.html#b-andwander","日本 · 株式会社アンドワンダー · 直营店与电商 · 2026-12-21"],["andrew","Andrew","directory-a-2.html#b-andrew",""],["answersoap","ANSWER SOAP","directory-a-2.html#b-answersoap",""],["anta","ANTA","directory-a-2.html#b-anta","中国 · 安踏体育 · 自有品牌运营 · 2026-12-21"],["arcteryx","Arc’teryx","directory-a-2.html#b-arcteryx","中国 · 亚玛芬体育大中华区 · 集团区域团队运营 · 2026-12-21"],["armond","Armond","directory-a-2.html#b-armond",""],["as2ov","AS2OV","directory-a-2.html#b-as2ov","日本 · UNBY 株式会社 · 自创品牌与直营渠道 · 2026-12-21"],["asics","ASICS","directory-a-3.html#b-asics","日本 · ASICS Japan · 日本官网销售主体 · 2026-12-21"],["asolo","Asolo","directory-a-3.html#b-asolo","日本 · 株式会社モンベル（Montbell） · 日本市场销售权 · 2026-12-21"],["ast","AST","directory-a-3.html#b-ast",""],["atomic","Atomic","directory-a-3.html#b-atomic","中国 · 亚玛芬体育大中华区 · 集团区域团队运营 · 2026-12-21"],["axesquin","AXESQUIN","directory-a-3.html#b-axesquin","日本 · 株式会社双進（原 AXESQUIN） · 自主企划、制造和销售 · 2026-12-21"],["backchannel","Back Channel","directory-b-1.html#b-backchannel",""],["backcountry","Backcountry","directory-b-1.html#b-backcountry","美国 · Backcountry.com, LLC 及子公司 · 电商与实体店 · 2026-12-21"],["baffin","Baffin","directory-b-1.html#b-baffin",""],["bam","BAM","directory-b-1.html#b-bam",""],["bambooshoots","BAMBOO SHOOTS","directory-b-1.html#b-bambooshoots",""],["barbour","Barbour","directory-b-1.html#b-barbour","日本 · A&F（株式会社エイアンドエフ） · 实体店批发渠道 · 2026-12-21"],["basspro","Bass Pro Shops","directory-b-1.html#b-basspro","美国 · Bass Pro Shops／BPS Direct, L.L.C. · 专业连锁与集团电商 · 2026-12-21"],["beams","BEAMS","directory-b-1.html#b-beams","日本 · 株式会社ビームス · 多品牌零售 · 2026-12-21"],["beaver","BEAVER","directory-b-1.html#b-beaver",""],["beneunder","Beneunder","directory-b-1.html#b-beneunder","中国 · 蕉下控股在华团队 · 线上渠道与线下门店 · 2026-12-21"],["bergans","Bergans","directory-b-1.html#b-bergans",""],["bergfreunde","Bergfreunde","directory-b-1.html#b-bergfreunde",""],["berghaus","Berghaus","directory-b-2.html#b-berghaus",""],["bergzeit","Bergzeit","directory-b-2.html#b-bergzeit",""],["bigagnes","Big Agnes","directory-b-2.html#b-bigagnes","日本 · Iwatani-Primus（岩谷） · 品牌经销 · 2026-12-21"],["birkenstock","Birkenstock","directory-b-2.html#b-birkenstock","日本 · Birkenstock Japan · 日本官网销售主体 · 2026-12-21"],["blackdeer","Black Deer","directory-b-2.html#b-blackdeer","中国 · 杭州黑鹿户外用品有限公司 · 国内运营与品牌网店 · 2026-12-21"],["blackdiamond","Black Diamond","directory-b-2.html#b-blackdiamond","中国 · 深圳市喜马拉雅贸易有限公司 · 品牌列名分销商 · 2026-12-21"],["blackyak","BLACKYAK","directory-b-2.html#b-blackyak","中国 · BYN Black Yak（韩国品牌方） · 品牌方直接运营 · 2026-12-21"],["bogner","BOGNER","directory-b-2.html#b-bogner","中国 · 波司登与 Bogner 合资公司 · 服饰独家销售与分销 · 2026-12-21"],["bosideng","Bosideng","directory-b-2.html#b-bosideng","中国 · 波司登国际控股有限公司 · 集团经营与平台会员运营 · 2026-12-21"],["briefing","BRIEFING","directory-b-2.html#b-briefing",""],["brooks","Brooks","directory-b-2.html#b-brooks","日本 · Karrimor International · 已签约，计划 2027 年春启动 · 2026-12-21"],["brown2tacs","BROWN by 2-tacs","directory-b-2.html#b-brown2tacs",""],["brugi","Brugi","directory-b-3.html#b-brugi",""],["buff","BUFF","directory-b-3.html#b-buff","美国 · Buff, Inc. · 美国官网运营 · 2026-12-21"],["burlapoutfitter","BURLAP OUTFITTER","directory-b-3.html#b-burlapoutfitter",""],["burton","Burton","directory-b-3.html#b-burton",""],["camp","C.A.M.P.","directory-c-1.html#b-camp","日本 · 株式会社キャラバン（Caravan） · 进口销售 · 2026-12-21"],["cabelas","Cabela’s","directory-c-1.html#b-cabelas","美国 · Bass Pro Shops／BPS Direct, L.L.C. · 集团旗下零售品牌 · 2026-12-21"],["caloline","CAL O LINE","directory-c-1.html#b-caloline",""],["camper","Camper","directory-c-1.html#b-camper",""],["canadagoose","Canada Goose","directory-c-1.html#b-canadagoose","日本 · Canada Goose Japan · 合资公司经营门店、官网及批发 · 2026-12-21"],["canterbury","Canterbury","directory-c-1.html#b-canterbury","日本 · Goldwin 集团 · 日本商标权运营 · 2026-12-21"],["carharttwip","Carhartt WIP","directory-c-1.html#b-carharttwip",""],["castelli","Castelli","directory-c-1.html#b-castelli",""],["cayl","CAYL","directory-c-1.html#b-cayl","日本 · SUNDAY MOUNTAIN · 日本授权零售样本 · 2026-12-21"],["chaco","Chaco","directory-c-1.html#b-chaco",""],["champion","Champion","directory-c-1.html#b-champion",""],["charico","CHARI&CO","directory-c-1.html#b-charico",""],["chiruca","Chiruca","directory-c-2.html#b-chiruca",""],["christysports","Christy Sports","directory-c-2.html#b-christysports","美国 · Christy Sports · 山地零售、租赁与维修 · 2026-12-21"],["chums","CHUMS","directory-c-2.html#b-chums",""],["ciaopanic","CIAOPANIC","directory-c-2.html#b-ciaopanic",""],["cimalp","Cimalp","directory-c-2.html#b-cimalp",""],["clarus","Clarus Corporation","directory-c-2.html#b-clarus",""],["clef","Clef","directory-c-2.html#b-clef",""],["cmf","CMF OUTDOOR GARMENT","directory-c-2.html#b-cmf",""],["cmp","CMP","directory-c-2.html#b-cmp",""],["coleman","Coleman","directory-c-2.html#b-coleman",""],["colmar","COLMAR","directory-c-2.html#b-colmar",""],["columbia","Columbia","directory-c-2.html#b-columbia","中国 · Columbia Sportswear 在华公司 · 在华子公司与自营电商 · 2026-12-21"],["commoneducation","COMMON EDUCATION","directory-c-3.html#b-commoneducation",""],["compass","Compass Diversified","directory-c-3.html#b-compass",""],["compressport","COMPRESSPORT","directory-c-3.html#b-compressport",""],["converse","Converse","directory-c-3.html#b-converse",""],["coros","COROS","directory-c-3.html#b-coros",""],["cotopaxi","Cotopaxi","directory-c-3.html#b-cotopaxi","日本 · アルコ株式会社（Alco） · 日本总代理 · 2026-12-21"],["craft","Craft","directory-c-3.html#b-craft","美国 · Craft Sportswear North America · 集团全资北美公司 · 2026-12-21"],["craghoppers","Craghoppers","directory-c-3.html#b-craghoppers",""],["crazy","Crazy","directory-c-3.html#b-crazy",""],["crispi","CRISPI","directory-c-3.html#b-crispi","日本 · Miyako Sports（ミヤコ・スポーツ） · 滑雪靴进口及门店分销 · 2026-12-21"],["crocs","Crocs","directory-c-3.html#b-crocs","日本 · Crocs Japan GK · 日本官网销售主体 · 2026-12-21"],["dainese","Dainese","directory-d-1.html#b-dainese",""],["daiwapier39","DAIWA PIER39","directory-d-1.html#b-daiwapier39",""],["dakine","DAKINE","directory-d-1.html#b-dakine",""],["dalbello","Dalbello","directory-d-1.html#b-dalbello",""],["daleofnorway","Dale of Norway","directory-d-1.html#b-daleofnorway",""],["danner","Danner","directory-d-1.html#b-danner","中国 · 三夫户外 · 独家代理（到期日待核） · 2026-12-21"],["danskin","DANSKIN","directory-d-1.html#b-danskin","中国 · Dan Si Jin (Shanghai) Brand Management（DSJ） · 中国内地及港澳独家品牌许可 · 2026-12-21"],["dare2b","Dare 2b","directory-d-1.html#b-dare2b",""],["darntough","Darn Tough","directory-d-1.html#b-darntough","中国 · 深圳市喜马拉雅贸易有限公司 · 品牌列名分销商 · 2026-12-21"],["decathlon","Decathlon","directory-d-1.html#b-decathlon","中国 · 迪卡侬中国 · 门店与电商并行 · 2026-12-21"],["descente","DESCENTE","directory-d-1.html#b-descente","中国 · 安踏体育在华运营体系 · 中国大陆独家运营 · 2026-12-21"],["deuter","deuter","directory-d-1.html#b-deuter",""],["devold","Devold","directory-d-2.html#b-devold",""],["didriksons","Didriksons","directory-d-2.html#b-didriksons",""],["diemme","Diemme","directory-d-2.html#b-diemme",""],["diotto","Diotto","directory-d-2.html#b-diotto",""],["discoveryexpedition","Discovery Expedition","directory-d-2.html#b-discoveryexpedition","中国 · F&F China · 全资公司经营，直营和经销并行 · 2026-12-21"],["districtvision","District Vision","directory-d-2.html#b-districtvision",""],["dkb","DKB","directory-d-2.html#b-dkb",""],["dod","DOD","directory-d-2.html#b-dod","日本 · ビーズ株式会社 · 本地公司运营 · 2026-12-21"],["dryrobe","Dryrobe","directory-d-2.html#b-dryrobe","美国 · dryrobe Limited · 美国官网运营 · 2026-12-21"],["dynafit","DYNAFIT","directory-d-2.html#b-dynafit","中国 · 宝胜国际 · 中国独家代理 · 2026-12-21"],["daehlie","Dæhlie","directory-d-2.html#b-daehlie","美国 · Active Brands North America Inc. · 北美公司负责线上销售 · 2026-12-21"],["e9","E9","directory-e-1.html#b-e9","中国 · MOUNTAIN VIEW CO., LTD.（南京） · 品牌列名分销商 · 2026-12-21"],["earthseasky","Earth Sea Sky","directory-e-1.html#b-earthseasky","美国 · Earth Sea Sky 新西兰站 · 新西兰跨境电商 · 2026-12-21"],["ecco","ECCO","directory-e-1.html#b-ecco","中国 · 爱步贸易（上海）有限公司 · 中国官网自营 · 2026-12-21"],["eddiebauer","Eddie Bauer","directory-e-1.html#b-eddiebauer","日本 · 伊藤忠商事授权株式会社水甚 · 日本本地许可经营 · 2026-12-21"],["eelproducts","EEL Products","directory-e-1.html#b-eelproducts",""],["eider","EIDER","directory-e-1.html#b-eider",""],["eisbar","Eisbär","directory-e-1.html#b-eisbar",""],["ekal","EKAL","directory-e-1.html#b-ekal",""],["eldoreso","ELDORESO","directory-e-1.html#b-eldoreso",""],["endura","Endura","directory-e-1.html#b-endura",""],["engineeredgarments","Engineered Garments","directory-e-1.html#b-engineeredgarments",""],["hongxing","ERKE","directory-e-1.html#b-hongxing","中国 · 鸿星尔克实业 · 品牌经营与特许零售 · 2026-12-21"],["fce","F/CE.","directory-f-1.html#b-fce",""],["faction","FACTION","directory-f-1.html#b-faction",""],["featheredfriends","Feathered Friends","directory-f-1.html#b-featheredfriends","美国 · Feathered Friends · 官网与旗舰店直营 · 2026-12-21"],["fenix","Fenix","directory-f-1.html#b-fenix","中国 · 深圳市朗恒照明技术股份有限公司 · 研产销一体 · 2026-12-21"],["fenixoutdoor","Fenix Outdoor","directory-f-1.html#b-fenixoutdoor",""],["ferrino","Ferrino","directory-f-1.html#b-ferrino",""],["fidelity","FIDELITY","directory-f-1.html#b-fidelity",""],["fila","FILA","directory-f-1.html#b-fila","中国 · 安踏体育 · 收购中国业务后运营 · 2026-12-21"],["filson","Filson","directory-f-1.html#b-filson",""],["finetrack","finetrack","directory-f-1.html#b-finetrack","日本 · 株式会社finetrack · 自主企划、制造及销售 · 2026-12-21"],["finisterre","Finisterre","directory-f-1.html#b-finisterre",""],["firemaple","Fire-Maple","directory-f-1.html#b-firemaple","中国 · 浙江鹿枫（制造）、杭州联途（运营线索） · 国内生产与品牌运营 · 2026-12-21"],["fischersports","Fischer Sports","directory-f-2.html#b-fischersports","日本 · Goldwin · 许可或分销合作 · 2026-12-21"],["fitwell","Fitwell","directory-f-2.html#b-fitwell",""],["fjallraven","Fjällräven","directory-f-2.html#b-fjallraven","中国 · 飞耐时户外中国区北京营销中心 · 集团在华营销团队 · 2026-12-21"],["flowermountain","Flower Mountain","directory-f-2.html#b-flowermountain",""],["flylow","Flylow","directory-f-2.html#b-flylow",""],["forclaz","Forclaz","directory-f-2.html#b-forclaz",""],["foxfire","Foxfire","directory-f-2.html#b-foxfire",""],["freaksstore","FREAK’S STORE","directory-f-2.html#b-freaksstore",""],["freshservice","FreshService","directory-f-2.html#b-freshservice",""],["fusalp","Fusalp","directory-f-2.html#b-fusalp","美国 · Créations Fusalp SA · 法国主体运营美国站 · 2026-12-21"],["fusion","Fusion","directory-f-2.html#b-fusion",""],["garmin","Garmin","directory-g-1.html#b-garmin",""],["garmont","Garmont","directory-g-1.html#b-garmont","中国 · 江苏三夫户外用品有限公司 · 品牌代理 · 2026-12-21"],["garsport","Garsport","directory-g-1.html#b-garsport",""],["giesswein","Giesswein","directory-g-1.html#b-giesswein",""],["gill","Gill","directory-g-1.html#b-gill",""],["globetrotter","Globetrotter","directory-g-1.html#b-globetrotter",""],["goout-online","GO OUT Online","directory-g-1.html#b-goout-online",""],["goslowcaravan","go slow caravan","directory-g-1.html#b-goslowcaravan",""],["gohemp","GOHEMP","directory-g-1.html#b-gohemp",""],["goldwin","Goldwin","directory-g-1.html#b-goldwin","日本 · Goldwin 集团 · 集团原创品牌 · 2026-12-21"],["goldwin-group","Goldwin 集团","directory-g-1.html#b-goldwin-group",""],["gonso","GONSO","directory-g-1.html#b-gonso",""],["goodon","GOOD ON","directory-g-2.html#b-goodon",""],["gramicci","Gramicci","directory-g-2.html#b-gramicci","中国 · 伊藤忠纤维贸易（中国）有限公司 · 电商运营与门店渠道拓展 · 2026-12-21"],["granitegear","Granite Gear","directory-g-2.html#b-granitegear",""],["greatescapes","Great Escapes","directory-g-2.html#b-greatescapes",""],["gregory","Gregory","directory-g-2.html#b-gregory","日本 · Samsonite Japan · 日本官网销售主体 · 2026-12-21"],["gripswany","GRIP SWANY","directory-g-2.html#b-gripswany","日本 · 株式会社スワニー販売 · 日本公司运营 · 2026-12-21"],["grisport","Grisport","directory-g-2.html#b-grisport",""],["guycotten","Guy Cotten","directory-g-2.html#b-guycotten",""],["haglofs","Haglöfs","directory-h-1.html#b-haglofs","中国 · 非凡领越旗下富圆环球与 LionRock HK 合资公司 · 合资获得区域品牌许可 · 2026-12-21"],["halti","Halti","directory-h-1.html#b-halti","中国 · 南京边城体育用品股份有限公司 · 收购区域业务后运营 · 2026-12-21"],["hanwag","Hanwag","directory-h-1.html#b-hanwag","中国 · 江苏飞耐时户外用品有限公司 · 集团在华合资公司拓展，北极狐门店陈列 · 2026-12-21"],["hawkins","HAWKINS","directory-h-1.html#b-hawkins",""],["head","HEAD","directory-h-1.html#b-head","中国 · 南京边城体育（雪具）与海澜之家（服饰） · 雪具与服饰分开授权 · 2026-12-21"],["helenoftroy","Helen of Troy","directory-h-1.html#b-helenoftroy",""],["helinox","Helinox","directory-h-1.html#b-helinox","日本 · A&F（株式会社エイアンドエフ） · 实体店批发渠道 · 2026-12-21"],["hellyhansen","Helly Hansen","directory-h-1.html#b-hellyhansen","中国 · 雅戈尔与 Helly Hansen 在华合资公司 · 中国业务合资运营 · 2026-12-21"],["hestra","Hestra","directory-h-1.html#b-hestra","日本 · FULLMARKS Inc. · 进口批发与门店销售 · 2026-12-21"],["hoka","HOKA","directory-h-1.html#b-hoka","中国 · 戴珂鞋业（上海）有限公司 · 集团在华电商与零售 · 2026-12-21"],["houdini","Houdini Sportswear","directory-h-1.html#b-houdini","日本 · FULLMARKS Inc. · 进口批发与门店销售 · 2026-12-21"],["hunter","Hunter","directory-h-1.html#b-hunter",""],["hydroflask","Hydro Flask","directory-h-2.html#b-hydroflask","日本 · アルコ株式会社（Alco） · 日本总代理 · 2026-12-22"],["hyperlitemountaingear","Hyperlite Mountain Gear","directory-h-2.html#b-hyperlitemountaingear",""],["harkila","Härkila","directory-h-2.html#b-harkila",""],["icebreaker","icebreaker","directory-i-1.html#b-icebreaker","日本 · Goldwin · 许可或分销合作 · 2026-12-21"],["icebug","Icebug","directory-i-1.html#b-icebug","美国 · Icebug USA SPC · 美国子公司与本地业务 · 2026-12-21"],["icepeak","Icepeak","directory-i-1.html#b-icepeak","日本 · Luhta Sportswear Japan 合同会社 · 集团日本公司经营 · 2026-12-21"],["inov8","INOV8","directory-i-1.html#b-inov8","日本 · Descente Japan 株式会社 · 日本本地经营与集团网店 · 2026-12-21"],["ivanhoe","Ivanhoe","directory-i-1.html#b-ivanhoe",""],["jackwolfskin","Jack Wolfskin","directory-j-1.html#b-jackwolfskin","中国 · 安踏体育旗下狼爪团队 · 集团品牌经营 · 2026-12-21"],["jansport","JanSport","directory-j-1.html#b-jansport",""],["kway","K-Way","directory-k-1.html#b-kway",""],["k2korea","K2 Korea","directory-k-1.html#b-k2korea",""],["k2outdoor","K2（韩国户外）","directory-k-1.html#b-k2outdoor",""],["kailas","KAILAS","directory-k-1.html#b-kailas",""],["karitraa","Kari Traa","directory-k-1.html#b-karitraa","美国 · Active Brands North America Inc. · 北美公司负责线上销售 · 2026-12-21"],["karpos","KARPOS","directory-k-1.html#b-karpos",""],["karrimor","Karrimor Japan","directory-k-1.html#b-karrimor","日本 · Karrimor International · 本地公司运营 · 2026-12-23"],["kathmandu","Kathmandu","directory-k-1.html#b-kathmandu","美国 · Kathmandu Limited 及关联公司 · 品牌电商与北美销售团队 · 2026-12-21"],["kavu","KAVU","directory-k-1.html#b-kavu","日本 · A&F（株式会社エイアンドエフ） · 实体店批发渠道 · 2026-12-21"],["kayland","Kayland","directory-k-1.html#b-kayland",""],["keen","KEEN","directory-k-1.html#b-keen","中国 · KEEN 恳因中国团队 · 本地团队与线下渠道 · 2026-12-26"],["kelty","KELTY","directory-k-1.html#b-kelty",""],["kiu","KiU","directory-k-2.html#b-kiu",""],["klattermusen","Klättermusen","directory-k-2.html#b-klattermusen","日本 · Sputnik Inc.（株式会社スプートニク） · 独家进口与分销 · 2026-12-21"],["kolon","KOLON SPORT","directory-k-2.html#b-kolon","中国 · 安踏体育与 KOLON 合资体系 · 合资经营 · 2026-12-21"],["kombi","KOMBI","directory-k-2.html#b-kombi","日本 · Maneuverline, Inc. · 冬季运动产品经销 · 2026-12-21"],["kovea","KOVEA","directory-k-2.html#b-kovea",""],["kastle","Kästle","directory-k-2.html#b-kastle",""],["llbean","L.L.Bean","directory-l-1.html#b-llbean","日本 · 伊藤忠商事／美濃屋／Sun River · 主许可与进口批发 · 2026-12-22"],["lasportiva","La Sportiva","directory-l-1.html#b-lasportiva","日本 · 日本用品株式会社 · 日本进口总代理 · 2026-12-21"],["lafuma","Lafuma","directory-l-1.html#b-lafuma",""],["leki","LEKI","directory-l-1.html#b-leki","中国 · 南京边城体育用品股份有限公司 · 在华品牌运营 · 2026-12-21"],["lining","Li-Ning","directory-l-1.html#b-lining","中国 · 李宁有限公司 · 自主经营与零售分销 · 2026-12-21"],["logos","LOGOS","directory-l-1.html#b-logos","日本 · LOGOS Corporation · 直营、批发和零售网络 · 2026-12-21"],["lomer","Lomer","directory-l-1.html#b-lomer",""],["lowa","LOWA","directory-l-1.html#b-lowa","中国 · 南京边城体育用品股份有限公司 · 长期品牌授权 · 2026-12-21"],["lowealpine","Lowe Alpine","directory-l-1.html#b-lowealpine",""],["luhta","Luhta","directory-l-1.html#b-luhta","日本 · Luhta Sportswear Japan 合同会社 · 集团日本公司经营 · 2026-12-21"],["lululemon","lululemon","directory-l-1.html#b-lululemon","中国 · lululemon 中国大陆团队 · 直营门店与线上商城 · 2026-12-21"],["lundhags","Lundhags","directory-l-1.html#b-lundhags",""],["lytos","Lytos","directory-l-2.html#b-lytos",""],["loffler","Löffler","directory-l-2.html#b-loffler",""],["macpac","Macpac","directory-m-1.html#b-macpac","日本 · Goldwin · 许可或分销合作 · 2026-12-21"],["magicnumber","MAGIC NUMBER","directory-m-1.html#b-magicnumber",""],["maiersports","Maier Sports","directory-m-1.html#b-maiersports",""],["mammut","Mammut","directory-m-1.html#b-mammut","日本 · Mammut Sports Group Japan · 日本官网销售主体 · 2026-12-21"],["manastash","MANASTASH","directory-m-1.html#b-manastash",""],["manualalphabet","MANUAL ALPHABET","directory-m-1.html#b-manualalphabet",""],["marmot","Marmot","directory-m-1.html#b-marmot","日本 · 伊藤忠商事／Third Ship · 主许可与日本本地运营 · 2026-12-21"],["martinisportswear","Martini Sportswear","directory-m-1.html#b-martinisportswear",""],["masterpiece","master-piece","directory-m-1.html#b-masterpiece",""],["mazama","MAZAMA","directory-m-1.html#b-mazama",""],["meanswhile","meanswhile","directory-m-1.html#b-meanswhile",""],["merrell","Merrell","directory-m-1.html#b-merrell","日本 · 丸紅コンシューマーリンク株式会社 · 日本总代理 · 2026-12-21"],["mico","Mico","directory-m-2.html#b-mico","日本 · 株式会社レクザム（Rexxam） · 袜子与贴身层销售渠道 · 2026-12-21"],["millet","Millet","directory-m-2.html#b-millet","中国 · Millet Mountain Group（法国觅乐山地集团） · 2017 年回归中国时由集团自主运营 · 2026-12-21"],["minimalworks","MINIMAL WORKS","directory-m-2.html#b-minimalworks",""],["mobi","MOBI GARDEN","directory-m-2.html#b-mobi","中国 · 牧高笛户外用品股份有限公司 · 自主品牌经营 · 2026-12-21"],["moncler","Moncler","directory-m-2.html#b-moncler","美国 · Moncler USA Inc. · 美国线上销售 · 2026-12-21"],["monsroyale","Mons Royale","directory-m-2.html#b-monsroyale",""],["montbell","mont-bell","directory-m-2.html#b-montbell","日本 · Montbell／株式会社ベルカディア · 集团内分工经营 · 2026-12-21"],["montane","Montane","directory-m-2.html#b-montane","美国 · Mike Downing／Denny, ink. · 美国销售与公关分工 · 2026-12-21"],["montura","Montura","directory-m-2.html#b-montura",""],["mountainequipment","Mountain Equipment","directory-m-2.html#b-mountainequipment","日本 · 株式会社双進（原 AXESQUIN） · 日本授权代理 · 2026-12-21"],["mhw","Mountain Hardwear","directory-m-2.html#b-mhw","日本 · Columbia Sportswear Japan · 日本公司运营 · 2026-12-21"],["mountainresearch","Mountain Research","directory-m-2.html#b-mountainresearch",""],["mountainwarehouse","Mountain Warehouse","directory-m-3.html#b-mountainwarehouse",""],["mout","MOUT RECON TAILOR","directory-m-3.html#b-mout",""],["msr","MSR","directory-m-3.html#b-msr","中国 · 深圳市喜马拉雅贸易有限公司 · 集团列名分销商 · 2026-12-21"],["musinsa","MUSINSA","directory-m-3.html#b-musinsa","中国 · MUSINSA 与安踏体育合资公司 · 合资发展门店 · 2026-12-21"],["musto","Musto","directory-m-3.html#b-musto",""],["mysteryranch","MYSTERY RANCH","directory-m-3.html#b-mysteryranch","日本 · A&F（株式会社エイアンドエフ） · 实体店批发渠道 · 2026-12-21"],["nanamica","nanamica","directory-n-1.html#b-nanamica","日本 · Goldwin 集团 · 集团原创品牌 · 2026-12-21"],["nanga","NANGA","directory-n-1.html#b-nanga","日本 · 株式会社ナンガ（NANGA INC.） · 直营专门店 · 2026-12-21"],["nataldesign","NATAL DESIGN","directory-n-1.html#b-nataldesign",""],["naturehike","Naturehike","directory-n-1.html#b-naturehike",""],["needles","NEEDLES","directory-n-1.html#b-needles",""],["neighborhood","NEIGHBORHOOD","directory-n-1.html#b-neighborhood",""],["nemo","NEMO Equipment","directory-n-1.html#b-nemo","日本 · STRIDE Corporation · 日本总代理 · 2026-12-21"],["nepa","NEPA","directory-n-1.html#b-nepa",""],["neutralworks","NEUTRALWORKS.","directory-n-1.html#b-neutralworks","日本 · Goldwin 集团 · 集团原创品牌 · 2026-12-21"],["newbalance","New Balance","directory-n-1.html#b-newbalance","中国 · 新百伦贸易（中国）有限公司 · 国内零售与授权经销 · 2026-12-21"],["nigelcabourn","Nigel Cabourn","directory-n-1.html#b-nigelcabourn",""],["nike","Nike","directory-n-1.html#b-nike","中国 · 耐克商业（中国）与耐克体育（中国） · 集团在华团队与零售伙伴 · 2026-12-21"],["nnormal","NNormal","directory-n-2.html#b-nnormal","中国 · NNormal 母公司、源一资本及中国运营负责人 · 合资设立中国公司（媒体报道） · 2026-12-21"],["nomarythm","NOMARHYTHM TEXTILE","directory-n-2.html#b-nomarythm",""],["nonnative","nonnative","directory-n-2.html#b-nonnative",""],["norda","norda","directory-n-2.html#b-norda","中国 · 滔搏 · 中国市场独家运营 · 2026-12-21"],["nordica","Nordica","directory-n-2.html#b-nordica",""],["nordisk","Nordisk","directory-n-2.html#b-nordisk","中国 · Nordisk、黑蚁资本与韩国 K2 集团合资公司 · 在华合资与门店经营 · 2026-12-21"],["nordsen","Nordsén","directory-n-2.html#b-nordsen",""],["norrona","Norrøna","directory-n-2.html#b-norrona","中国 · 滔搏 · 中国市场独家运营 · 2026-12-21"],["northernplayground","Northern Playground","directory-n-2.html#b-northernplayground",""],["nowhaw","NOWHAW","directory-n-2.html#b-nowhaw",""],["oakley","Oakley","directory-o-1.html#b-oakley",""],["oberalp","Oberalp","directory-o-1.html#b-oberalp",""],["oboz","Oboz","directory-o-1.html#b-oboz",""],["odlo","ODLO","directory-o-1.html#b-odlo","中国 · 北京三夫户外用品股份有限公司 · 中国独家代理 · 2026-12-21"],["ogawa","ogawa","directory-o-1.html#b-ogawa","日本 · Campal Japan · 直营店与线上销售 · 2026-12-21"],["olang","Olang","directory-o-1.html#b-olang",""],["oldmountain","OLD MOUNTAIN","directory-o-1.html#b-oldmountain",""],["onrunning","On","directory-o-1.html#b-onrunning","中国 · 昂跑体育用品（上海）有限公司 · 在华团队经营 · 2026-12-21"],["oofos","OOFOS","directory-o-1.html#b-oofos",""],["orange","Orange 户外店","directory-o-1.html#b-orange",""],["oregoniancamper","Oregonian Camper","directory-o-1.html#b-oregoniancamper",""],["ortovox","ORTOVOX","directory-o-1.html#b-ortovox","日本 · Magic Mountain（株式会社マジックマウンテン） · 日本进口代理 · 2026-12-21"],["oshmans-jp","OSHMAN’S Japan","directory-o-2.html#b-oshmans-jp",""],["osprey","Osprey","directory-o-2.html#b-osprey","中国 · 极限之家（Wild Rampage） · 中国大陆总代理（据报道） · 2026-12-21"],["outdoorproducts","OUTDOOR PRODUCTS","directory-o-2.html#b-outdoorproducts","中国 · 大为（苏州）体育用品与伊藤忠商事 · 由品牌授权转为共同运营 · 2026-12-21"],["outdoorresearch","Outdoor Research","directory-o-2.html#b-outdoorresearch","中国 · 深圳市喜马拉雅贸易有限公司 · 品牌列名分销商 · 2026-12-21"],["oxbow","Oxbow","directory-o-2.html#b-oxbow",""],["paagoworks","PAAGOWORKS","directory-p-1.html#b-paagoworks",""],["paraboot","Paraboot","directory-p-1.html#b-paraboot",""],["passenger","Passenger","directory-p-1.html#b-passenger",""],["patagonia","Patagonia","directory-p-1.html#b-patagonia","中国 · 上海巴塔户外用品有限公司 · 代理商自营及授权分销 · 2026-12-21"],["peakperformance","Peak Performance","directory-p-1.html#b-peakperformance","中国 · 亚玛芬体育大中华区 · 集团区域团队运营 · 2026-12-21"],["pelliot","PELLIOT","directory-p-1.html#b-pelliot","中国 · 奔赴自然户外运动集团股份有限公司 · 直营为主，电商与分销并行 · 2026-12-22"],["peltonen","Peltonen","directory-p-1.html#b-peltonen",""],["pendleton","Pendleton","directory-p-1.html#b-pendleton",""],["pictureorganicclothing","Picture Organic Clothing","directory-p-1.html#b-pictureorganicclothing",""],["pinewood","Pinewood","directory-p-1.html#b-pinewood",""],["poler","POLER","directory-p-1.html#b-poler",""],["prana","prAna","directory-p-1.html#b-prana","美国 · Columbia Sportswear Company · 批发与面向消费者直销 · 2026-12-21"],["profecio","PROFECIO","directory-p-2.html#b-profecio","日本 · Goldwin 集团 · 集团原创品牌 · 2026-12-21"],["puma","PUMA","directory-p-2.html#b-puma","中国 · 彪马（上海）商贸有限公司 · 微信小程序自营 · 2026-12-21"],["pyrenex","Pyrenex","directory-p-2.html#b-pyrenex",""],["quechua","Quechua","directory-q-1.html#b-quechua",""],["rab","Rab","directory-r-1.html#b-rab","日本 · 株式会社LandR · 授权营销与官网销售 · 2026-12-21"],["raidlight","RaidLight","directory-r-1.html#b-raidlight",""],["rains","Rains","directory-r-1.html#b-rains",""],["rapha","Rapha","directory-r-1.html#b-rapha",""],["rawlow","RawLow Mountain Works","directory-r-1.html#b-rawlow","日本 · Wolatiok 株式会社 · 日本官网经营方 · 2026-12-21"],["redelk","RedElk","directory-r-1.html#b-redelk",""],["reebok","Reebok","directory-r-1.html#b-reebok",""],["regatta","Regatta","directory-r-1.html#b-regatta",""],["rei","REI Co-op","directory-r-1.html#b-rei","美国 · Recreational Equipment, Inc. · 消费者合作社与连锁零售 · 2026-12-21"],["reima","Reima","directory-r-1.html#b-reima",""],["revolutionrace","RevolutionRace","directory-r-1.html#b-revolutionrace","美国 · RevolutionRace Inc. · 美国官网与订单 · 2026-12-21"],["rhplus","rh+","directory-r-1.html#b-rhplus",""],["ridgemountaingear","RIDGE MOUNTAIN GEAR","directory-r-2.html#b-ridgemountaingear",""],["roa","ROA","directory-r-2.html#b-roa",""],["rockexperience","Rock Experience","directory-r-2.html#b-rockexperience",""],["rohan","Rohan","directory-r-2.html#b-rohan",""],["rossignol","Rossignol","directory-r-2.html#b-rossignol","美国 · Group Rossignol USA, Inc. · 美国公司销售及服务 · 2026-12-21"],["rukka","Rukka","directory-r-2.html#b-rukka",""],["saintjames","Saint James","directory-s-1.html#b-saintjames",""],["salewa","SALEWA","directory-s-1.html#b-salewa",""],["salomon","Salomon","directory-s-1.html#b-salomon","中国 · 亚玛芬体育大中华区 · 集团区域团队运营 · 2026-12-21"],["saltrock","Saltrock","directory-s-1.html#b-saltrock",""],["sasta","Sasta","directory-s-1.html#b-sasta",""],["satisfy","SATISFY","directory-s-1.html#b-satisfy","日本 · downbeat RUNNING · 日本零售样本 · 2026-12-21"],["saucony","Saucony","directory-s-1.html#b-saucony","中国 · 特步国际旗下在华运营业务 · 在华销售与分销 · 2026-12-21"],["saysky","SAYSKY","directory-s-1.html#b-saysky",""],["scarpa","SCARPA","directory-s-1.html#b-scarpa","日本 · Blue Sheep, Inc.（原 Lost Arrow 团队） · 进口、批发与销售 · 2026-12-21"],["schwan","Schwan-STABILO","directory-s-1.html#b-schwan",""],["sealskinz","Sealskinz","directory-s-1.html#b-sealskinz",""],["seeland","Seeland","directory-s-1.html#b-seeland",""],["shaka","SHAKA","directory-s-2.html#b-shaka",""],["sierradesigns","Sierra Designs","directory-s-2.html#b-sierradesigns","中国 · 滔搏 · 中国市场独家运营 · 2026-12-21"],["simond","Simond","directory-s-2.html#b-simond",""],["skogstad","Skogstad","directory-s-2.html#b-skogstad",""],["smartwool","Smartwool","directory-s-2.html#b-smartwool","日本 · Blue Sheep, Inc.（原 Lost Arrow 团队） · 进口、批发与销售 · 2026-12-21"],["snowpeak","Snow Peak","directory-s-2.html#b-snowpeak","日本 · 株式会社スノーピーク · 日本本土开发、制造和直销 · 2026-12-21"],["sorel","SOREL","directory-s-2.html#b-sorel","日本 · Columbia Sportswear Japan · 日本公司运营 · 2026-12-21"],["soto","SOTO","directory-s-2.html#b-soto","日本 · 新富士バーナー株式会社 · 自创品牌与制造销售 · 2026-12-21"],["south2west8","SOUTH2 WEST8","directory-s-2.html#b-south2west8",""],["sportalm","Sportalm","directory-s-2.html#b-sportalm",""],["sportful","Sportful","directory-s-2.html#b-sportful",""],["sportscheck","SportScheck","directory-s-2.html#b-sportscheck",""],["sportsmanswarehouse","Sportsman’s Warehouse","directory-s-3.html#b-sportsmanswarehouse","美国 · Sportsman’s Warehouse Holdings, Inc. 及子公司 · 体育及户外用品连锁 · 2026-12-21"],["sprayway","Sprayway","directory-s-3.html#b-sprayway",""],["stanfields","Stanfield's","directory-s-3.html#b-stanfields","美国 · Stanfield’s Ltd. · 加拿大官网向美国发货 · 2026-12-21"],["stoneisland","Stone Island","directory-s-3.html#b-stoneisland",""],["stormberg","Stormberg","directory-s-3.html#b-stormberg",""],["subu","SUBU","directory-s-3.html#b-subu",""],["swanndri","Swanndri","directory-s-3.html#b-swanndri","英国 · Swanndri UK Limited · 英国官网及配送 · 2026-12-21"],["sweetprotection","Sweet Protection","directory-s-3.html#b-sweetprotection","日本 · Sputnik Inc.（株式会社スプートニク） · 独家进口与分销 · 2026-12-21"],["swix","Swix","directory-s-3.html#b-swix","美国 · Brav 集团 · 集团官网销售 · 2026-12-21"],["satila","Sätila","directory-s-3.html#b-satila",""],["taion","TAION","directory-t-1.html#b-taion","中国 · 伊藤忠纤维贸易（中国）有限公司 · 电商运营与门店渠道拓展 · 2026-12-21"],["tannergoods","Tanner Goods","directory-t-1.html#b-tannergoods",""],["tecnica","Tecnica Group","directory-t-1.html#b-tecnica",""],["telemos","Telemos Capital","directory-t-1.html#b-telemos",""],["tenson","Tenson","directory-t-1.html#b-tenson",""],["tentree","tentree","directory-t-1.html#b-tentree",""],["ternua","Ternua","directory-t-1.html#b-ternua",""],["tetonbros","Teton Bros.","directory-t-1.html#b-tetonbros","日本 · 株式会社TetonBros. · 日本官网自营 · 2026-12-21"],["teva","Teva","directory-t-1.html#b-teva",""],["tnf","The North Face","directory-t-1.html#b-tnf","中国 · 威富集团（VF）中国业务 · 收回中国业务后运营 · 2026-12-21"],["redface","THE REDFACE","directory-t-1.html#b-redface",""],["thermarest","Therm-a-Rest","directory-t-1.html#b-thermarest","中国 · 深圳市喜马拉雅贸易有限公司 · 集团列名分销商 · 2026-12-21"],["thule","Thule","directory-t-2.html#b-thule",""],["tilak","Tilak","directory-t-2.html#b-tilak",""],["timberland","Timberland","directory-t-2.html#b-timberland","日本 · VF Japan · 日本官网销售主体 · 2026-12-21"],["tog24","TOG24","directory-t-2.html#b-tog24",""],["topoathletic","Topo Athletic","directory-t-2.html#b-topoathletic","日本 · アルコ株式会社（Alco） · 日本总代理 · 2026-12-21"],["topodesigns","Topo Designs","directory-t-2.html#b-topodesigns","日本 · アリガインターナショナル株式会社（Ariga International） · 日本官网销售主体 · 2026-12-21"],["toread","TOREAD","directory-t-2.html#b-toread","中国 · 探路者控股集团股份有限公司 · 直营、联营与加盟 · 2026-12-21"],["trailbum","TRAIL BUM","directory-t-2.html#b-trailbum",""],["trailberg","Trailberg","directory-t-2.html#b-trailberg",""],["trangia","Trangia","directory-t-2.html#b-trangia",""],["trangoworld","Trangoworld","directory-t-2.html#b-trangoworld",""],["trespass","Trespass","directory-t-2.html#b-trespass",""],["tretorn","Tretorn","directory-t-3.html#b-tretorn",""],["ugg","UGG","directory-u-1.html#b-ugg",""],["ulvang","Ulvang","directory-u-1.html#b-ulvang",""],["unby-retail","UNBY GENERAL GOODS STORE","directory-u-1.html#b-unby-retail",""],["underarmour","Under Armour","directory-u-1.html#b-underarmour","日本 · 株式会社ドーム（Dome） · 日本总代理 · 2026-12-21"],["uniflame","UNIFLAME","directory-u-1.html#b-uniflame","日本 · 株式会社新越ワークス · 公司事业部运营 · 2026-12-21"],["unitedarrows","United Arrows","directory-u-1.html#b-unitedarrows","日本 · 株式会社ユナイテッドアローズ · 自营选品零售 · 2026-12-21"],["ursuit","Ursuit","directory-u-1.html#b-ursuit",""],["uto","UTO","directory-u-1.html#b-uto","中国 · 上海悠途实业有限公司 · 品牌自营与电商 · 2026-12-21"],["uyn","UYN","directory-u-1.html#b-uyn",""],["vans","Vans","directory-v-1.html#b-vans","日本 · VF Japan · 日本官网销售主体 · 2026-12-21"],["vaude","VAUDE","directory-v-1.html#b-vaude","日本 · Miyako Sports（ミヤコ・スポーツ） · 日本进口销售 · 2026-12-21"],["viking","Viking","directory-v-1.html#b-viking",""],["vivobarefoot","Vivobarefoot","directory-v-1.html#b-vivobarefoot",""],["wackomaria","WACKO MARIA","directory-w-1.html#b-wackomaria",""],["weirdfish","Weird Fish","directory-w-1.html#b-weirdfish",""],["westernmountaineering","Western Mountaineering","directory-w-1.html#b-westernmountaineering","日本 · Blue Sheep, Inc.（原 Lost Arrow 团队） · 进口、批发与销售 · 2026-12-21"],["whitemountaineering","White Mountaineering","directory-w-1.html#b-whitemountaineering",""],["whizlimited","WHIZ LIMITED","directory-w-1.html#b-whizlimited",""],["wildthings","WILD THINGS","directory-w-1.html#b-wildthings","中国 · 伊藤忠纤维贸易（中国）有限公司 · 中国市场品牌运营 · 2026-12-21"],["wild1","WILD-1","directory-w-1.html#b-wild1","日本 · 株式会社カンセキ · 日本官网销售主体 · 2026-12-21"],["wilson","Wilson","directory-w-1.html#b-wilson","中国 · 亚玛芬体育大中华区 · 集团区域团队运营 · 2026-12-21"],["woolland","WoolLand","directory-w-1.html#b-woolland",""],["woolpower","Woolpower","directory-w-1.html#b-woolpower",""],["woolrich","Woolrich","directory-w-1.html#b-woolrich",""],["x-bionic","X-BIONIC","directory-x-1.html#b-x-bionic","中国 · 北京三夫户外用品股份有限公司 · 中国市场自有品牌经营 · 2026-12-21"],["xsocks","X-SOCKS","directory-x-1.html#b-xsocks","中国 · 北京三夫户外用品股份有限公司 · 中国市场自有品牌经营 · 2026-12-21"],["xtep","Xtep","directory-x-1.html#b-xtep","中国 · 特步国际 · 自主品牌与渠道经营 · 2026-12-21"],["yeti","YETI","directory-y-1.html#b-yeti","日本 · A&F（株式会社エイアンドエフ） · 实体店批发渠道 · 2026-12-21"],["yonderland","Yonderland","directory-y-1.html#b-yonderland",""],["youngone","Youngone Corporation","directory-y-1.html#b-youngone",""],["zamberlan","Zamberlan","directory-z-1.html#b-zamberlan","日本 · 株式会社キャラバン（Caravan） · 进口分销 · 2026-12-21"],["zerogram","ZEROGRAM","directory-z-1.html#b-zerogram","日本 · 株式会社ZEROGRAM · 日本公司官网销售 · 2026-12-21"],["itochu","伊藤忠商事","directory-other-1.html#b-itochu",""],["tambor","坦博尔","directory-other-1.html#b-tambor","中国 · 坦博尔集团 · 线下零售与电商分工 · 2026-12-21"],["yamatomichi","山と道","directory-other-1.html#b-yamatomichi","日本 · 株式会社山と道 · 官网直销、直营店及合作店 · 2026-12-21"],["ishiisports","石井スポーツ","directory-other-1.html#b-ishiisports","日本 · 株式会社石井スポーツ · 户外专业店与线上渠道 · 2026-12-21"],["kuchofuku","空調服®","directory-other-1.html#b-kuchofuku",""],["kamakuratenmaku","鎌倉天幕","directory-other-1.html#b-kamakuratenmaku",""],["camelcn","骆驼户外","directory-other-2.html#b-camelcn","中国 · 广东骆驼服饰有限公司 · 国内品牌经营 · 2026-12-21"]]});
+</script>
+<script async src="../assets/od-atlas.js" onerror="document.getElementById('globe').textContent='地图暂时打不开，仍可按地区查看和试算。'"></script>
+</body></html>
