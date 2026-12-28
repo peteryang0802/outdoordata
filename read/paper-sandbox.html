@@ -625,13 +625,21 @@ function order(){
  const test='多邀 '+s.extraPeople+' 人到场，能多卖 '+visit+' 条。另争取 '+s.extraShelf+' 条上架名额，能多卖 '+shelf+' 条。两件事都做，合计多卖 '+joint+' 条。'
  const why=joint>visit+shelf?'两件事合起来才见效。只补客流会缺货，只补货又缺人。':visit>shelf?'先问多请一批人来试穿要花多少钱。':shelf>visit?'先问门店能不能多接货，再决定要不要花钱引流。':joint===0?'两种办法都没增加销量。再查首单总量、尺码和购买率。':'单看销量两种办法一样，再比各自的费用。'
  const fact=observed(a)
+ const room=Math.min(s.qty,s.first), slack=sold-need
+ const priority=need>s.qty?'先核每条能收到多少钱。按当前到仓成本，就算卖完也不够付货款。':
+   (cap<need&&buyers<need)?'只查一件事还不够。至少要再落实 '+(need-cap)+' 条上架量和 '+(need-buyers)+' 位买家。先问渠道肯不肯接货，免得花钱招来顾客却无货可卖。':
+   cap<need?'先问渠道肯不肯再接 '+(need-cap)+' 条。按这组假设，再请人来试穿也填不上缺口。':
+   buyers<need?'先核实有多少人肯付定金。还差 '+(need-buyers)+' 位买家，单独增加上架量不会让这张订单过关。':
+   room<need?'最该查的是第二张采购单。只靠首批上架还差 '+(need-room)+' 条。若实际追加量更少，就得减单或另找渠道。':
+   '首批上架已够。实际净销量比估计少 '+(slack+1)+' 条就会低于最低销量，先核退货和定金取消。'
  const html='<h3>这张单最先卡在哪里？</h3><p class="keyline '+(gap?'risk':'')+'">'+explain+'</p>'+
  metrics([['不遇到变化',base.sold+' 条',100*base.sold/s.qty],['按当前条件试算',sold+' 条',100*sold/s.qty],['至少要卖',need+' 条',100*need/s.qty],['剩货占用',money(risk)]])+
  '<p>预计 '+a.visitors+' 人到场，'+sizes+' 人能试到合适尺码，'+buyers+' 人愿意买。'+channel+'最多能上架 '+cap+' 条。'+ratio+'</p><p>'+counter+'</p>'+
+ '<h3>下一笔调查费花在哪里？</h3><p id="priority" class="keyline">'+priority+'</p><p class="source">'+link('abc-japan-network','改装铺货和老店补货')+'　'+link('danner-ten-years','联名款该拿哪天的价格比')+'</p>'+
  '<h3>多找人来，还是多铺货？</h3><p class="keyline">'+test+'</p><p>'+why+'</p><small>以当前情景为准。新客按同样比例流失，新增上架名额来自首单内的余货，渠道扣费不变。没有扣活动和陈列费。</small>'+
  '<details><summary>最低销量怎么算？</summary><p>全批货款 '+money(s.qty*s.cost)+'，每条实收 '+money(net)+'，要卖 '+Math.ceil(s.qty*s.cost*100/(s.price*s.take))+' 条才能收回货款。余货成本要压在 '+money(s.budget)+' 以内，至少得卖 '+Math.max(0,s.qty-Math.floor(s.budget/s.cost))+' 条。两项取高。</p><p>先按到场、尺码、购买三步逐次舍去不足一人的部分，能卖的数量还受上架量和首单量限制。对手只影响试卖当日或之前的这一批客人，按相同比例推算首季。各比例都是假设。这里没算固定开支、余货折价、账期和退货，收回货款不等于赚钱。</p></details>'+
  '<p class="source">对照站内案例　'+link('shanghai-climbing','试穿和下单分了家')+'　'+link('danner-size-stock','缺码能证明卖得好吗')+'　'+link('before-first-sale','预告与开卖')+'。对手的动作、时间和损失比例由你假设。</p>'
- return {verdict,explain,html,tasks,detail:[variants[s.scenario]+' · '+rivals[s.rival]+(s.rival?' '+attack+(a.active?'（影响试卖）':'（晚于试卖）'):''),'试卖日 '+trial+'，原计划卖 '+base.sold+' 条，当前试算卖 '+sold+' 条。剩货占用 '+money(risk)+'。',ratio,counter,rate,test,why,fact]}
+ return {verdict,explain,html,tasks,detail:[variants[s.scenario]+' · '+rivals[s.rival]+(s.rival?' '+attack+(a.active?'（影响试卖）':'（晚于试卖）'):''),'试卖日 '+trial+'，原计划卖 '+base.sold+' 条，当前试算卖 '+sold+' 条。剩货占用 '+money(risk)+'。',priority,ratio,counter,rate,test,why,fact]}
 }
 function observed(a){
  if(s.seen===''||s.paid==='')return '还没有完整的定金记录。'
